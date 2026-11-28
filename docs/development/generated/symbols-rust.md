@@ -893,7 +893,7 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `is_excluded` · L255 — The path is one of the `excluded` folders or lies inside one.
 - `pub sync_library` · L271 — Compare les dossiers suivis au catalogue :
 
-## main.rs (190)
+## main.rs (191)
 
 - *struct* `pub AppDataPaths` · L62
 - `pub AppDataPaths::from_base` · L71
@@ -990,101 +990,102 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *enum* `WindowsRoot` · L1614 — Windows : la corbeille n'existe que sur les disques fixes (HDD et SSD, y compris les disques externes que Windows voit comme fixes). Une cl…
 - `windows_root` · L1622 — Lecteur (« D:\ ») ou partage UNC d'un chemin, avec « / » ou « \ » et préfixes « \\?\ » acceptés.
 - `will_recycle_from_pre_delete_flags` · L1642 — Returns true when Windows Shell `PreDeleteItem` flags confirm the item will go to the Recycle Bin.
-- `windows_shell_path` · L1648
-- `has_trash_for_root` · L1672
-- `pub has_trash` · L1694
-- `pub has_trash` · L1705
-- `trash_strict_on_sta` · L1710
-- `trash_strict` · L1794 — Moves `path` to the Windows Recycle Bin and aborts before deletion if Windows would permanently delete it.
-- `trash_strict` · L1828
-- `trash_or_delete_if_confirmed` · L1833 — Uses strict verified recycle when `has_trash` promised a Recycle Bin; falls back to `trash::delete` only when the UI already warned of perm…
-- `count_permanent_deletions` · L1844 — Nombre de ces chemins (fichiers ou dossiers) que la suppression n'enverra PAS à la corbeille mais effacera définitivement, d'après leur sup…
-- `is_folder_empty` · L1880 — Vrai si le dossier ne contient aucun fichier (sous-dossiers vides acceptés). Fichiers cachés compris, sauf les fichiers que l'OS recrée seul
-- `get_folder_unrecognized_files` · L1895 — Recense les fichiers présents dans le dossier qui ne sont ni des photos/vidéos gérées par l'application,
-- `delete_folder` · L1934 — Supprime un dossier de l'arborescence (sous-dossier d'un dossier suivi) vers la corbeille de l'OS, avec tout son contenu : sous-dossiers et
-- `tracked_root_is_reachable` · L1985 — Un dossier suivi est « joignable » s'il existe, ou si son dossier parent existe (dossier supprimé ou renommé hors de l'application).
-- `pub is_inside_folder` · L1990
-- `remove_missing_photos` · L2001 — Synchronisation « paresseuse » avec le disque : l'interface signale les photos qu'elle n'arrive pas à afficher
-- `log_temp_leftovers` · L2020 — Logs crash-leftover temporary items found during sync to `<storage>/logs`, once per distinct set in a session.
-- `check_external_modifications` · L2051 — Checks whether any undo target file or its active sidecar was modified externally since the original action.
-- `sync_library` · L2061 — `excluded`: folders of paused scans, left for the scan to read when it is resumed.
-- `sidecar_already_taken` · L2083 — Réserve dans le dossier de destination le premier nom libre (« photo.jpg », puis « photo (1).jpg », « photo (2).jpg »…) en y créant un fich…
-- *struct* `pub Reserved` · L2090 — Name reserved by `reserve_destination`, and the sidecar that made the first choices unusable (to report: the photo gets another name).
-- `pub Reserved::sidecar_rename` · L2096
-- `pub reserve_destination` · L2105
-- `pub copy_sidecar_with` · L2143 — Copie aussi le sidecar XMP (`photo.jpg.xmp` ou `photo.xmp`) : note, couleur et mots-clés des formats autres que JPEG y sont stockés.
-- `pub copy_sidecar` · L2180
-- `pub lowercase_segments` · L2184
-- `set_verify_cross_drive_moves` · L2192
-- `pub flush_to_disk` · L2197 — Asks the system to write `path` physically to its disk (data and size), not just to its write cache.
-- `pub sync_parent_dir` · L2228 — Linux / macOS: a new or renamed file is durable only once its directory entry is, so the folder is flushed too (best effort: some file
-- `source_snapshot` · L2237
-- `copy_durably_with` · L2244 — Copies `source` to `target` (which must be a disposable temporary path), verifies that `source` kept the same
-- `copy_durably` · L2279 — `fs::copy`, then verifies source stability and flushes the copy to disk: once this returns, the copy is coherent and survives a power cut.
-- `file_sha256` · L2284 — Somme SHA-256 d'un fichier, lue par blocs (jamais le fichier entier en mémoire).
-- `pub files_have_same_hash` · L2298
-- `pub remove_copied_target` · L2309 — Déplace un fichier : renommage, ou copie puis suppression de l'original quand le renommage est impossible (autre disque, par exemple).
-- `temp_sibling_path` · L2322
-- `pub copy_atomically_to_reserved_verified` · L2334 — Copies `source` to a unique temporary file in `reserved_target`'s folder, flushes it to disk,
-- `pub copy_atomically_to_reserved` · L2355 — Copies `source` to a unique temporary file in `reserved_target`'s folder, flushes it to disk,
-- `rename_with_retry` · L2360 — Retries a rollback rename briefly in case an antivirus or indexer transiently holds a handle.
-- `pub replace_file_via_backup_with_rename` · L2376
-- `pub replace_file_via_backup` · L2453 — Replaces an existing `target` with `temp` in three reversible steps so the original is never lost on failure
-- `pub replace_file_via_trash_with` · L2461
-- `pub replace_file_via_trash` · L2476 — Replaces an existing `target` with `temp` by sending the previous file to the OS trash.
-- `move_file_via_copy` · L2480
-- `move_file` · L2518
-- `move_sidecar` · L2531 — XMP sidecar of a moved photo: `photo.jpg.xmp` is always moved with it. A compatible `photo.xmp` is moved when no sibling
-- *struct* `StagedSidecar` · L2552
-- `stage_sidecar_for_move` · L2559 — Phase 1 of a photo move: copies the source sidecar atomically to its reserved destination
-- `move_photo_with_sidecar_using` · L2589 — Moves a photo together with its sidecar in two phases: stage sidecar -> move photo -> remove source sidecar (if unshared).
-- *struct* `FileTaskProgress` · L2623 — Suivi d'une tâche de fichiers (déplacement, copie) lancée depuis la file de l'interface : publie l'avancement dans « scan-progress » (pondé…
-- `FileTaskProgress::new` · L2632
-- `FileTaskProgress::cancelled` · L2639
-- `FileTaskProgress::advance` · L2644 — À appeler après chaque fichier traité (réussi ou non) avec sa taille.
-- `FileTaskProgress::drop` · L2654
-- `carry_cache_file` · L2661 — Reporte un fichier du cache (miniature, aperçu RAW) sous son nouveau nom après un déplacement de la photo. Sans nouveau nom, ou si le renom…
-- `move_photos` · L2676 — Déplace des photos du catalogue vers un dossier de l'arborescence (suivi ou sous-dossier d'un dossier suivi), par glisser-déposer.
-- `pub find_copy_conflicts` · L2773 — Fichiers à copier dont le nom existe déjà dans `destination` (le fichier de la destination et celui à copier sont décrits pour la question …
-- `pub copy_replacing_verified_with` · L2800 — Copy that replaces an existing file: written under a temporary name in the destination folder, flushed to the disk,
-- `pub copy_replacing_verified` · L2832
-- `copy_replacing_with` · L2847
-- `pub copy_replacing` · L2855
-- `copy_photos_with_progress` · L2863 — Copie des fichiers originaux (pas des miniatures) dans un dossier. Un fichier déjà présent n'est écrasé que si l'utilisateur l'a demandé :
-- `copy_conflicts` · L2925 — Question « le fichier existe déjà » avant une copie vers un dossier choisi dans la boîte de dialogue de l'OS : liste des fichiers en confli…
-- `copy_photos` · L2930
-- `tracked_copy_conflicts` · L2939 — Même question pour une copie par glisser-déposer (dossier suivi ou sous-dossier).
-- `copy_photos_to_tracked_folder` · L2949 — Copie par glisser-déposer (Ctrl) vers un dossier de l'arborescence : même copie que « Copier vers… » (écrasement seulement sur choix de l'u…
-- `resize_photo` · L2962 — Redimensionne une photo selon les options de la fenêtre « Redimensionner… » (voir resize.rs) : un appel par photo, l'interface pilote le lot
-- `same_program` · L2981
-- `is_allowed_program` · L2985
-- `allow_programs` · L2989
-- `pick_program` · L3002 — OS dialog to choose a program, opened by the backend: the chosen program is allowed for `open_with`. None if the user cancels.
-- `register_existing_programs` · L3016 — Programs already in the Settings before this check existed: allowed once, at the first start that has no list yet; ignored afterwards.
-- `open_with` · L3022 — Ouvre les fichiers avec un programme externe (liste des Paramètres ou programme choisi dans la boîte de dialogue de l'OS).
-- `reveal_in_file_manager` · L3036 — Affiche le fichier dans le gestionnaire de fichiers par défaut de l'OS : dossier ouvert avec le fichier sélectionné
-- `pub write_timestamped_log` · L3043 — Writes `text` to a new file of `logs_dir` (created if needed) named `<prefix>_<date>_<time>.log` after `now`; `-2`, `-3`... are added if the
-- *struct* `pub SidecarRename` · L3065 — Photo moved or copied under another name because a sidecar not its own was already at the destination (see `reserve_destination`).
-- `pub log_sidecar_renames` · L3072 — Log of the renames of one move or copy, in `<storage>/logs`. Returns its path (None if nothing to log, or with the error traced).
-- *struct* `WriteRecoveryReport` · L3093 — Recoveries after failed `ExifTool` writes (see `exiftool::recover_after_failure`), reported once a write operation is over.
-- `log_write_recoveries` · L3100 — Writes every recovery not yet reported to one timestamped file of `<storage folder>/logs`. None when there was nothing to report.
-- `take_write_recoveries` · L3115 — Called by the interface after each metadata write operation: all recoveries since the last call, in a single log file and a single dialog.
-- `open_video_externally` · L3122 — Ouvre une vidéo du catalogue dans le lecteur multimédia par défaut de l'OS (plugin opener déjà intégré) : l'application n'embarque aucun le…
-- `copy_files_to_clipboard` · L3143
-- `read_clipboard_text` · L3168 — Texte du presse-papiers, pour « Coller » dans le menu des champs de saisie (le navigateur intégré demanderait une autorisation pour le lire…
-- `write_clipboard_text` · L3179 — Copie un texte dans le presse-papiers (coordonnées du groupe Lieu) : l'écriture par le navigateur intégré peut être refusée.
-- `clipboard_entry` · L3191 — Format attendu par clipboard-rs pour set_files : sous Windows, les chemins tels quels (la crate construit elle-même la liste CF_HDROP ;
-- `clipboard_entry` · L3196
-- `file_uri` · L3202 — URI « file:/// » avec caractères spéciaux encodés en %XX (ex. /home/x/a b.jpg -> file:///home/x/a%20b.jpg).
-- `pub init_catalog` · L3217 — Opens the core SQLite pool (`db::init_core`) and initializes every feature module's schema.
-- `main` · L3247
-- `move_file_or_copy` · L3605 — Fonctions de déplacmeents des fichiers de base
-- `copy_dir_recursive` · L3626 — `durable`: each copy is flushed to the disk (see `copy_durably`), for data that cannot be rebuilt once the old location is removed.
-- `remove_storage` · L3644 — Supprime les fichiers et dossiers de données d'un dossier de stockage (au mieux : un échec est tracé, rien n'est jamais bloquant).
-- `copy_storage` · L3661 — Copie (sans rien supprimer à la source) la base et les dossiers de données vers `to`. La base est copiée pendant qu'une transaction d'écrit…
-- *struct* `StorageLocationInfo` · L3689
-- `get_storage_location` · L3696
-- `change_storage_location` · L3706
+- `is_windows_absolute_str` · L1649 — Returns true if `path` is an absolute Windows path (UNC/verbatim `\\...` or `//...`, or `<drive>:\` / `<drive>:/`),
+- `windows_shell_path` · L1657
+- `has_trash_for_root` · L1681
+- `pub has_trash` · L1703
+- `pub has_trash` · L1714
+- `trash_strict_on_sta` · L1719
+- `trash_strict` · L1803 — Moves `path` to the Windows Recycle Bin and aborts before deletion if Windows would permanently delete it.
+- `trash_strict` · L1837
+- `trash_or_delete_if_confirmed` · L1842 — Uses strict verified recycle when `has_trash` promised a Recycle Bin; falls back to `trash::delete` only when the UI already warned of perm…
+- `count_permanent_deletions` · L1853 — Nombre de ces chemins (fichiers ou dossiers) que la suppression n'enverra PAS à la corbeille mais effacera définitivement, d'après leur sup…
+- `is_folder_empty` · L1889 — Vrai si le dossier ne contient aucun fichier (sous-dossiers vides acceptés). Fichiers cachés compris, sauf les fichiers que l'OS recrée seul
+- `get_folder_unrecognized_files` · L1904 — Recense les fichiers présents dans le dossier qui ne sont ni des photos/vidéos gérées par l'application,
+- `delete_folder` · L1943 — Supprime un dossier de l'arborescence (sous-dossier d'un dossier suivi) vers la corbeille de l'OS, avec tout son contenu : sous-dossiers et
+- `tracked_root_is_reachable` · L1994 — Un dossier suivi est « joignable » s'il existe, ou si son dossier parent existe (dossier supprimé ou renommé hors de l'application).
+- `pub is_inside_folder` · L1999
+- `remove_missing_photos` · L2010 — Synchronisation « paresseuse » avec le disque : l'interface signale les photos qu'elle n'arrive pas à afficher
+- `log_temp_leftovers` · L2029 — Logs crash-leftover temporary items found during sync to `<storage>/logs`, once per distinct set in a session.
+- `check_external_modifications` · L2060 — Checks whether any undo target file or its active sidecar was modified externally since the original action.
+- `sync_library` · L2070 — `excluded`: folders of paused scans, left for the scan to read when it is resumed.
+- `sidecar_already_taken` · L2092 — Réserve dans le dossier de destination le premier nom libre (« photo.jpg », puis « photo (1).jpg », « photo (2).jpg »…) en y créant un fich…
+- *struct* `pub Reserved` · L2099 — Name reserved by `reserve_destination`, and the sidecar that made the first choices unusable (to report: the photo gets another name).
+- `pub Reserved::sidecar_rename` · L2105
+- `pub reserve_destination` · L2114
+- `pub copy_sidecar_with` · L2152 — Copie aussi le sidecar XMP (`photo.jpg.xmp` ou `photo.xmp`) : note, couleur et mots-clés des formats autres que JPEG y sont stockés.
+- `pub copy_sidecar` · L2189
+- `pub lowercase_segments` · L2193
+- `set_verify_cross_drive_moves` · L2201
+- `pub flush_to_disk` · L2206 — Asks the system to write `path` physically to its disk (data and size), not just to its write cache.
+- `pub sync_parent_dir` · L2237 — Linux / macOS: a new or renamed file is durable only once its directory entry is, so the folder is flushed too (best effort: some file
+- `source_snapshot` · L2246
+- `copy_durably_with` · L2253 — Copies `source` to `target` (which must be a disposable temporary path), verifies that `source` kept the same
+- `copy_durably` · L2288 — `fs::copy`, then verifies source stability and flushes the copy to disk: once this returns, the copy is coherent and survives a power cut.
+- `file_sha256` · L2293 — Somme SHA-256 d'un fichier, lue par blocs (jamais le fichier entier en mémoire).
+- `pub files_have_same_hash` · L2307
+- `pub remove_copied_target` · L2318 — Déplace un fichier : renommage, ou copie puis suppression de l'original quand le renommage est impossible (autre disque, par exemple).
+- `temp_sibling_path` · L2331
+- `pub copy_atomically_to_reserved_verified` · L2343 — Copies `source` to a unique temporary file in `reserved_target`'s folder, flushes it to disk,
+- `pub copy_atomically_to_reserved` · L2364 — Copies `source` to a unique temporary file in `reserved_target`'s folder, flushes it to disk,
+- `rename_with_retry` · L2369 — Retries a rollback rename briefly in case an antivirus or indexer transiently holds a handle.
+- `pub replace_file_via_backup_with_rename` · L2385
+- `pub replace_file_via_backup` · L2462 — Replaces an existing `target` with `temp` in three reversible steps so the original is never lost on failure
+- `pub replace_file_via_trash_with` · L2470
+- `pub replace_file_via_trash` · L2485 — Replaces an existing `target` with `temp` by sending the previous file to the OS trash.
+- `move_file_via_copy` · L2489
+- `move_file` · L2527
+- `move_sidecar` · L2540 — XMP sidecar of a moved photo: `photo.jpg.xmp` is always moved with it. A compatible `photo.xmp` is moved when no sibling
+- *struct* `StagedSidecar` · L2561
+- `stage_sidecar_for_move` · L2568 — Phase 1 of a photo move: copies the source sidecar atomically to its reserved destination
+- `move_photo_with_sidecar_using` · L2598 — Moves a photo together with its sidecar in two phases: stage sidecar -> move photo -> remove source sidecar (if unshared).
+- *struct* `FileTaskProgress` · L2632 — Suivi d'une tâche de fichiers (déplacement, copie) lancée depuis la file de l'interface : publie l'avancement dans « scan-progress » (pondé…
+- `FileTaskProgress::new` · L2641
+- `FileTaskProgress::cancelled` · L2648
+- `FileTaskProgress::advance` · L2653 — À appeler après chaque fichier traité (réussi ou non) avec sa taille.
+- `FileTaskProgress::drop` · L2663
+- `carry_cache_file` · L2670 — Reporte un fichier du cache (miniature, aperçu RAW) sous son nouveau nom après un déplacement de la photo. Sans nouveau nom, ou si le renom…
+- `move_photos` · L2685 — Déplace des photos du catalogue vers un dossier de l'arborescence (suivi ou sous-dossier d'un dossier suivi), par glisser-déposer.
+- `pub find_copy_conflicts` · L2782 — Fichiers à copier dont le nom existe déjà dans `destination` (le fichier de la destination et celui à copier sont décrits pour la question …
+- `pub copy_replacing_verified_with` · L2809 — Copy that replaces an existing file: written under a temporary name in the destination folder, flushed to the disk,
+- `pub copy_replacing_verified` · L2841
+- `copy_replacing_with` · L2856
+- `pub copy_replacing` · L2864
+- `copy_photos_with_progress` · L2872 — Copie des fichiers originaux (pas des miniatures) dans un dossier. Un fichier déjà présent n'est écrasé que si l'utilisateur l'a demandé :
+- `copy_conflicts` · L2934 — Question « le fichier existe déjà » avant une copie vers un dossier choisi dans la boîte de dialogue de l'OS : liste des fichiers en confli…
+- `copy_photos` · L2939
+- `tracked_copy_conflicts` · L2948 — Même question pour une copie par glisser-déposer (dossier suivi ou sous-dossier).
+- `copy_photos_to_tracked_folder` · L2958 — Copie par glisser-déposer (Ctrl) vers un dossier de l'arborescence : même copie que « Copier vers… » (écrasement seulement sur choix de l'u…
+- `resize_photo` · L2971 — Redimensionne une photo selon les options de la fenêtre « Redimensionner… » (voir resize.rs) : un appel par photo, l'interface pilote le lot
+- `same_program` · L2990
+- `is_allowed_program` · L2994
+- `allow_programs` · L2998
+- `pick_program` · L3011 — OS dialog to choose a program, opened by the backend: the chosen program is allowed for `open_with`. None if the user cancels.
+- `register_existing_programs` · L3025 — Programs already in the Settings before this check existed: allowed once, at the first start that has no list yet; ignored afterwards.
+- `open_with` · L3031 — Ouvre les fichiers avec un programme externe (liste des Paramètres ou programme choisi dans la boîte de dialogue de l'OS).
+- `reveal_in_file_manager` · L3045 — Affiche le fichier dans le gestionnaire de fichiers par défaut de l'OS : dossier ouvert avec le fichier sélectionné
+- `pub write_timestamped_log` · L3052 — Writes `text` to a new file of `logs_dir` (created if needed) named `<prefix>_<date>_<time>.log` after `now`; `-2`, `-3`... are added if the
+- *struct* `pub SidecarRename` · L3074 — Photo moved or copied under another name because a sidecar not its own was already at the destination (see `reserve_destination`).
+- `pub log_sidecar_renames` · L3081 — Log of the renames of one move or copy, in `<storage>/logs`. Returns its path (None if nothing to log, or with the error traced).
+- *struct* `WriteRecoveryReport` · L3102 — Recoveries after failed `ExifTool` writes (see `exiftool::recover_after_failure`), reported once a write operation is over.
+- `log_write_recoveries` · L3109 — Writes every recovery not yet reported to one timestamped file of `<storage folder>/logs`. None when there was nothing to report.
+- `take_write_recoveries` · L3124 — Called by the interface after each metadata write operation: all recoveries since the last call, in a single log file and a single dialog.
+- `open_video_externally` · L3131 — Ouvre une vidéo du catalogue dans le lecteur multimédia par défaut de l'OS (plugin opener déjà intégré) : l'application n'embarque aucun le…
+- `copy_files_to_clipboard` · L3152
+- `read_clipboard_text` · L3177 — Texte du presse-papiers, pour « Coller » dans le menu des champs de saisie (le navigateur intégré demanderait une autorisation pour le lire…
+- `write_clipboard_text` · L3188 — Copie un texte dans le presse-papiers (coordonnées du groupe Lieu) : l'écriture par le navigateur intégré peut être refusée.
+- `clipboard_entry` · L3200 — Format attendu par clipboard-rs pour set_files : sous Windows, les chemins tels quels (la crate construit elle-même la liste CF_HDROP ;
+- `clipboard_entry` · L3205
+- `file_uri` · L3211 — URI « file:/// » avec caractères spéciaux encodés en %XX (ex. /home/x/a b.jpg -> file:///home/x/a%20b.jpg).
+- `pub init_catalog` · L3226 — Opens the core SQLite pool (`db::init_core`) and initializes every feature module's schema.
+- `main` · L3256
+- `move_file_or_copy` · L3614 — Fonctions de déplacmeents des fichiers de base
+- `copy_dir_recursive` · L3635 — `durable`: each copy is flushed to the disk (see `copy_durably`), for data that cannot be rebuilt once the old location is removed.
+- `remove_storage` · L3653 — Supprime les fichiers et dossiers de données d'un dossier de stockage (au mieux : un échec est tracé, rien n'est jamais bloquant).
+- `copy_storage` · L3670 — Copie (sans rien supprimer à la source) la base et les dossiers de données vers `to`. La base est copiée pendant qu'une transaction d'écrit…
+- *struct* `StorageLocationInfo` · L3698
+- `get_storage_location` · L3705
+- `change_storage_location` · L3715
 
 ## model_files.rs (11)
 

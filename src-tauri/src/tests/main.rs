@@ -793,6 +793,24 @@ fn recycle_guard_and_windows_shell_path_work_as_expected() {
         windows_shell_path(Path::new(r"\\?\UNC\server\share\a.jpg")).unwrap(),
         PathBuf::from(r"\\server\share\a.jpg")
     );
+    assert_eq!(
+        windows_shell_path(Path::new("D:/Photos/a.jpg")).unwrap(),
+        PathBuf::from(r"D:\Photos\a.jpg")
+    );
+
+    assert!(is_windows_absolute_str(r"\\?\D:\Photos\a.jpg"));
+    assert!(is_windows_absolute_str(r"D:\Photos\a.jpg"));
+    assert!(is_windows_absolute_str("D:/Photos/a.jpg"));
+    assert!(is_windows_absolute_str(r"\\server\share"));
+    assert!(!is_windows_absolute_str(r"D:Photos\a.jpg"));
+    assert!(!is_windows_absolute_str(r"\Photos\a.jpg"));
+    assert!(!is_windows_absolute_str(r"Photos\a.jpg"));
+
+    let long_verbatim = format!(r"\\?\D:\{}\a.jpg", "sub\\".repeat(70));
+    assert_eq!(
+        windows_shell_path(Path::new(&long_verbatim)).unwrap(),
+        PathBuf::from(&long_verbatim)
+    );
 
     #[cfg(windows)]
     {

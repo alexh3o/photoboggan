@@ -1643,10 +1643,19 @@ fn will_recycle_from_pre_delete_flags(dw_flags: u32) -> bool {
     (dw_flags & TSF_DELETE_RECYCLE_IF_POSSIBLE_FLAG) != 0
 }
 
+/// Returns true if `path` is an absolute Windows path (UNC/verbatim `\\...` or `//...`, or `<drive>:\` / `<drive>:/`),
+/// regardless of the host OS so cross-platform unit tests treat Windows paths consistently.
+#[cfg(any(windows, test))]
+fn is_windows_absolute_str(path: &str) -> bool {
+    path.starts_with(r"\\")
+        || path.starts_with("//")
+        || matches!(path.as_bytes(), [drive, b':', b'\\' | b'/', ..] if drive.is_ascii_alphabetic())
+}
+
 #[cfg(any(windows, test))]
 #[allow(dead_code)]
 fn windows_shell_path(path: &Path) -> Result<PathBuf, String> {
-    let abs = if path.is_absolute() {
+    let abs = if path.is_absolute() || is_windows_absolute_str(&path.to_string_lossy()) {
         path.to_path_buf()
     } else {
         std::env::current_dir()
