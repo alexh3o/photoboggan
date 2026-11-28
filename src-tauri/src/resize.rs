@@ -68,8 +68,8 @@ pub struct ResizeOptions {
     pub jpeg_quality: u8,
     pub png_compression: PngCompression,
     pub keep_metadata: bool,
-    /// Vrai : les marquages (note, couleur, fanions) de la source ne sont pas recopiés avec les métadonnées. L'interface ne l'envoie que si
-    /// le chemin d'écriture `ExifTool` est actif et que l'utilisateur n'a pas coché « conserver les marquages » ; absent = marquages recopiés.
+    /// When true, source marks (rating, colour, flags) are stripped from copied metadata;
+    /// defaults to false (marks kept) when omitted.
     #[serde(default)]
     pub clear_marks: bool,
     /// Dossier de destination ; absent ou vide = dossier de la photo source.

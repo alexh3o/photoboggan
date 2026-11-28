@@ -930,7 +930,7 @@ function resizeOptionsDialog(count, firstPhotoPath) {
         jpegQuality: Number(qualityRange.value),
         pngCompression: compressionSelect.value,
         keepMetadata: jpeg && keepMetadata,
-        clearMarks: exiftoolWriter && !keepMarks,
+        clearMarks: !keepMarks,
         destination,
         preserveFolderStructure: preserveFoldersCheck.checked,
         suffix: suffixInput.value,
