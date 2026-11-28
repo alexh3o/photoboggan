@@ -27,6 +27,7 @@
 - [x] *feat*: `files` **sd card** import
 - [ ] *feat*: `files` unrecognized filetypes (ex: unsupported raw) should be opened by OS
 - [x] *style* `update`: Update available download button not as high as other buttons in the update info modal
+- [x] *fix* `metadata`: allow changing selection silently if selection's pending changes are being written
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
@@ -63,6 +64,7 @@
 - [ ] *feat*: `thumbnails` option to keep loading folder thumbnails out of sight
 - [ ] *fix*: `tree` reordering root folders with grips in settings sometimes leaves them pending and needing a click confirmation => that's when dropping with the mouse pointer out of the reorder drag n drop zone
 - [ ] *fix*: `keywords` fail to write keyword => to be reproduced
+- [ ] *feat* `files`: say which program locks the file when metadata write is blocked => only if it happens often (ex: microsoft onedrive sync service)
 
 ## ❌ Ruled out
 

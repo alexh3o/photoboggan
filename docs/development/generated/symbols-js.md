@@ -151,28 +151,28 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `cleanAuthors(value)` · L47 — Auteur et droits : `key` est le nom du champ côté backend (get_photo_rights, éléments d'écriture) ; `clean` suit les mêmes règles que exif.…
 - `emptyRights()` · L55
 - `noRightsEdits()` · L56
-- `isVisible()` · L63
-- `currentTarget()` · L64
-- `sameAsTargets(photos)` · L65
-- `titleChangedFor(target)` · L67
-- `descriptionChangedFor(target)` · L68
-- `rightsChangedFor(target, field)` · L69
-- `rightsChanged(target)` · L70
-- `isRightsDirty()` · L71
-- `isDirty()` · L73
-- `commonRight(key)` · L79 — Valeur commune d'un champ d'auteur ou de droits aux photos ciblées, ou null si elles diffèrent.
-- `displayedRight(key)` · L85 — Valeur visible dans un champ d'auteur ou de droits (vide pour « Valeurs multiples » non touché).
-- `presetModified()` · L88 — La disquette des préréglages est rouge quand un champ a été modifié : par rapport aux valeurs du préréglage sélectionné, sinon par rapport …
-- `commonValue(field)` · L95 — Valeur commune aux photos ciblées, ou null si elles diffèrent.
-- `autoGrow(element)` · L202 — Auto-growing fields (copyright, usage terms: `.rights-textarea`): the height follows the text, up to the max-height of the CSS (then the fi…
-- `renderField(field, edited, common)` · L209
-- `render()` · L216
-- `updateState()` · L233 — Boutons et marque « modifié » des champs (sans toucher à leur contenu, pour ne pas gêner la saisie).
-- `load(photos, { keepPreset = false } = {})` · L254 — `keepPreset` : même sélection relue (rien en attente), le préréglage choisi reste affiché ; une autre sélection remet le champ de préréglag…
-- `loadRights(ids)` · L267 — Auteur et droits des photos ciblées, lus dans la base (ils ne font pas partie de la liste des photos, sauf l'auteur). La saisie faite penda…
-- `export refreshDescriptionPanel()` · L284 — Appelée à chaque changement de sélection : mise à jour différée (une seule par image affichée), uniquement si l'onglet est visible.
-- `reload()` · L293
-- `export initDescriptionPanel(hostApi)` · L319 — Services fournis par main.js : getSelectedPhotos, showToast.
+- `isVisible()` · L64
+- `currentTarget()` · L65
+- `sameAsTargets(photos)` · L66
+- `titleChangedFor(target)` · L68
+- `descriptionChangedFor(target)` · L69
+- `rightsChangedFor(target, field)` · L70
+- `rightsChanged(target)` · L71
+- `isRightsDirty()` · L72
+- `isDirty()` · L74
+- `commonRight(key)` · L80 — Valeur commune d'un champ d'auteur ou de droits aux photos ciblées, ou null si elles diffèrent.
+- `displayedRight(key)` · L86 — Valeur visible dans un champ d'auteur ou de droits (vide pour « Valeurs multiples » non touché).
+- `presetModified()` · L89 — La disquette des préréglages est rouge quand un champ a été modifié : par rapport aux valeurs du préréglage sélectionné, sinon par rapport …
+- `commonValue(field)` · L96 — Valeur commune aux photos ciblées, ou null si elles diffèrent.
+- `autoGrow(element)` · L204 — Auto-growing fields (copyright, usage terms: `.rights-textarea`): the height follows the text, up to the max-height of the CSS (then the fi…
+- `renderField(field, edited, common)` · L211
+- `render()` · L218
+- `updateState()` · L235 — Boutons et marque « modifié » des champs (sans toucher à leur contenu, pour ne pas gêner la saisie).
+- `load(photos, { keepPreset = false } = {})` · L256 — `keepPreset` : même sélection relue (rien en attente), le préréglage choisi reste affiché ; une autre sélection remet le champ de préréglag…
+- `loadRights(ids)` · L269 — Auteur et droits des photos ciblées, lus dans la base (ils ne font pas partie de la liste des photos, sauf l'auteur). La saisie faite penda…
+- `export refreshDescriptionPanel()` · L288 — Appelée à chaque changement de sélection : mise à jour différée (une seule par image affichée), uniquement si l'onglet est visible.
+- `reload()` · L297
+- `export initDescriptionPanel(hostApi)` · L323 — Services fournis par main.js : getSelectedPhotos, showToast.
 
 ## src/drag-drop.js (19)
 
@@ -733,77 +733,77 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 
 ## src/keywords-panel.js (71)
 
-- `setsEqual(a, b)` · L81
-- `rebase(edited, reference, saved)` · L89 — Mots-clés `edited` d'une photo, modifiés par l'utilisateur à partir de `reference`, reportés sur un nouvel état enregistré `saved` : ses aj…
-- `displayedTab()` · L103 — Onglet réellement affiché : le mode Comparer rend les onglets d'édition (Mots-clés, Description) inaccessibles, le panneau Info s'affiche à…
-- `isKeywordsTabVisible()` · L107
-- `applyTab()` · L111
-- `setTab(name)` · L129
-- `export handleSideTabShortcut(name)` · L140 — Raccourcis J (Info), K (Mots-clés) et D (Description) : si le panneau est masqué, il s'ouvre sur cet onglet ; s'il est affiché sur un autre
-- `export focusSideTabField(name)` · L160 — Alt+K / Alt+D: shows the right panel on the Keywords / Description tab (never hides it, unlike K / D) and puts the cursor in its input
-- `export setKeywordsCompareMode(active)` · L177 — Mode Comparer : les onglets Mots-clés et Description sont inaccessibles (s'ils étaient affichés, le panneau Info prend leur place).
-- `export openSideTab(name)` · L183 — Ouvre un onglet du panneau (clic sur une valeur du panneau Info : titre, description, auteur et droits) ; rien en mode Comparer pour les on…
-- `export addPendingKeyword(keywordId)` · L191 — Content search, "Add keyword" on the selected photos (results of "Find photos that may match", main.js): the keyword becomes a PENDING chan…
-- `export invalidateKeywordTree()` · L206 — Les fichiers ont pu changer l'arbre (scan, relecture, synchronisation) : il sera relu à la prochaine mise à jour.
-- `buildTree(nodes)` · L215
-- `pathLabel(node)` · L227
-- `ancestorIds(keywordId)` · L233
-- `descendantIds(keywordId)` · L242
-- `recomputeCounts()` · L257
-- `checkState(keywordId)` · L267 — État d'un mot-clé d'après les photos ciblées : toutes = coché, quelques-unes = rempli, aucune = vide.
-- `hasPendingChange(keywordId)` · L273
-- `canEdit()` · L274
-- `afterEdit()` · L276
-- `setKeywordsOnAll(keywordIds, turnOn)` · L286
-- `toggleKeyword(keywordId, withHierarchy)` · L298 — Clic sur une case : présent sur toutes les photos -> retiré de toutes ; sinon -> ajouté à toutes.
-- `activateKeyword(keywordId, withAncestors)` · L306
-- `unifySelection()` · L311 — « Unifier » : tout mot-clé actif sur au moins une photo de la sélection est activé sur l'ensemble de la sélection (en attente, comme le res…
-- `resetChanges(photoIds = null)` · L321 — « Réinitialiser » : les mots-clés de chaque photo (ou des seules `photoIds`) reviennent à l'état enregistré ; les mots-clés créés ou suppri…
-- `buildCheckbox(state, label, keywordId)` · L330
-- `buildNodeRow(node, depth, hasChildren, expanded, togglable)` · L342
-- `buildRootRow()` · L384 — Ligne « Racine » : au sommet de l'arbre, ce n'est pas un mot-clé (son menu contextuel viendra avec la gestion de l'arbre).
-- `appendNodeRows(parentId, depth, rows, visibleIds)` · L395
-- `assignedVisibleIds()` · L407 — Mode « attribués » : mots-clés portés par au moins une photo ciblée (avant ou après modification : une ligne décochée ne disparaît pas
-- `emptyMessage(text)` · L418
-- `renderTree()` · L425
-- `updateModeButton()` · L440
-- `toggleFilterMode()` · L447 — Bouton ou Ctrl+K : tous les mots-clés de la photothèque, ou seulement ceux attribués à la sélection.
-- `canUnify()` · L458
-- `updateButtons()` · L464
-- `updateTabBadges()` · L480 — Pastille sur l'onglet qui porte des modifications en attente d'écriture, quel que soit l'onglet affiché.
-- `applyChanges()` · L495
-- `adoptWritten(written, sent = new Map()` · L499 — Photos réécrites (application des modifications, suppression d'un mot-clé) : les mots-clés relus dans le fichier deviennent l'état enregist…
-- `refreshTreeAndUsage()` · L574 — Relit l'arbre et les fréquences d'usage s'ils ont changé, sans toucher à l'état d'édition des photos sélectionnées.
-- `currentTarget()` · L595
-- `sameAsWorking(photos)` · L596
-- `export refreshKeywordsPanel()` · L599 — Appelée à chaque changement de sélection : mise à jour différée (une seule par image affichée), uniquement si l'onglet est visible.
-- `reloadFromDatabase()` · L609
-- `loadState(photos, keepEdits = false)` · L637 — Charge l'état enregistré des photos `photos` (et l'arbre s'il a changé). `keepEdits` : même sélection, les modifications en attente sont
-- `closeSuggestions()` · L687
-- `findKeywordMatches(text, excludeId = null)` · L693 — Mots-clés dont le nom contient `text` (sans tenir compte des accents ni de la casse), du plus fréquent au moins fréquent.
-- `renderKeywordMatches(list, nodes, highlightedIndex, onPick)` · L705 — Liste de correspondances au-dessus d'un champ (saisie rapide et fenêtre de nom) : chemin complet et fréquence de chaque mot-clé, le plus
-- `renderSuggestions()` · L728
-- `updateSuggestions()` · L741
-- `validateSuggestion(index, withAncestors)` · L750 — Entrée : active le mot-clé en surbrillance sur toute la sélection (avec Maj : ses ascendants aussi). Rien ne se passe s'aucun mot-clé ne co…
-- `onInputKeyDown(event)` · L759
-- `onTreeContextMenu(event)` · L793 — Menu contextuel : celui des photos, dossiers et personnes (photo-actions.js), pour une même apparence et la navigation au clavier.
-- `collapseAll()` · L837
-- `expandToActive()` · L843 — Déplie tous les niveaux nécessaires pour voir les mots-clés actifs dans la sélection.
-- `registerNode(node)` · L850
-- `validateKeywordName(name, parentId, excludeId = null)` · L860 — Message d'erreur si `name` ne peut pas être créé sous `parentId`, sinon null.
-- `describeKeywordError(error)` · L869 — Erreurs de la commande create_keyword : codes courts du backend traduits, autre erreur affichée telle quelle.
-- `nameDialog({ title, parentLabel, validate, initialValue = '', confirmL…)` · L879 — Fenêtre de saisie du nom d'un mot-clé (création ou renommage) : rappelle le parent ; `validate(nom)` renvoie un message d'erreur ou null.
-- `createKeywordFlow(parentId)` · L1004 — Création d'un mot-clé enfant (parentId 0 = premier niveau). Créé tout de suite dans l'arbre s'il n'existe pas ailleurs ; sinon confirmation
-- `deleteKeywordFlow(node)` · L1026 — Suppression d'un mot-clé (et de son sous-arbre) : confirmation indiquant le nombre de photos concernées, puis retrait des fichiers.
-- `confirmHomonyms(name, excludeId, question, actionLabel)` · L1054 — Confirmation quand ce nom existe déjà ailleurs dans l'arbre (hors `excludeId`) : liste les hiérarchies où il existe. Renvoie true s'il faut…
-- `renameKeywordFlow(node)` · L1073 — Renommage d'un mot-clé : même fenêtre que la création (liste des mots-clés existants, confirmation si le nom existe déjà ailleurs dans l'ar…
-- `keywordPhotoCount(keywordId)` · L1093 — Nombre de photos qui portent le mot-clé ou l'un de ses descendants (choix entre écriture directe et file de tâches).
-- `export renameKeywordById(keywordId, name, after)` · L1105 — Renommage demandé hors de l'arbre (personne reliée à un mot-clé, faces-panel.js) : mêmes vérifications que depuis l'arbre (aucune écriture …
-- `runKeywordRename(node, name, photoCount, after = null)` · L1119
-- `finishRename(node, name, photoCount, after, sourceSnapshot, result, error)` · L1125 — Fin d'un renommage. L'arbre est renommé dès le début de l'opération, même si certains fichiers n'ont pas pu être réécrits (« Retenter » les…
-- `runKeywordDelete(node, photoCount)` · L1145
-- `finishDelete(node, photoCount, ids, sourceSnapshot, result, error)` · L1152 — Fin d'une suppression. Les photos écrites ne portent plus le mot-clé ; il ne quitte l'arbre que si plus aucun fichier ne le porte (`result.…
-- `export initKeywordsPanel(hostApi)` · L1185 — Services fournis par main.js : getSelectedPhotos, showToast, findIndicesByPhotoIds, setSelectionIndices (les écritures passent par
+- `setsEqual(a, b)` · L83
+- `rebase(edited, reference, saved)` · L91 — Mots-clés `edited` d'une photo, modifiés par l'utilisateur à partir de `reference`, reportés sur un nouvel état enregistré `saved` : ses aj…
+- `displayedTab()` · L105 — Onglet réellement affiché : le mode Comparer rend les onglets d'édition (Mots-clés, Description) inaccessibles, le panneau Info s'affiche à…
+- `isKeywordsTabVisible()` · L109
+- `applyTab()` · L113
+- `setTab(name)` · L131
+- `export handleSideTabShortcut(name)` · L142 — Raccourcis J (Info), K (Mots-clés) et D (Description) : si le panneau est masqué, il s'ouvre sur cet onglet ; s'il est affiché sur un autre
+- `export focusSideTabField(name)` · L162 — Alt+K / Alt+D: shows the right panel on the Keywords / Description tab (never hides it, unlike K / D) and puts the cursor in its input
+- `export setKeywordsCompareMode(active)` · L179 — Mode Comparer : les onglets Mots-clés et Description sont inaccessibles (s'ils étaient affichés, le panneau Info prend leur place).
+- `export openSideTab(name)` · L185 — Ouvre un onglet du panneau (clic sur une valeur du panneau Info : titre, description, auteur et droits) ; rien en mode Comparer pour les on…
+- `export addPendingKeyword(keywordId)` · L193 — Content search, "Add keyword" on the selected photos (results of "Find photos that may match", main.js): the keyword becomes a PENDING chan…
+- `export invalidateKeywordTree()` · L208 — Les fichiers ont pu changer l'arbre (scan, relecture, synchronisation) : il sera relu à la prochaine mise à jour.
+- `buildTree(nodes)` · L217
+- `pathLabel(node)` · L229
+- `ancestorIds(keywordId)` · L235
+- `descendantIds(keywordId)` · L244
+- `recomputeCounts()` · L259
+- `checkState(keywordId)` · L269 — État d'un mot-clé d'après les photos ciblées : toutes = coché, quelques-unes = rempli, aucune = vide.
+- `hasPendingChange(keywordId)` · L275
+- `canEdit()` · L276
+- `afterEdit()` · L278
+- `setKeywordsOnAll(keywordIds, turnOn)` · L288
+- `toggleKeyword(keywordId, withHierarchy)` · L300 — Clic sur une case : présent sur toutes les photos -> retiré de toutes ; sinon -> ajouté à toutes.
+- `activateKeyword(keywordId, withAncestors)` · L308
+- `unifySelection()` · L313 — « Unifier » : tout mot-clé actif sur au moins une photo de la sélection est activé sur l'ensemble de la sélection (en attente, comme le res…
+- `resetChanges(photoIds = null)` · L323 — « Réinitialiser » : les mots-clés de chaque photo (ou des seules `photoIds`) reviennent à l'état enregistré ; les mots-clés créés ou suppri…
+- `buildCheckbox(state, label, keywordId)` · L332
+- `buildNodeRow(node, depth, hasChildren, expanded, togglable)` · L344
+- `buildRootRow()` · L386 — Ligne « Racine » : au sommet de l'arbre, ce n'est pas un mot-clé (son menu contextuel viendra avec la gestion de l'arbre).
+- `appendNodeRows(parentId, depth, rows, visibleIds)` · L397
+- `assignedVisibleIds()` · L409 — Mode « attribués » : mots-clés portés par au moins une photo ciblée (avant ou après modification : une ligne décochée ne disparaît pas
+- `emptyMessage(text)` · L420
+- `renderTree()` · L427
+- `updateModeButton()` · L442
+- `toggleFilterMode()` · L449 — Bouton ou Ctrl+K : tous les mots-clés de la photothèque, ou seulement ceux attribués à la sélection.
+- `canUnify()` · L460
+- `updateButtons()` · L466
+- `updateTabBadges()` · L482 — Pastille sur l'onglet qui porte des modifications en attente d'écriture, quel que soit l'onglet affiché.
+- `applyChanges()` · L497
+- `adoptWritten(written, sent = new Map()` · L501 — Photos réécrites (application des modifications, suppression d'un mot-clé) : les mots-clés relus dans le fichier deviennent l'état enregist…
+- `refreshTreeAndUsage()` · L584 — Relit l'arbre et les fréquences d'usage s'ils ont changé, sans toucher à l'état d'édition des photos sélectionnées.
+- `currentTarget()` · L605
+- `sameAsWorking(photos)` · L606
+- `export refreshKeywordsPanel()` · L609 — Appelée à chaque changement de sélection : mise à jour différée (une seule par image affichée), uniquement si l'onglet est visible.
+- `reloadFromDatabase()` · L619
+- `loadState(photos, keepEdits = false)` · L647 — Charge l'état enregistré des photos `photos` (et l'arbre s'il a changé). `keepEdits` : même sélection, les modifications en attente sont
+- `closeSuggestions()` · L699
+- `findKeywordMatches(text, excludeId = null)` · L705 — Mots-clés dont le nom contient `text` (sans tenir compte des accents ni de la casse), du plus fréquent au moins fréquent.
+- `renderKeywordMatches(list, nodes, highlightedIndex, onPick)` · L717 — Liste de correspondances au-dessus d'un champ (saisie rapide et fenêtre de nom) : chemin complet et fréquence de chaque mot-clé, le plus
+- `renderSuggestions()` · L740
+- `updateSuggestions()` · L753
+- `validateSuggestion(index, withAncestors)` · L762 — Entrée : active le mot-clé en surbrillance sur toute la sélection (avec Maj : ses ascendants aussi). Rien ne se passe s'aucun mot-clé ne co…
+- `onInputKeyDown(event)` · L771
+- `onTreeContextMenu(event)` · L805 — Menu contextuel : celui des photos, dossiers et personnes (photo-actions.js), pour une même apparence et la navigation au clavier.
+- `collapseAll()` · L849
+- `expandToActive()` · L855 — Déplie tous les niveaux nécessaires pour voir les mots-clés actifs dans la sélection.
+- `registerNode(node)` · L862
+- `validateKeywordName(name, parentId, excludeId = null)` · L872 — Message d'erreur si `name` ne peut pas être créé sous `parentId`, sinon null.
+- `describeKeywordError(error)` · L881 — Erreurs de la commande create_keyword : codes courts du backend traduits, autre erreur affichée telle quelle.
+- `nameDialog({ title, parentLabel, validate, initialValue = '', confirmL…)` · L891 — Fenêtre de saisie du nom d'un mot-clé (création ou renommage) : rappelle le parent ; `validate(nom)` renvoie un message d'erreur ou null.
+- `createKeywordFlow(parentId)` · L1016 — Création d'un mot-clé enfant (parentId 0 = premier niveau). Créé tout de suite dans l'arbre s'il n'existe pas ailleurs ; sinon confirmation
+- `deleteKeywordFlow(node)` · L1038 — Suppression d'un mot-clé (et de son sous-arbre) : confirmation indiquant le nombre de photos concernées, puis retrait des fichiers.
+- `confirmHomonyms(name, excludeId, question, actionLabel)` · L1066 — Confirmation quand ce nom existe déjà ailleurs dans l'arbre (hors `excludeId`) : liste les hiérarchies où il existe. Renvoie true s'il faut…
+- `renameKeywordFlow(node)` · L1085 — Renommage d'un mot-clé : même fenêtre que la création (liste des mots-clés existants, confirmation si le nom existe déjà ailleurs dans l'ar…
+- `keywordPhotoCount(keywordId)` · L1105 — Nombre de photos qui portent le mot-clé ou l'un de ses descendants (choix entre écriture directe et file de tâches).
+- `export renameKeywordById(keywordId, name, after)` · L1117 — Renommage demandé hors de l'arbre (personne reliée à un mot-clé, faces-panel.js) : mêmes vérifications que depuis l'arbre (aucune écriture …
+- `runKeywordRename(node, name, photoCount, after = null)` · L1131
+- `finishRename(node, name, photoCount, after, sourceSnapshot, result, error)` · L1137 — Fin d'un renommage. L'arbre est renommé dès le début de l'opération, même si certains fichiers n'ont pas pu être réécrits (« Retenter » les…
+- `runKeywordDelete(node, photoCount)` · L1157
+- `finishDelete(node, photoCount, ids, sourceSnapshot, result, error)` · L1164 — Fin d'une suppression. Les photos écrites ne portent plus le mot-clé ; il ne quitte l'arbre que si plus aucun fichier ne le porte (`result.…
+- `export initKeywordsPanel(hostApi)` · L1197 — Services fournis par main.js : getSelectedPhotos, showToast, findIndicesByPhotoIds, setSelectionIndices (les écritures passent par
 
 ## src/list-view.js (73)
 
@@ -1244,46 +1244,50 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `changeSettings(update)` · L201
 - `export initMetadataSettings()` · L209
 
-## src/metadata-writes.js (38)
+## src/metadata-writes.js (42)
 
-- `export isAutoApply()` · L25
-- `wasAutoApplyOffered()` · L29
-- `setAutoApply(enabled)` · L32 — Active ou désactive l'écriture automatique (même réglage que la case des Paramètres, qui est mise à jour).
-- `fileName(path)` · L37
-- `export initMetadataWrites(hostApi)` · L41 — Services fournis par main.js : showToast, enqueueKeywordTask, updatePhotoMetadata, findIndicesByPhotoIds, setSelectionIndices,
-- `export registerEditor(editor)` · L58 — Inscrit un onglet éditeur : { isDirty(), targetIds(), pendingItems() -> [{ photo_id, path, keyword_ids? , title?, description?, faces? }],
-- `followsSelection(editor)` · L62
-- `export onPendingChange(listener)` · L68
-- `export notifyPendingChange()` · L71
-- `export pendingKinds()` · L82 — Types de métadonnées en attente d'écriture, parmi 'keyword_ids', 'title', 'description', 'faces' et 'gps' (une pastille par onglet concerné…
-- `export isPromptOpen()` · L97
-- `export hasPendingEdits()` · L99 — Modifications en attente, visages de toute la photothèque compris (fermeture de l'application).
-- `export hasSelectionEdits()` · L101 — Modifications en attente que « Appliquer » des onglets écrit : celles qui suivent la sélection (les visages s'écrivent depuis la vue Visage…
-- `export isWriteLocked()` · L109 — Tant qu'une écriture est en cours (directe, ou tâche en attente / en cours dans la file), « Appliquer » et Ctrl+Entrée sont inactifs.
-- `export onLockChange(listener)` · L114 — `listener()` est appelé à chaque changement possible du verrou (les onglets mettent leurs boutons à jour).
-- `notifyLock()` · L118
-- `export keepFocusInModal(modal, event)` · L128 — Tab dans une fenêtre modale : le focus reste dans `modal` (sinon Tab puis Entrée activerait un bouton de l'interface pendant que la question
-- `export choiceDialog({ title, message, buttons, scrollable = false })` · L147 — Fenêtre modale : `buttons` = [{ label, value, primary?, cancel?, tone? }]. Échap choisit le bouton marqué `cancel` (sans lui, Échap ne fait…
-- `export runLocked(command, args, count, finish, { forceDirect = false } = {})` · L201 — Lance une opération qui réécrit des fichiers (application des modifications, suppression ou renommage d'un mot-clé), verrou d'écriture pris
-- `reportWriteRecoveries()` · L245
-- `showWriteRecoveries()` · L250
-- `export applyPending(options = {})` · L284 — Écrit tout ce qui attend dans les onglets éditeurs : les éléments d'une même photo sont réunis en une seule écriture. `includeLibrary` : au…
-- `export writeMetadataItems(items, options)` · L306 — Écrit directement des éléments déjà prêts (ex. « Effacer les données de visages ») : même circuit que « Appliquer ».
-- `resolveFaceKeywordConflicts(items)` · L315 — Mot-clé d'une personne retiré à la main alors qu'un de ses visages reste sur la photo (spec §6.3) : Garder (le mot-clé reste) ou Passer le
-- `export photosMoved(destinations)` · L364 — Photos renommées ou déplacées (`destinations` : ancien chemin -> nouveau) : les modifications en attente des onglets visent désormais le no…
-- `export photosRemoved(paths)` · L370 — Photos retirées du catalogue (supprimées, dossier supprimé, disparues du disque) : `paths` (Set). Leurs modifications en attente sont
-- `export publishWritten(written)` · L375 — Valeurs relues dans les fichiers écrits (mots-clés à plat, titre, description) : reportées dans les listes de photos de main.js.
-- `finishWrite(items, sentBy, result, error, sourceSnapshot = null)` · L379
-- `export formatFailureError(failure)` · L411 — Formats a failure reason, translating sidecar conflicts into user-facing text.
-- `failureListDialog({ title, summary, pendingNote = '', failures, notes = [], b…)` · L420
-- `export showFailureDetails({ title, failures, notes = [], logPath = null })` · L573 — Window listing every failure of a batch (the end-of-task toast only has room for the first one). `notes`: lines added below (e.g. photos
-- `export failureDetailsAction(title, failures, extra = {})` · L587 — "Details" button of an end-of-task toast that reports failures (null without failures): opens showFailureDetails.
-- `export showFailureDialog(result, retry, { hasPendingEdits = true, sourceSnapshot = n…)` · L593 — `retry` relance l'opération pour les fichiers en échec (nouvelle application des modifications, ou nouvelle suppression du mot-clé).
-- `sameIds(ids, others)` · L634 — Mêmes identifiants (dans n'importe quel ordre) ; Set : les sélections peuvent compter des milliers de photos.
-- `export resolvePendingSelection(currentIds)` · L643 — Appelée par un onglet avant de se recharger pour la sélection `currentIds` : si des modifications en attente (d'un onglet ou de l'autre) vi…
-- `askPendingDecision(canCancel, locked)` · L685 — `canCancel` : la sélection précédente peut être retrouvée. `locked` : une écriture est déjà en cours, on ne peut pas en lancer une autre.
-- `pendingSummary()` · L711 — Ce qui reste à écrire, pour la fenêtre de fermeture : seuls les types de métadonnées en attente, chacun avec son nombre de photos, ex.
-- `export confirmCloseWithPendingEdits()` · L733 — Fermeture de l'application (appelée par main.js) : renvoie true si elle peut se poursuivre. Des modifications non écrites donnent lieu à
+- `export isAutoApply()` · L26
+- `wasAutoApplyOffered()` · L30
+- `setAutoApply(enabled)` · L33 — Active ou désactive l'écriture automatique (même réglage que la case des Paramètres, qui est mise à jour).
+- `fileName(path)` · L38
+- `export initMetadataWrites(hostApi)` · L42 — Services fournis par main.js : showToast, enqueueKeywordTask, updatePhotoMetadata, findIndicesByPhotoIds, setSelectionIndices,
+- `export registerEditor(editor)` · L59 — Inscrit un onglet éditeur : { isDirty(), targetIds(), pendingItems() -> [{ photo_id, path, keyword_ids? , title?, description?, faces? }],
+- `followsSelection(editor)` · L63
+- `export onPendingChange(listener)` · L69
+- `export notifyPendingChange()` · L72
+- `sameItemField(a, b, field)` · L85
+- `samePendingItem(a, b)` · L93
+- `unsentItems(editor)` · L97
+- `export hasEditorUnsentEdits(editor)` · L105 — Returns true when `editor` has pending edits not yet covered by an in-flight write.
+- `export pendingKinds()` · L113 — Types de métadonnées en attente d'écriture, parmi 'keyword_ids', 'title', 'description', 'faces' et 'gps' (une pastille par onglet concerné…
+- `export isPromptOpen()` · L129
+- `export hasPendingEdits()` · L131 — Modifications en attente, visages de toute la photothèque compris (fermeture de l'application).
+- `export hasSelectionEdits()` · L133 — Modifications en attente que « Appliquer » des onglets écrit : celles qui suivent la sélection (les visages s'écrivent depuis la vue Visage…
+- `export isWriteLocked()` · L141 — Tant qu'une écriture est en cours (directe, ou tâche en attente / en cours dans la file), « Appliquer » et Ctrl+Entrée sont inactifs.
+- `export onLockChange(listener)` · L146 — `listener()` est appelé à chaque changement possible du verrou (les onglets mettent leurs boutons à jour).
+- `notifyLock()` · L150
+- `export keepFocusInModal(modal, event)` · L160 — Tab dans une fenêtre modale : le focus reste dans `modal` (sinon Tab puis Entrée activerait un bouton de l'interface pendant que la question
+- `export choiceDialog({ title, message, buttons, scrollable = false })` · L179 — Fenêtre modale : `buttons` = [{ label, value, primary?, cancel?, tone? }]. Échap choisit le bouton marqué `cancel` (sans lui, Échap ne fait…
+- `export runLocked(command, args, count, finish, { forceDirect = false } = {})` · L233 — Lance une opération qui réécrit des fichiers (application des modifications, suppression ou renommage d'un mot-clé), verrou d'écriture pris
+- `reportWriteRecoveries()` · L277
+- `showWriteRecoveries()` · L282
+- `export applyPending(options = {})` · L316 — Écrit tout ce qui attend dans les onglets éditeurs : les éléments d'une même photo sont réunis en une seule écriture. `includeLibrary` : au…
+- `export writeMetadataItems(items, options)` · L338 — Écrit directement des éléments déjà prêts (ex. « Effacer les données de visages ») : même circuit que « Appliquer ».
+- `resolveFaceKeywordConflicts(items)` · L373 — Mot-clé d'une personne retiré à la main alors qu'un de ses visages reste sur la photo (spec §6.3) : Garder (le mot-clé reste) ou Passer le
+- `export photosMoved(destinations)` · L422 — Photos renommées ou déplacées (`destinations` : ancien chemin -> nouveau) : les modifications en attente des onglets visent désormais le no…
+- `export photosRemoved(paths)` · L428 — Photos retirées du catalogue (supprimées, dossier supprimé, disparues du disque) : `paths` (Set). Leurs modifications en attente sont
+- `export publishWritten(written)` · L433 — Valeurs relues dans les fichiers écrits (mots-clés à plat, titre, description) : reportées dans les listes de photos de main.js.
+- `finishWrite(items, sentBy, result, error, sourceSnapshot = null, clearI…)` · L437
+- `export formatFailureError(failure)` · L475 — Formats a failure reason, translating sidecar conflicts into user-facing text.
+- `failureListDialog({ title, summary, pendingNote = '', failures, notes = [], b…)` · L484
+- `export showFailureDetails({ title, failures, notes = [], logPath = null })` · L637 — Window listing every failure of a batch (the end-of-task toast only has room for the first one). `notes`: lines added below (e.g. photos
+- `export failureDetailsAction(title, failures, extra = {})` · L651 — "Details" button of an end-of-task toast that reports failures (null without failures): opens showFailureDetails.
+- `export showFailureDialog(result, retry, { hasPendingEdits = true, sourceSnapshot = n…)` · L657 — `retry` relance l'opération pour les fichiers en échec (nouvelle application des modifications, ou nouvelle suppression du mot-clé).
+- `sameIds(ids, others)` · L699 — Mêmes identifiants (dans n'importe quel ordre) ; Set : les sélections peuvent compter des milliers de photos.
+- `export resolvePendingSelection(currentIds)` · L708 — Appelée par un onglet avant de se recharger pour la sélection `currentIds` : si des modifications en attente (d'un onglet ou de l'autre) vi…
+- `askPendingDecision(canCancel, locked)` · L750 — `canCancel` : la sélection précédente peut être retrouvée. `locked` : une écriture est déjà en cours, on ne peut pas en lancer une autre.
+- `pendingSummary()` · L776 — Ce qui reste à écrire, pour la fenêtre de fermeture : seuls les types de métadonnées en attente, chacun avec son nombre de photos, ex.
+- `export confirmCloseWithPendingEdits()` · L797 — Fermeture de l'application (appelée par main.js) : renvoie true si elle peut se poursuivre. Des modifications non écrites donnent lieu à
 
 ## src/order-list.js (3)
 

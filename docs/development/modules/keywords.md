@@ -1,4 +1,4 @@
-<!-- verified: f35fbde | sources: src-tauri/src/keywords.rs, src/keywords-panel.js, src/description-panel.js -->
+<!-- verified: 9e197f0 | sources: src-tauri/src/keywords.rs, src/keywords-panel.js, src/description-panel.js -->
 
 # Hierarchical keywords and description
 
@@ -48,7 +48,7 @@ Input: `KeywordWriteItem { photo_id, path, keyword_ids?, title?, description?, a
 
 - State: `baseline` (stored ids per selected photo, from `get_photo_keyword_ids`) and `working` (pending copy). Checkbox: all selected photos carry it = checked, some = partial. Click toggles for all selected photos; Shift also activates ancestors / deactivates descendants (`toggleKeyword`); "Unify" gives every photo the union (`unifySelection`); "Reset" returns to `baseline`. `dirtyIds` lists photos to write.
 - `refreshKeywordsPanel` is called on selection change (deferred to one per frame, only when the tab is visible). With edits pending, `resolvePendingSelection` (`metadata-writes.js`) asks Apply / Ignore / Cancel. Counter `reloadToken` drops stale answers; `writeEpoch` redoes a read that overlapped a write. After files are re-read by a sync, `invalidateKeywordTree` bumps `treeVersion`; the saved state is reloaded and pending edits are rebased on it (`rebase`), so Apply does not erase what another program added.
-- Registers `keywordEditor` in `metadata-writes.js`: `pendingItems` sends the full final id set per dirty photo; `afterWrite` → `adoptWritten` makes the re-read ids the new baseline and keeps edits made since sending as pending.
+- Registers `keywordEditor` in `metadata-writes.js`: `pendingItems` sends the full final id set per dirty photo (tagged with `selectionVersion`, which increments on each selection switch); `afterWrite` → `adoptWritten` makes the re-read ids the new baseline and keeps edits made since sending as pending (ignoring `sent` when `selectionVersion` changed so an overlapping new selection never rebases against stale sent items).
 - `addPendingKeyword(keywordId)` is the **only** way content-search suggestions add a keyword: it opens the tab, waits until the selection is loaded, then `activateKeyword`; nothing is written until Apply (AGENTS.md §5.I).
 - Compare mode: `setKeywordsCompareMode` makes the Keywords and Description tabs unavailable. Last tab: `sidePanelTab`.
 - Context menu and dialogs: create / rename / delete (`createKeywordFlow`, `renameKeywordFlow`, `deleteKeywordFlow`, homonym confirmation `confirmHomonyms`). `renameKeywordById` is used by the faces panel.
@@ -56,7 +56,7 @@ Input: `KeywordWriteItem { photo_id, path, keyword_ids?, title?, description?, a
 
 ### Description tab (`description-panel.js`)
 
-Title and description come from the catalogue columns `title` and `caption` (already resolved by read priority); the lower half holds author and rights fields (`author`, `copyright`, `credit`, `usage_terms`, `author_email`, loaded on demand via `get_photo_rights`) and a preset bar (`rights-presets.js`). With several photos of different values the field is empty ("Multiple values"); typing replaces the value on all photos; a field returned to its initial text is untouched again. A field never touched is never written. First edit calls `exiftool_prewarm`. Ctrl+Enter applies everything pending, including keywords. The tab scrolls when its fields do not fit (small window, large interface size) while the "Write to files" / "Discard changes" buttons stay pinned at the bottom (`position: sticky`). Copyright and usage terms are auto-growing text areas (one to three lines, still single-line values), and the preset line has its own label, "Author and rights presets".
+Title and description come from the catalogue columns `title` and `caption` (already resolved by read priority); the lower half holds author and rights fields (`author`, `copyright`, `credit`, `usage_terms`, `author_email`, loaded on demand via `get_photo_rights` with `rightsWriteEpoch` retrying reads that overlap a write) and a preset bar (`rights-presets.js`). With several photos of different values the field is empty ("Multiple values"); typing replaces the value on all photos; a field returned to its initial text is untouched again. A field never touched is never written. First edit calls `exiftool_prewarm`. Ctrl+Enter applies everything pending, including keywords. The tab scrolls when its fields do not fit (small window, large interface size) while the "Write to files" / "Discard changes" buttons stay pinned at the bottom (`position: sticky`). Copyright and usage terms are auto-growing text areas (one to three lines, still single-line values), and the preset line has its own label, "Author and rights presets".
 
 ## Contracts
 

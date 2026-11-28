@@ -14,7 +14,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { t, onLanguageChange } from './i18n.js';
-import { registerEditor, onLockChange, onPendingChange, notifyPendingChange, isWriteLocked, applyPending, hasSelectionEdits, resolvePendingSelection, isPromptOpen } from './metadata-writes.js';
+import { registerEditor, onLockChange, onPendingChange, notifyPendingChange, isWriteLocked, applyPending, hasSelectionEdits, hasEditorUnsentEdits, resolvePendingSelection, isPromptOpen } from './metadata-writes.js';
 import { initRightsPresets } from './rights-presets.js';
 
 let host = null; // services de main.js, voir initDescriptionPanel
@@ -59,6 +59,7 @@ let editedRights = noRightsEdits(); // saisie de chaque champ : null tant qu'il 
 let untouchedRights = emptyRights(); // valeur affichée quand le champ n'est pas modifié
 let presets = null; // ligne de préréglage, voir rights-presets.js
 let rightsLoadToken = 0;
+let rightsWriteEpoch = 0; // incremented when a write updates saved rights so overlapping reads retry
 
 const isVisible = () => initialized && !exifPanel.classList.contains('hidden') && !pane.hidden;
 const currentTarget = () => host.getSelectedPhotos().filter(photo => Number.isFinite(photo.id) && photo.id > 0);
@@ -130,6 +131,7 @@ const descriptionEditor = {
   // celles qui l'ont reçue telle qu'elle est maintenant (`items` : ce que cet onglet a envoyé) comptent comme servies, même si la relecture la
   // normalise autrement ; une saisie modifiée depuis l'envoi, ou des photos en échec, la gardent en attente.
   afterWrite(result, items) {
+    if (result.written.length > 0) rightsWriteEpoch += 1;
     const writtenIds = new Set();
     for (const written of result.written) {
       const target = targets.get(written.photo_id);
@@ -239,9 +241,9 @@ function updateState() {
   presets?.setModified(presetModified());
   const locked = isWriteLocked();
   // « Appliquer » écrit aussi les mots-clés en attente (onglet Mots-clés).
-  applyButton.disabled = !hasSelectionEdits() || locked;
+  applyButton.disabled = locked || !hasSelectionEdits();
   applyButton.title = locked ? t('Metadata writing in progress…') : t('Write the pending changes into the files (Ctrl+Enter)');
-  resetButton.disabled = !isDirty();
+  resetButton.disabled = !hasEditorUnsentEdits(descriptionEditor);
   resetButton.title = t('Put the title, description, author and rights back to their saved values');
   notifyPendingChange(); // pastilles des onglets et boutons de l'onglet Mots-clés
 }
@@ -266,10 +268,12 @@ function load(photos, { keepPreset = false } = {}) {
 // est conservée : seules les valeurs enregistrées changent.
 async function loadRights(ids) {
   const token = ++rightsLoadToken;
+  const epoch = rightsWriteEpoch;
   if (!ids.length) return;
   try {
     const rows = await invoke('get_photo_rights', { photoIds: ids });
     if (token !== rightsLoadToken) return;
+    if (epoch !== rightsWriteEpoch) return loadRights(ids);
     for (const row of rows) {
       const target = targets.get(row.photo_id);
       if (target) target.rights = Object.fromEntries(RIGHTS_FIELDS.map(field => [field.key, row[field.key] ?? '']));

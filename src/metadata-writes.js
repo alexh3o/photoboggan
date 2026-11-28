@@ -16,6 +16,7 @@ let host = null; // services de main.js, voir initMetadataWrites
 const editors = [];
 let directWrites = 0; // écritures directes (moins de QUEUE_THRESHOLD fichiers) en cours
 let queuedWrites = 0; // écritures passées par la file de tâches, pas encore terminées (ni retirées de la file)
+let inFlightSentBy = null; // Map<editor, Map<photo_id, item>> for the active runWrite batch, null when idle
 const lockListeners = new Set();
 let lastWriteOk = false; // la dernière écriture directe s'est terminée sans échec ni arrêt (utile à la fermeture de l'application)
 let pendingPrompt = null; // question en cours au changement de sélection (partagée par les deux onglets)
@@ -78,17 +79,48 @@ export function notifyPendingChange() {
   }
 }
 
+const ITEM_FIELDS = ['keyword_ids', 'title', 'description', 'author', 'copyright', 'credit', 'usage_terms', 'author_email', 'faces', 'gps'];
+const RIGHTS_FIELDS_SET = new Set(['author', 'copyright', 'credit', 'usage_terms', 'author_email']);
+
+function sameItemField(a, b, field) {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  if (field === 'keyword_ids') return sameIds(a, b);
+  if (field === 'gps') return a[0] === b[0] && a[1] === b[1];
+  return false;
+}
+
+function samePendingItem(a, b) {
+  return Boolean(a && b && a.photo_id === b.photo_id && ITEM_FIELDS.every(field => sameItemField(a[field], b[field], field)));
+}
+
+function unsentItems(editor) {
+  if (!editor.isDirty()) return [];
+  const items = editor.pendingItems();
+  const sent = inFlightSentBy?.get(editor);
+  return sent ? items.filter(item => !samePendingItem(item, sent.get(item.photo_id))) : items;
+}
+
+/** Returns true when `editor` has pending edits not yet covered by an in-flight write. */
+export function hasEditorUnsentEdits(editor) {
+  if (!editor.isDirty()) return false;
+  const sent = inFlightSentBy?.get(editor);
+  if (!sent) return true;
+  return editor.pendingItems().some(item => !samePendingItem(item, sent.get(item.photo_id)));
+}
+
 // Types de métadonnées en attente d'écriture, parmi 'keyword_ids', 'title', 'description', 'faces' et 'gps' (une pastille par onglet concerné).
 export function pendingKinds() {
   const kinds = new Set();
   for (const editor of editors) {
-    if (!editor.isDirty()) continue;
-    if (editor.pendingKinds) {
+    if (!hasEditorUnsentEdits(editor)) continue;
+    if (editor.pendingKinds && !inFlightSentBy?.has(editor)) {
       for (const kind of editor.pendingKinds()) kinds.add(kind);
       continue;
     }
-    for (const item of editor.pendingItems()) {
+    for (const item of unsentItems(editor)) {
       for (const field of ['keyword_ids', 'title', 'description', 'faces', 'gps']) if (item[field] !== undefined) kinds.add(field);
+      for (const field of RIGHTS_FIELDS_SET) if (item[field] !== undefined) kinds.add('description');
     }
   }
   return kinds;
@@ -96,9 +128,9 @@ export function pendingKinds() {
 
 export const isPromptOpen = () => promptOpen;
 // Modifications en attente, visages de toute la photothèque compris (fermeture de l'application).
-export const hasPendingEdits = () => editors.some(editor => editor.isDirty());
+export const hasPendingEdits = () => editors.some(hasEditorUnsentEdits);
 // Modifications en attente que « Appliquer » des onglets écrit : celles qui suivent la sélection (les visages s'écrivent depuis la vue Visages).
-export const hasSelectionEdits = () => editors.some(editor => followsSelection(editor) && editor.isDirty());
+export const hasSelectionEdits = () => editors.some(editor => followsSelection(editor) && hasEditorUnsentEdits(editor));
 
 // ---------------------------------------------------------------------------
 // Verrou d'écriture
@@ -307,7 +339,33 @@ export const writeMetadataItems = (items, options) => runWrite(items, options);
 
 const runWrite = (items, options = {}, sentBy = new Map()) => {
   const sourceSnapshot = options.sourceSnapshot ?? host?.captureViewSnapshot?.() ?? null;
-  return runLocked('apply_metadata_changes', { items }, items.length, (result, error) => finishWrite(items, sentBy, result, error, sourceSnapshot), options);
+  const sentIndex = sentBy.size
+    ? new Map([...sentBy].map(([editor, own]) => [editor, new Map(own.map(item => [item.photo_id, item]))]))
+    : null;
+  // Record the submitted snapshot before runLocked so notifyLock() immediately sees that these edits are in flight.
+  if (sentIndex) inFlightSentBy = sentIndex;
+  const clearInFlight = () => {
+    if (sentIndex && inFlightSentBy === sentIndex) {
+      inFlightSentBy = null;
+      notifyPendingChange();
+    }
+  };
+  return runLocked(
+    'apply_metadata_changes',
+    { items },
+    items.length,
+    (result, error) => finishWrite(items, sentBy, result, error, sourceSnapshot, clearInFlight),
+    options,
+  ).then(
+    outcome => {
+      if (outcome === false) clearInFlight();
+      return outcome;
+    },
+    error => {
+      clearInFlight();
+      throw error;
+    },
+  );
 };
 
 // Mot-clé d'une personne retiré à la main alors qu'un de ses visages reste sur la photo (spec §6.3) : Garder (le mot-clé reste) ou Passer le
@@ -376,18 +434,24 @@ export function publishWritten(written) {
   if (written.length) host.updatePhotoMetadata(written);
 }
 
-async function finishWrite(items, sentBy, result, error, sourceSnapshot = null) {
+async function finishWrite(items, sentBy, result, error, sourceSnapshot = null, clearInFlight = null) {
   if (!result) {
+    clearInFlight?.();
     if (error) host.showToast(t('Metadata writing failed: {error}', { error: String(error) }));
     return 'error';
   }
-  // Une erreur dans un onglet ne doit pas empêcher le reste du compte rendu (listes de photos, fenêtre d'échec avec « Retenter », message).
-  for (const editor of editors) {
-    try {
-      editor.afterWrite(result, sentBy.get(editor) || []);
-    } catch (afterError) {
-      console.error('Mise à jour après écriture impossible', afterError);
+  // Keep inFlightSentBy active until every editor has updated its baseline, then clear it in finally.
+  try {
+    // Une erreur dans un onglet ne doit pas empêcher le reste du compte rendu (listes de photos, fenêtre d'échec avec « Retenter », message).
+    for (const editor of editors) {
+      try {
+        editor.afterWrite(result, sentBy.get(editor) || []);
+      } catch (afterError) {
+        console.error('Mise à jour après écriture impossible', afterError);
+      }
     }
+  } finally {
+    clearInFlight?.();
   }
   publishWritten(result.written);
   if (result.failed.length) {
@@ -616,9 +680,10 @@ export async function showFailureDialog(result, retry, { hasPendingEdits = true,
     return 'discard';
   }
   if (choice === 'show') {
-    // Keep pending edits on failed files so the user can inspect, adjust, retry or discard them.
+    // Keep pending edits on failed files so the user can inspect, adjust, retry or discard them,
+    // without wiping edits prepared on another selection while the write was running.
     for (const editor of editors) {
-      if (followsSelection(editor)) editor.keepOnlyTargets?.(failedIds);
+      if (followsSelection(editor) && editor.targetIds().some(id => failedIds.has(id))) editor.keepOnlyTargets?.(failedIds);
     }
     await host.showFailedFiles(result.failed.map(failure => failure.path), sourceSnapshot, { selectAll: true });
     return 'show';
@@ -642,7 +707,7 @@ function sameIds(ids, others) {
 // est rétablie (l'onglet ne doit pas se recharger), « proceed » sinon. Une seule question à la fois, partagée par les onglets.
 export function resolvePendingSelection(currentIds) {
   if (pendingPrompt) return pendingPrompt;
-  const stale = editors.filter(editor => followsSelection(editor) && editor.isDirty() && !sameIds(editor.targetIds(), currentIds));
+  const stale = editors.filter(editor => followsSelection(editor) && hasEditorUnsentEdits(editor) && !sameIds(editor.targetIds(), currentIds));
   if (!stale.length) return Promise.resolve('proceed');
   pendingPrompt = (async () => {
     // « Annuler » rétablit la sélection visée par les modifications en attente : seulement si tous les onglets concernés visent les mêmes
@@ -718,8 +783,7 @@ function pendingSummary() {
   ];
   const photos = new Map(kinds.map(kind => [kind.field, new Set()]));
   for (const editor of editors) {
-    if (!editor.isDirty()) continue;
-    for (const item of editor.pendingItems()) {
+    for (const item of unsentItems(editor)) {
       for (const kind of kinds) if (item[kind.field] !== undefined) photos.get(kind.field).add(item.photo_id);
     }
   }

@@ -31,14 +31,14 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L92–L209 | 118 | Running the batch (dialog closed): task of the queue or direct call, then the interface follows the new names |
 | L210–L656 | 447 | Dialog |
 
-## src/description-panel.js (410 lines)
+## src/description-panel.js (414 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L100–L195 | 96 | Onglet inscrit auprès de metadata-writes.js |
-| L196–L248 | 53 | Rendu |
-| L249–L313 | 65 | Chargement et changement de sélection |
-| L314–L410 | 97 | Initialisation |
+| L101–L197 | 97 | Onglet inscrit auprès de metadata-writes.js |
+| L198–L250 | 53 | Rendu |
+| L251–L317 | 67 | Chargement et changement de sélection |
+| L318–L414 | 97 | Initialisation |
 
 ## src/drag-drop.js (423 lines)
 
@@ -123,21 +123,21 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L224–L316 | 93 | Synchronisation avec l'interface |
 | L317–L406 | 90 | Réglages et clavier |
 
-## src/keywords-panel.js (1274 lines)
+## src/keywords-panel.js (1286 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L97–L210 | 114 | Onglets du panneau |
-| L211–L252 | 42 | Arbre |
-| L253–L325 | 73 | État d'édition |
-| L326–L453 | 128 | Rendu |
-| L454–L490 | 37 | Boutons et verrou d'écriture |
-| L491–L568 | 78 | Écriture dans les fichiers (voir metadata-writes.js) |
-| L569–L682 | 114 | Chargement et changement de sélection |
-| L683–L783 | 101 | Saisie rapide et autocomplétion |
-| L784–L1140 | 357 | Gestion de l'arborescence : création, suppression, repli |
-| L1141–L1178 | 38 | Suppression d'un mot-clé |
-| L1179–L1274 | 96 | Initialisation |
+| L99–L212 | 114 | Onglets du panneau |
+| L213–L254 | 42 | Arbre |
+| L255–L327 | 73 | État d'édition |
+| L328–L455 | 128 | Rendu |
+| L456–L492 | 37 | Boutons et verrou d'écriture |
+| L493–L578 | 86 | Écriture dans les fichiers (voir metadata-writes.js) |
+| L579–L694 | 116 | Chargement et changement de sélection |
+| L695–L795 | 101 | Saisie rapide et autocomplétion |
+| L796–L1152 | 357 | Gestion de l'arborescence : création, suppression, repli |
+| L1153–L1190 | 38 | Suppression d'un mot-clé |
+| L1191–L1286 | 96 | Initialisation |
 
 ## src/list-view.js (1792 lines)
 
@@ -195,14 +195,14 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L279–L387 | 109 | Positions en attente et écriture |
 | L388–L516 | 129 | Ouverture et fermeture du mode |
 
-## src/metadata-writes.js (798 lines)
+## src/metadata-writes.js (862 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L103–L121 | 19 | Verrou d'écriture |
-| L122–L192 | 71 | Fenêtre à choix multiples |
-| L193–L628 | 436 | Écriture dans les fichiers |
-| L629–L798 | 170 | Changement de sélection et fermeture de l'application |
+| L135–L153 | 19 | Verrou d'écriture |
+| L154–L224 | 71 | Fenêtre à choix multiples |
+| L225–L693 | 469 | Écriture dans les fichiers |
+| L694–L862 | 169 | Changement de sélection et fermeture de l'application |
 
 ## src/photo-actions.js (2184 lines)
 

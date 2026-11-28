@@ -16,7 +16,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { t, tp, labelWithColon, onLanguageChange, normalizeSearch } from './i18n.js';
 import {
   registerEditor, runLocked, isWriteLocked, onLockChange, applyPending, choiceDialog, keepFocusInModal, showFailureDialog, resolvePendingSelection,
-  isPromptOpen, publishWritten, hasSelectionEdits, onPendingChange, notifyPendingChange, pendingKinds,
+  isPromptOpen, publishWritten, hasSelectionEdits, hasEditorUnsentEdits, onPendingChange, notifyPendingChange, pendingKinds,
 } from './metadata-writes.js';
 
 const TAB_STORAGE_KEY = 'sidePanelTab';
@@ -53,6 +53,8 @@ const dirtyIds = new Set(); // photos dont les mots-clés en cours d'édition di
 
 let reloadToken = 0;
 let writeEpoch = 0; // incrémenté à chaque écriture terminée : une lecture de la base commencée avant est à refaire
+let selectionVersion = 0; // incremented on each selection switch so an overlapping write never rebases against stale sent items
+const itemSelectionVersion = new WeakMap();
 let loadingSelection = false; // une nouvelle sélection est en cours de chargement : pas d'édition sur l'ancienne
 let refreshScheduled = false;
 let refreshAfterPrompt = false;
@@ -465,9 +467,9 @@ function updateButtons() {
   if (!initialized) return;
   const locked = isWriteLocked();
   // « Appliquer » écrit aussi le titre et la description en attente (onglet Description).
-  applyButton.disabled = !hasSelectionEdits() || locked;
+  applyButton.disabled = locked || !hasSelectionEdits();
   applyButton.title = locked ? t('Metadata writing in progress…') : t('Write the pending changes into the files (Ctrl+Enter)');
-  resetButton.disabled = dirtyIds.size === 0 || loadingSelection;
+  resetButton.disabled = loadingSelection || !hasEditorUnsentEdits(keywordEditor);
   resetButton.title = t('Put the keywords back to their state before the changes');
   unifyButton.disabled = !canUnify();
   unifyButton.title = t('Give every selected photo all the keywords that at least one of them has');
@@ -515,12 +517,20 @@ const keywordEditor = {
   targetIds: () => [...working.keys()],
   pendingKinds: () => ['keyword_ids'],
   // Photos dont les mots-clés ont changé uniquement : on envoie l'ensemble final des mots-clés actifs de chacune.
-  pendingItems: () => [...dirtyIds].map(id => ({ photo_id: id, path: workingPhotos.get(id).path, keyword_ids: [...working.get(id)] })),
+  pendingItems: () => [...dirtyIds].map(id => {
+    const item = { photo_id: id, path: workingPhotos.get(id).path, keyword_ids: [...working.get(id)] };
+    itemSelectionVersion.set(item, selectionVersion);
+    return item;
+  }),
   // `items` : ce que cet onglet a envoyé (avant un éventuel « Garder » du mot-clé d'une personne). Toute photo écrite, même sans mots-clés
   // envoyés (titre, visages), prend pour état enregistré les mots-clés relus dans le fichier ; les modifications faites depuis l'envoi sont
   // reportées dessus et restent en attente.
   afterWrite(result, items) {
-    const sent = new Map(items.filter(item => item.keyword_ids).map(item => [item.photo_id, new Set(item.keyword_ids)]));
+    const sent = new Map(
+      items
+        .filter(item => item.keyword_ids && itemSelectionVersion.get(item) === selectionVersion)
+        .map(item => [item.photo_id, new Set(item.keyword_ids)]),
+    );
     adoptWritten(result.written, sent);
     if (!result.written.length) return;
     usageDirty = true;
@@ -656,6 +666,7 @@ async function loadState(photos, keepEdits = false) {
     if (keepEdits) {
       working = new Map([...saved].map(([id, set]) => [id, rebase(working.get(id), baseline.get(id), set)]));
     } else {
+      selectionVersion += 1;
       working = new Map([...saved].map(([id, set]) => [id, new Set(set)]));
       workingPhotos = new Map(photos.map(photo => [photo.id, { id: photo.id, path: photo.path }]));
       closeSuggestions();
@@ -669,6 +680,7 @@ async function loadState(photos, keepEdits = false) {
     console.error('Lecture des mots-clés impossible', error);
     if (token === reloadToken && loadingSelection) {
       // Nouvelle sélection illisible : rien n'est éditable (l'ancienne, déjà écrite ou abandonnée, ne doit pas l'être à sa place).
+      selectionVersion += 1;
       baseline = new Map();
       working = new Map();
       workingPhotos = new Map();
