@@ -631,10 +631,6 @@
             <span id="import-media-status" class="import-media-status"></span>
             <span id="import-storage-badge" class="import-storage-badge" hidden></span>
           </div>
-          <div class="import-header-center">
-            <span id="import-selection-summary" class="import-selection-summary"></span>
-            <span id="import-dest-space" class="import-dest-space"></span>
-          </div>
           <div class="import-header-actions">
             <span id="import-exif-status" class="import-exif-status" hidden></span>
             <button type="button" id="btn-import-eject" class="btn-secondary" hidden data-i18n="Eject"></button>
@@ -711,13 +707,8 @@
                   <button type="button" id="btn-import-view-list" class="active" data-i18n-title="List" data-i18n-aria-label="List"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg></button>
                   <button type="button" id="btn-import-view-grid" data-i18n-title="Thumbnails" data-i18n-aria-label="Thumbnails"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
                 </div>
-                <button id="btn-import-sort" type="button" class="faces-sort import-sort-btn" aria-haspopup="menu" data-i18n-aria-label="Sort"></button>
-                <select id="import-group-select" data-i18n-aria-label="Group by">
-                  <option value="none" data-i18n="No grouping"></option>
-                  <option value="day" data-i18n="By day"></option>
-                  <option value="month" data-i18n="By month"></option>
-                  <option value="folder" data-i18n="By folder"></option>
-                </select>
+                <!-- One menu for sorting and grouping (import-view.js, renderImportSortButton) -->
+                <button id="btn-import-sort" type="button" class="faces-sort import-sort-btn" aria-haspopup="menu" data-i18n-aria-label="Sort and group"></button>
                 <button type="button" id="btn-import-preview-toggle" class="active" data-i18n-title="Preview" data-i18n-aria-label="Preview"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></button>
               </div>
             </div>
@@ -742,25 +733,26 @@
             <div class="import-block">
               <div class="import-block-head">
                 <span class="import-block-title" data-i18n="Destination"></span>
-                <div class="import-dest-shortcuts">
-                  <button type="button" id="btn-import-recent" class="icon-button" data-i18n-title="Recent" data-i18n-aria-label="Recent"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
-                  <button type="button" id="btn-import-favorites" class="icon-button" data-i18n-title="Favorites" data-i18n-aria-label="Favorites"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
-                  <button type="button" id="btn-import-add-fav" class="icon-button" data-i18n-title="Add to favorites" data-i18n-aria-label="Add to favorites"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="10.5 3.5 12.8 8.3 18 9 14.2 12.7 15.1 17.9 10.5 15.4 5.9 17.9 6.8 12.7 3 9 8.2 8.3 10.5 3.5"/><path d="M19 3v6"/><path d="M16 6h6"/></svg></button>
-                </div>
               </div>
               <div id="import-dest-path" class="import-dest-path" data-i18n="Choose a folder in the library…"></div>
-              <div class="import-dest-actions">
-                <button type="button" id="btn-import-pick-dest"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg><span data-i18n="Choose…"></span></button>
+              <!-- One icon-only row (labels are tooltips): [Choose] [Recent] [Favorites] | [Add to favorites] [New subfolder] -->
+              <div class="import-dest-actions" role="group" data-i18n-aria-label="Destination">
+                <button type="button" id="btn-import-pick-dest" class="icon-button" data-i18n-title="Choose destination folder in library" data-i18n-aria-label="Choose destination folder in library"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg></button>
+                <button type="button" id="btn-import-recent" class="icon-button" data-i18n-title="Recent" data-i18n-aria-label="Recent"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+                <button type="button" id="btn-import-favorites" class="icon-button" data-i18n-title="Favorites" data-i18n-aria-label="Favorites"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+                <span class="import-dest-sep" role="separator" aria-orientation="vertical"></span>
+                <button type="button" id="btn-import-add-fav" class="icon-button" data-i18n-title="Add to favorites" data-i18n-aria-label="Add to favorites"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="10.5 3.5 12.8 8.3 18 9 14.2 12.7 15.1 17.9 10.5 15.4 5.9 17.9 6.8 12.7 3 9 8.2 8.3 10.5 3.5"/><path d="M19 3v6"/><path d="M16 6h6"/></svg></button>
                 <button type="button" id="btn-import-new-subfolder" class="icon-button" data-i18n-title="New subfolder…" data-i18n-aria-label="New subfolder…"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></button>
               </div>
               <p id="import-privacy-warning" class="import-privacy-warning" hidden data-i18n="Destination covered by a privacy set: imported photos will be hidden until it is turned off."></p>
             </div>
 
-            <div class="import-recipes-section">
+            <!-- "Recipes" titles the whole section: recipe picker, then the settings a recipe saves (subfolders, collision, after copy) -->
+            <div class="import-recipes-section" role="group" aria-labelledby="import-recipes-title">
+              <div class="import-block-head">
+                <span id="import-recipes-title" class="import-block-title" data-i18n="Recipes"></span>
+              </div>
               <div class="import-block">
-                <div class="import-block-head">
-                  <span class="import-block-title" data-i18n="Recipes"></span>
-                </div>
                 <div class="rights-preset-line import-preset-line">
                   <div class="keyword-input-wrap rights-preset-field">
                     <input type="text" id="import-preset-input" class="keyword-input import-preset-input" autocomplete="off" spellcheck="false" data-i18n-placeholder="Recipe…" data-i18n-aria-label="Recipes" />
@@ -794,14 +786,16 @@
                 </div>
               </details>
 
-              <div class="import-block">
-                <label class="import-field-label" for="import-collision-policy" data-i18n="If file already exists"></label>
-                <select id="import-collision-policy">
-                  <option value="skip" data-i18n="Skip"></option>
-                  <option value="rename" data-i18n="Rename automatically"></option>
-                  <option value="ask" data-i18n="Ask"></option>
-                </select>
-              </div>
+              <details class="import-collapsible" id="import-collision-details">
+                <summary><span data-i18n="If file already exists"></span><span id="import-collision-summary" class="import-summary-tag"></span></summary>
+                <div class="import-collapsible-body">
+                  <select id="import-collision-policy" data-i18n-aria-label="If file already exists">
+                    <option value="skip" data-i18n="Skip"></option>
+                    <option value="rename" data-i18n="Rename automatically"></option>
+                    <option value="ask" data-i18n="Ask"></option>
+                  </select>
+                </div>
+              </details>
 
               <details class="import-collapsible" id="import-post-tasks-details">
                 <summary><span data-i18n="After copy"></span><span id="import-post-tasks-summary" class="import-summary-tag"></span></summary>
@@ -817,6 +811,11 @@
             </div>
 
             <div class="import-launch-bar">
+              <!-- Selection count/size and free space of the destination, next to the button they decide (updateSummaryFooter) -->
+              <div class="import-launch-summary">
+                <span id="import-selection-summary" class="import-selection-summary"></span>
+                <span id="import-dest-space" class="import-dest-space"></span>
+              </div>
               <button type="button" id="btn-import-start" class="btn-primary import-start-btn" disabled data-i18n="Import"></button>
             </div>
           </aside>

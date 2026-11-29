@@ -25,8 +25,8 @@
   box-sizing: border-box;
   border-radius: 0.5rem;
   background: var(--accent);
-  color: #fff;
-  font-size: 0.65rem;
+  color: var(--active-button-text);
+  font-size: var(--side-meta-size);
   font-weight: 600;
   line-height: 1rem;
   text-align: center;
@@ -58,7 +58,7 @@
   --import-dest-min: 17.5rem;
   --import-preview-min: 14rem;
   --import-preview-max: 40vw;
-  --import-control-h: 1.95rem;
+  --import-control-h: 2rem;
   --import-toolbar-control-h: var(--import-control-h);
   flex: 1 1 auto;
   min-width: 0;
@@ -71,7 +71,7 @@
 
 .import-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.75rem;
   padding: 0.55rem 0.9rem;
@@ -92,29 +92,29 @@
   padding: 0.15rem 0.45rem;
   line-height: 1;
 }
-.import-header-center {
+/* Selection count/size and free space of the destination: shown above the Import button (launch bar of the destination panel) */
+.import-launch-summary {
   display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 0.15rem;
   min-width: 0;
-  white-space: nowrap;
 }
 .import-selection-summary {
-  font-size: 0.9rem;
+  font-size: var(--text-size-base);
   font-weight: 600;
   color: var(--text-strong);
   font-variant-numeric: tabular-nums;
 }
 .import-dest-space {
-  font-size: 0.78rem;
+  font-size: var(--text-size-meta);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+.import-dest-space:empty { display: none; }
 .import-dest-space.insufficient { color: var(--danger-text); font-weight: 600; }
 .import-storage-badge {
   flex: 0 0 auto;
-  font-size: 0.68rem;
+  font-size: var(--side-meta-size);
   font-weight: 600;
   padding: 0.12rem 0.48rem;
   border-radius: 999px;
@@ -141,7 +141,7 @@
   white-space: nowrap;
 }
 .import-media-status, .import-exif-status {
-  font-size: 0.78rem;
+  font-size: var(--text-size-meta);
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -170,10 +170,11 @@
   padding: 0.75rem;
 }
 .import-dest-panel {
+  --import-dest-pad: 0.85rem; /* panel padding and block gap; the launch bar reads it to span the padding */
   width: var(--import-dest-width, var(--import-dest-min));
   min-width: var(--import-dest-min);
-  gap: 0.85rem;
-  padding: 0.85rem;
+  gap: var(--import-dest-pad);
+  padding: var(--import-dest-pad);
 }
 .import-resizer {
   flex: 0 0 6px;
@@ -189,7 +190,7 @@
 .import-block {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 .import-tree-block {
   flex: 1 1 10rem;
@@ -203,11 +204,12 @@
   justify-content: space-between;
   gap: 0.4rem;
 }
+/* Same style as the block titles of the main sidebar (.sidebar-section h3); the 0.5rem gap of .import-block replaces its margin-bottom */
 .import-block-title {
-  font-size: 0.75rem;
+  font-size: var(--side-title-size);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--text-muted);
 }
 
@@ -265,7 +267,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.72rem;
+  font-size: var(--side-meta-size);
   line-height: 1;
   cursor: pointer;
 }
@@ -273,7 +275,7 @@
 .import-folder-chevron.leaf { visibility: hidden; pointer-events: none; }
 .import-note {
   margin: 0;
-  font-size: 0.74rem;
+  font-size: var(--text-size-meta);
   color: var(--text-dim);
   line-height: 1.35;
 }
@@ -295,7 +297,7 @@
   gap: 0.35rem;
   padding: 0.25rem 0.5rem;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: var(--side-row-size);
   color: var(--text-light);
   user-select: none;
 }
@@ -310,12 +312,12 @@
   width: 0.75rem;
   height: 0.65rem;
   border-radius: 2px;
-  background: var(--kind-empty, #6c7077);
+  background: var(--kind-empty);
 }
-.import-folder-icon.kind-raw { background: var(--kind-raw, #2563a8); }
-.import-folder-icon.kind-raster { background: var(--kind-raster, #266b3a); }
-.import-folder-icon.kind-video { background: var(--kind-video, #a82c2c); }
-.import-folder-icon.kind-mixed { background: var(--kind-mixed, #c98a12); }
+.import-folder-icon.kind-raw { background: var(--kind-raw); }
+.import-folder-icon.kind-raster { background: var(--kind-raster); }
+.import-folder-icon.kind-video { background: var(--kind-video); }
+.import-folder-icon.kind-mixed { background: var(--kind-mixed); }
 .import-folder-name {
   flex: 1 1 auto;
   min-width: 0;
@@ -325,7 +327,7 @@
 }
 .import-folder-count {
   flex: 0 0 auto;
-  font-size: 0.72rem;
+  font-size: var(--side-meta-size);
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -336,16 +338,16 @@
   flex-wrap: wrap;
 }
 .import-type-chip {
-  font-size: 0.74rem;
+  font-size: var(--text-size-control);
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
   border: 1px solid var(--control-border);
   background: var(--control-bg);
   color: var(--text-muted);
 }
-.import-type-chip.active[data-kind="raw"] { background: var(--kind-raw); border-color: var(--kind-raw); color: #fff; }
-.import-type-chip.active[data-kind="raster"] { background: var(--kind-raster); border-color: var(--kind-raster); color: #fff; }
-.import-type-chip.active[data-kind="video"] { background: var(--kind-video); border-color: var(--kind-video); color: #fff; }
+.import-type-chip.active[data-kind="raw"] { background: var(--kind-raw); border-color: var(--kind-raw); color: var(--active-button-text); }
+.import-type-chip.active[data-kind="raster"] { background: var(--kind-raster); border-color: var(--kind-raster); color: var(--active-button-text); }
+.import-type-chip.active[data-kind="video"] { background: var(--kind-video); border-color: var(--kind-video); color: var(--active-button-text); }
 
 .import-date-filter { margin-top: 0.2rem; }
 #import-date-input {
@@ -357,18 +359,18 @@
   border-radius: 4px;
   padding: 0.45rem;
 }
-#import-date-input.invalid { border-color: #e74c3c; }
-#import-date-clear.has-value { color: var(--danger-text); border-color: #e74c3c; }
+#import-date-input.invalid { border-color: var(--danger-text); }
+#import-date-clear.has-value { color: var(--danger-text); border-color: var(--danger-text); }
 .import-recall-btn {
   align-self: flex-start;
-  font-size: 0.74rem;
+  font-size: var(--text-size-control);
   padding: 0.2rem 0.5rem;
 }
 .import-inline-check {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.8rem;
+  font-size: var(--text-size-base);
   cursor: pointer;
 }
 
@@ -398,7 +400,7 @@
   white-space: nowrap;
 }
 .import-group-label {
-  font-size: 0.8rem;
+  font-size: var(--text-size-base);
   color: var(--text-muted);
 }
 .import-segmented {
@@ -472,11 +474,12 @@
   white-space: nowrap;
 }
 .import-sort-caret {
-  font-size: 0.65rem;
+  font-size: var(--side-meta-size);
   opacity: 0.7;
   margin-left: 0.1rem;
 }
-.import-sort-btn.overridden {
+/* Current grouping: appended to the sort values (thumbnails) or shown alone (list view, where the column headers sort) */
+.import-sort-group {
   color: var(--text-muted);
 }
 #import-thumb-size {
@@ -523,7 +526,7 @@
   gap: 0.25rem;
   min-width: 0;
   padding: 0 0.2rem;
-  font-size: 0.74rem;
+  font-size: var(--text-size-meta);
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
@@ -563,7 +566,7 @@
   gap: 0.5rem;
   padding: 0 0.65rem;
   border-bottom: 1px solid color-mix(in srgb, var(--separator) 50%, transparent);
-  font-size: 0.8rem;
+  font-size: var(--text-size-base);
   cursor: pointer;
   user-select: none;
 }
@@ -606,7 +609,7 @@
 }
 .import-list-date {
   flex: 0 0 var(--imp-col-date);
-  font-size: 0.74rem;
+  font-size: var(--text-size-meta);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -616,7 +619,7 @@
 .import-list-size {
   flex: 0 0 var(--imp-col-size);
   text-align: right;
-  font-size: 0.74rem;
+  font-size: var(--text-size-meta);
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -631,7 +634,7 @@
   display: flex;
   align-items: center;
   padding: 0 0.75rem;
-  font-size: 0.74rem;
+  font-size: var(--text-size-meta);
   font-weight: 700;
   color: var(--text-muted);
   background: var(--bg-panel);
@@ -678,7 +681,7 @@
   right: 0;
   bottom: 0;
   padding: 2px 5px;
-  font-size: 0.68rem;
+  font-size: var(--side-meta-size);
   background: rgba(0, 0, 0, 0.62);
   color: #fff;
   white-space: nowrap;
@@ -688,7 +691,7 @@
 
 .import-status-badge {
   flex: 0 0 auto;
-  font-size: 0.66rem;
+  font-size: var(--side-meta-size);
   font-weight: 600;
   padding: 1px 0.38rem;
   border-radius: 999px;
@@ -734,30 +737,19 @@
   transition: opacity 0.28s ease-out;
 }
 .import-preview-meta {
-  font-size: 0.76rem;
+  font-size: var(--text-size-meta);
   color: var(--text-muted);
   text-align: center;
   word-break: break-word;
 }
 
-.import-dest-shortcuts { display: flex; gap: 0.3rem; align-items: center; }
-.import-dest-shortcuts button {
-  width: var(--import-control-h);
-  height: var(--import-control-h);
-  min-height: var(--import-control-h);
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-}
 #btn-import-add-fav.is-fav {
   color: var(--pending-color);
   border-color: color-mix(in srgb, var(--pending-color) 50%, var(--control-border));
 }
 #btn-import-add-fav.is-fav polygon { fill: currentColor; }
 .import-dest-path {
-  font-size: 0.78rem;
+  font-size: var(--text-size-control);
   padding: 0.45rem 0.55rem;
   border-radius: 0.3rem;
   border: 1px solid var(--separator);
@@ -766,34 +758,38 @@
   word-break: break-all;
   line-height: 1.35;
 }
-.import-dest-actions { display: flex; gap: 0.4rem; align-items: center; }
+/* One row of icon-only buttons: [Choose] [Recent] [Favorites] | [Add to favorites] [New subfolder] (labels are tooltips) */
+.import-dest-actions { display: flex; gap: 0.3rem; align-items: center; }
 .import-dest-actions button {
+  flex: 0 0 var(--import-control-h);
+  width: var(--import-control-h);
   height: var(--import-control-h);
+  min-height: var(--import-control-h);
+  padding: 0;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  font-size: var(--text-size-control);
 }
-#btn-import-pick-dest { flex: 1 1 0; min-width: 0; }
-#btn-import-new-subfolder { flex: 0 0 var(--import-control-h); width: var(--import-control-h); padding: 0; }
+/* Vertical rule between the two groups (same look as .faces-action-separator) */
+.import-dest-sep { flex: 0 0 1px; align-self: stretch; margin: 0.25rem 0.2rem; background: var(--separator); }
 .import-privacy-warning {
   margin: 0;
   padding: 0.4rem 0.5rem;
   border-radius: 0.3rem;
   background: color-mix(in srgb, var(--pending-color) 18%, transparent);
   color: var(--pending-color);
-  font-size: 0.74rem;
+  font-size: var(--text-size-meta);
 }
 
+/* "Recipes" titles this whole section: the recipe picker, then the settings a recipe saves (subfolders, collision, after copy).
+   Separated from the destination by a 1px rule, like the blocks of the main sidebar (.photo-filters). */
 .import-recipes-section {
   display: flex;
   flex-direction: column;
-  gap: 1.05rem;
-  margin-top: 0.25rem;
-  padding-top: 0.9rem;
-  border-top: 2px solid var(--border);
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--separator);
 }
 .import-preset-line .import-preset-input {
   height: var(--import-control-h);
@@ -819,13 +815,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.8rem;
+  gap: 0.5rem;
+  font-size: var(--text-size-base);
   font-weight: 600;
 }
+/* Reminder of the current choice, shown next to the title of a collapsed block (e.g. "RAW", "2 active", "Skip") */
 .import-summary-tag {
-  font-size: 0.7rem;
+  flex: 0 0 auto;
+  font-size: var(--side-meta-size);
   font-weight: 400;
   color: var(--text-dim);
+  white-space: nowrap;
 }
 .import-collapsible-body {
   display: flex;
@@ -833,7 +833,7 @@
   gap: 0.5rem;
   margin-top: 0.6rem;
 }
-.import-field-label { font-size: 0.76rem; color: var(--text-muted); }
+.import-field-label { font-size: var(--text-size-meta); color: var(--text-muted); }
 .import-dest-panel select,
 .import-text-input,
 .import-split-fields input {
@@ -853,7 +853,7 @@
   border-radius: 4px;
   background: var(--row-bg);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: var(--side-meta-size);
   word-break: break-all;
 }
 .import-split-fields {
@@ -867,12 +867,22 @@
   grid-template-columns: 4.5rem 1fr;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.76rem;
+  font-size: var(--text-size-meta);
 }
 
+/* Selection summary + Import button: pinned to the bottom of the scrolling destination panel so they never scroll out of view.
+   It spans the panel padding (negative margins) and hides what scrolls behind it. */
 .import-launch-bar {
-  margin-top: auto;
-  padding-top: 0.5rem;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: auto calc(-1 * var(--import-dest-pad)) calc(-1 * var(--import-dest-pad));
+  padding: 0.6rem var(--import-dest-pad) var(--import-dest-pad);
+  background: var(--bg-panel);
+  border-top: 1px solid var(--separator);
 }
 .import-start-btn {
   width: 100%;
@@ -901,8 +911,8 @@
   background: var(--bg-dark);
 }
 .import-device-meta { min-width: 0; flex: 1 1 auto; }
-.import-device-name { font-weight: 600; font-size: 0.84rem; }
-.import-device-sub { font-size: 0.72rem; color: var(--text-dim); word-break: break-all; }
+.import-device-name { font-weight: 600; font-size: var(--text-size-base); }
+.import-device-sub { font-size: var(--side-meta-size); color: var(--text-dim); word-break: break-all; }
 .import-device-actions { display: flex; gap: 0.35rem; align-items: center; }
 
 .import-report-tabs {
@@ -916,7 +926,7 @@
   padding: 0;
   max-height: 18rem;
   overflow-y: auto;
-  font-size: 0.78rem;
+  font-size: var(--text-size-control);
 }
 .import-report-list li {
   padding: 0.3rem 0;

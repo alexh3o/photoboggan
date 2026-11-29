@@ -780,8 +780,9 @@ function updateSummaryFooter() {
   const insufficient = destInfo.valid && destInfo.freeBytes > 0 && selectedBytes > destInfo.freeBytes;
   if (spaceEl) {
     spaceEl.classList.toggle('insufficient', insufficient);
+    // On its own line under the selection summary (launch bar), so no parentheses
     spaceEl.textContent = destInfo.valid && destInfo.freeBytes > 0
-      ? `(${t('Free space: {size}', { size: formatImportBytes(destInfo.freeBytes) })}${insufficient ? ` · ${t('Insufficient space')}` : ''})`
+      ? `${t('Free space: {size}', { size: formatImportBytes(destInfo.freeBytes) })}${insufficient ? ` · ${t('Insufficient space')}` : ''}`
       : '';
   }
   if (startBtn) startBtn.disabled = selectedCount === 0 || !destInfo.valid || insufficient;
@@ -1026,6 +1027,16 @@ function updateTargetPreview() {
 
   if (preview) preview.textContent = `${t('Example:')} ${parts.join('/')}`;
   if (summary) summary.textContent = parts.length > 1 ? parts.slice(0, -1).join('/') : t('None');
+}
+
+// Reminder of the collision policy next to the collapsed "If file already exists" title. Short labels ("Rename" rather than the select's
+// "Rename automatically") to save room in the narrow panel.
+const COLLISION_SUMMARY_KEYS = { skip: 'Skip', rename: 'Rename', ask: 'Ask' };
+
+function updateCollisionSummary() {
+  const summary = document.getElementById('import-collision-summary');
+  if (!summary) return;
+  summary.textContent = t(COLLISION_SUMMARY_KEYS[readChoice('importCollisionPolicy', ['skip', 'rename', 'ask'])]);
 }
 
 function pushRecentDestination(path) {
@@ -1559,6 +1570,7 @@ async function applyImportRecipeConfig(cfg) {
   }
   await refreshRenamePresetsDropdown();
   updateTargetPreview();
+  updateCollisionSummary();
   updatePostTasksVisibility();
 }
 
@@ -1609,35 +1621,99 @@ const IMPORT_SORT_MODES = [
   { key: 'name', order: 'desc', titleKey: 'Name (Z-A)' },
 ];
 
+const IMPORT_GROUP_MODES = [
+  { key: 'none', labelKey: 'No grouping' },
+  { key: 'day', labelKey: 'By day' },
+  { key: 'month', labelKey: 'By month' },
+  { key: 'folder', labelKey: 'By folder' },
+];
+const IMPORT_GROUP_KEYS = IMPORT_GROUP_MODES.map(mode => mode.key);
+
 const SORT_ARROW_UP = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="preview-icon" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>';
 const SORT_ARROW_DOWN = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="preview-icon" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>';
 
+// One button for sorting and grouping (menu: openImportArrangeMenu). Thumbnails: sort arrow + current sort key, then the grouping when one is
+// active. List view: the column headers already sort (Ctrl+click for several levels), so the button only shows the grouping.
 function renderImportSortButton() {
   const button = document.getElementById('btn-import-sort');
   if (!button) return;
-  const key = readChoice('importSortKey', ['date', 'name']);
-  const order = readChoice('importSortOrder', ['asc', 'desc']);
-  const prefix = document.createElement('span');
-  prefix.className = 'faces-sort-prefix';
-  prefix.textContent = labelWithColon('Sort');
-  const values = document.createElement('span');
-  values.className = 'faces-sort-values';
-  for (const [k, label] of [['date', 'Date'], ['name', 'Name noun']]) {
-    const option = document.createElement('span');
-    option.className = `faces-sort-option${k === key ? ' current' : ''}`;
-    option.textContent = t(label);
-    values.append(option);
+  const viewMode = readChoice('importViewMode', ['list', 'thumbnails']);
+  const groupBy = readChoice('importGroupBy', IMPORT_GROUP_KEYS);
+  button.replaceChildren();
+  if (viewMode === 'thumbnails') {
+    const key = readChoice('importSortKey', ['date', 'name']);
+    const order = readChoice('importSortOrder', ['asc', 'desc']);
+    const prefix = document.createElement('span');
+    prefix.className = 'faces-sort-prefix';
+    prefix.textContent = labelWithColon('Sort');
+    const values = document.createElement('span');
+    values.className = 'faces-sort-values';
+    for (const [k, label] of [['date', 'Date'], ['name', 'Name noun']]) {
+      const option = document.createElement('span');
+      option.className = `faces-sort-option${k === key ? ' current' : ''}`;
+      option.textContent = t(label);
+      values.append(option);
+    }
+    button.innerHTML = order === 'asc' ? SORT_ARROW_UP : SORT_ARROW_DOWN;
+    button.append(prefix, values);
+  }
+  if (viewMode === 'list' || groupBy !== 'none') {
+    const groupMode = IMPORT_GROUP_MODES.find(mode => mode.key === groupBy) ?? IMPORT_GROUP_MODES[0];
+    const label = groupBy === 'none' ? t('Group by') : t(groupMode.labelKey);
+    const group = document.createElement('span');
+    group.className = 'import-sort-group';
+    group.textContent = viewMode === 'thumbnails' ? `· ${label}` : label;
+    button.append(group);
   }
   const caret = document.createElement('span');
   caret.className = 'import-sort-caret';
   caret.setAttribute('aria-hidden', 'true');
   caret.textContent = '▾';
-  button.innerHTML = order === 'asc' ? SORT_ARROW_UP : SORT_ARROW_DOWN;
-  button.append(prefix, values, caret);
+  button.append(caret);
+  button.title = t('Sort and group');
+}
+
+// Menu of the sort/group button. The sort entries only exist in thumbnails view; in list view the column headers sort (and their context menu
+// clears the sort), so only the grouping is offered.
+function openImportArrangeMenu() {
+  const button = document.getElementById('btn-import-sort');
+  if (!button) return;
   const viewMode = readChoice('importViewMode', ['list', 'thumbnails']);
-  button.classList.toggle('overridden', viewMode === 'list' && importListSort.length > 0);
-  const mode = IMPORT_SORT_MODES.find(m => m.key === key && m.order === order) ?? IMPORT_SORT_MODES[0];
-  button.title = t(mode.titleKey);
+  const key = readChoice('importSortKey', ['date', 'name']);
+  const order = readChoice('importSortOrder', ['asc', 'desc']);
+  const groupBy = readChoice('importGroupBy', IMPORT_GROUP_KEYS);
+  const items = [];
+  if (viewMode === 'thumbnails') {
+    items.push({ header: t('Sort') });
+    for (const mode of IMPORT_SORT_MODES) {
+      items.push({
+        label: t(mode.titleKey),
+        checked: mode.key === key && mode.order === order,
+        onSelect: () => {
+          writeStored('importSortKey', mode.key);
+          writeStored('importSortOrder', mode.order);
+          renderImportSortButton();
+          applyImportFilters();
+        },
+      });
+    }
+    items.push({ separator: true });
+  }
+  items.push({ header: t('Group by') });
+  for (const mode of IMPORT_GROUP_MODES) {
+    items.push({
+      label: t(mode.labelKey),
+      checked: mode.key === groupBy,
+      onSelect: () => {
+        writeStored('importGroupBy', mode.key);
+        renderImportSortButton();
+        rebuildLayout();
+        renderVisibleViewport();
+      },
+    });
+  }
+  const rect = button.getBoundingClientRect();
+  openContextMenuAt({ clientX: rect.left, clientY: rect.bottom + 2 }, items);
 }
 
 function renderImportListHeader() {
@@ -1919,30 +1995,9 @@ export function initImportView(deps) {
   onLanguageChange(() => {
     renderImportSortButton();
     renderImportListHeader();
+    updateCollisionSummary();
   });
-  document.getElementById('btn-import-sort')?.addEventListener('click', () => {
-    const btn = document.getElementById('btn-import-sort');
-    if (!btn) return;
-    const key = readChoice('importSortKey', ['date', 'name']);
-    const order = readChoice('importSortOrder', ['asc', 'desc']);
-    const rect = btn.getBoundingClientRect();
-    openContextMenuAt(
-      { clientX: rect.left, clientY: rect.bottom + 2 },
-      IMPORT_SORT_MODES.map(mode => ({
-        label: t(mode.titleKey),
-        checked: importListSort.length === 0 && mode.key === key && mode.order === order,
-        onSelect: () => {
-          importListSort = [];
-          saveImportListSort();
-          writeStored('importSortKey', mode.key);
-          writeStored('importSortOrder', mode.order);
-          renderImportSortButton();
-          renderImportListHeader();
-          applyImportFilters();
-        },
-      })),
-    );
-  });
+  document.getElementById('btn-import-sort')?.addEventListener('click', openImportArrangeMenu);
   document.getElementById('import-list-header')?.addEventListener('contextmenu', event => {
     event.preventDefault();
     event.stopPropagation();
@@ -1958,15 +2013,6 @@ export function initImportView(deps) {
       },
     }]);
   });
-  const groupSel = document.getElementById('import-group-select');
-  if (groupSel) {
-    groupSel.value = readChoice('importGroupBy', ['none', 'day', 'month', 'folder']);
-    groupSel.addEventListener('change', () => {
-      writeStored('importGroupBy', groupSel.value);
-      rebuildLayout();
-      renderVisibleViewport();
-    });
-  }
 
   const syncViewControls = () => {
     const mode = readChoice('importViewMode', ['list', 'thumbnails']);
@@ -2094,7 +2140,8 @@ export function initImportView(deps) {
   const colSel = document.getElementById('import-collision-policy');
   if (colSel) {
     colSel.value = readChoice('importCollisionPolicy', ['skip', 'rename', 'ask']);
-    colSel.addEventListener('change', () => { writeStored('importCollisionPolicy', colSel.value); syncImportRecipeUi(); });
+    updateCollisionSummary();
+    colSel.addEventListener('change', () => { writeStored('importCollisionPolicy', colSel.value); updateCollisionSummary(); syncImportRecipeUi(); });
   }
 
   for (const [id, key] of [

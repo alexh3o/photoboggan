@@ -2285,5 +2285,6 @@
   "Click to sort, Ctrl+Click to add a sort level (up to 9)": "Cliquer pour trier, Ctrl+Clic pour ajouter un niveau de tri (jusqu'à 9)",
   "Recent selection": "Récent",
   "Select files taken since the last import from this media (same dates as “Since last import”)": "Sélectionner les fichiers pris depuis le dernier import de ce support (mêmes dates que « Depuis le dernier import »)",
-  "None masculine": "Aucun"
+  "None masculine": "Aucun",
+  "Sort and group": "Tri et regroupement"
 }

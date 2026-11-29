@@ -2285,5 +2285,6 @@
   "Click to sort, Ctrl+Click to add a sort level (up to 9)": "Clic para ordenar, Ctrl+Clic para añadir un nivel de ordenación (hasta 9)",
   "Recent selection": "Reciente",
   "Select files taken since the last import from this media (same dates as “Since last import”)": "Seleccionar los archivos tomados desde la última importación de este soporte (mismas fechas que «Desde la última importación»)",
-  "None masculine": "Ninguno"
+  "None masculine": "Ninguno",
+  "Sort and group": "Orden y agrupación"
 }

@@ -2285,5 +2285,6 @@
   "Click to sort, Ctrl+Click to add a sort level (up to 9)": "Click to sort, Ctrl+Click to add a sort level (up to 9)",
   "Recent selection": "Recent",
   "Select files taken since the last import from this media (same dates as “Since last import”)": "Select files taken since the last import from this media (same dates as “Since last import”)",
-  "None masculine": "None"
+  "None masculine": "None",
+  "Sort and group": "Sort and group"
 }
