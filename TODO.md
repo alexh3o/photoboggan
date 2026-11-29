@@ -44,6 +44,7 @@
 - [x] *style* `import`: put selected files qty and destination free space just above "import" button
 - [x] *style* `import`: match section title styles with main view
 - [ ] *style* `tooltip`: improve tooltips design
+- [ ] *feat* `controls`: shorcut M for map panel
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 

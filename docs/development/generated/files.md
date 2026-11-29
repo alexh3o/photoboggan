@@ -10,7 +10,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `AGENTS.md` | 120 |  |
 | `BUILDING.md` | 87 |  |
 | `CLAUDE.md` | 2 |  |
-| `index.html` | 1840 |  |
+| `index.html` | 1839 |  |
 | `package.json` | 29 |  |
 | `README.md` | 221 |  |
 | `TODO.md` | 105 |  |
@@ -35,7 +35,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | File | Lines | Leading comment |
 |---|---:|---|
 | `FEATURES.md` | 184 |  |
-| `USER_GUIDE.md` | 639 |  |
+| `USER_GUIDE.md` | 640 |  |
 
 ## docs/development
 
@@ -59,15 +59,15 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `config.md` | 209 |  |
-| `css.md` | 685 |  |
+| `config.md` | 208 |  |
+| `css.md` | 696 |  |
 | `db-schema.md` | 340 |  |
 | `events.md` | 13 |  |
 | `files.md` | 360 |  |
 | `ipc-commands.md` | 224 |  |
 | `module-deps.md` | 131 |  |
 | `sections.md` | 506 |  |
-| `symbols-js.md` | 1892 |  |
+| `symbols-js.md` | 1895 |  |
 | `symbols-rust.md` | 1721 |  |
 | `tests.md` | 587 |  |
 
@@ -121,7 +121,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `batch-rename.css` | 46 | BATCH RENAME DIALOG (batch-rename.js): saved recipes, steps, paginated before -> after preview. |
 | `batch-rename.js` | 656 |  |
 | `date-filter.js` | 317 | Date filter of the Filters block (date taken, from the EXIF date): text field (YYYYMMDD or YYYYMMDD-YYYYMMDD), calendar pop-up (single day or range) and clear button, plus the helpers that turn the date of a photo into … |
-| `defaults.jsonc` | 289 |  |
+| `defaults.jsonc` | 287 |  |
 | `description-panel.js` | 414 | Onglet Description du panneau de droite (touche D) : titre et description des photos sélectionnées. Comme pour les mots-clés, la saisie reste « en attente » jusqu'à « Appliquer », Ctrl+Entrée, le changement de sélection… |
 | `drag-drop.js` | 423 | Grid drag-scroll (with exponential inertia and click suppression) and photo drag-and-drop from the thumbnail grid onto the folder tree (including sticky pinned rows), manual albums, and the map, plus the queued folder m… |
 | `duplicate-names.js` | 122 | Duplicate search by file name (no file is read): photos whose names, reduced to a "key" by the user's pattern, contain one another. Pure functions; the task around them (candidates from the backend, progress, stop) is i… |
@@ -150,8 +150,8 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `histogram.js` | 406 | Histogramme de la photo courante (canvas 2D) et surcouche d'écrêtage des ombres / hautes lumières. Calcul : sur la MINIATURE de la photo (cache de la grille), décodée par le webview puis lue dans un canvas : pas de lect… |
 | `i18n.js` | 135 | Internationalisation : chaque texte d'interface est identifié par son libellé anglais (la clé), traduit via src/locales/<langue>.json. Pour ajouter un texte : ajouter la clé anglaise dans en.json (les autres langues ret… |
 | `import-settings.js` | 273 | Settings > Storage > Import & OS media arrival detection (event-driven, zero polling at rest). |
-| `import-view.css` | 907 | Dedicated full-content Import view & toolbar indicator |
-| `import-view.js` | 2364 | Dedicated full-content Import view (import-view.js): completely isolated from main.js `loadedPhotos`. Handles source selection, 2-pass scan, RAM-only thumbnails/previews, destination & subfolder rules, chronological cop… |
+| `import-view.css` | 898 | Dedicated full-content Import view & toolbar indicator |
+| `import-view.js` | 2346 | Dedicated full-content Import view (import-view.js): completely isolated from main.js `loadedPhotos`. Handles source selection, 2-pass scan, RAM-only thumbnails/previews, destination & subfolder rules, chronological cop… |
 | `info-author.js` | 153 | "Author and rights" section of the Info tab: the author of the active photo and, when unfolded, its copyright notice, credit, usage terms and the author's e-mail (see rights.rs and exif::Rights). - The section title (sa… |
 | `keywords-panel.js` | 1286 | Panneau latéral droit à onglets (Info / Mots-clés / Description) et onglet Mots-clés : arborescence hiérarchique éditable. Les mots-clés ne sont pas écrits dans les fichiers à chaque clic : les cases modifient un état «… |
 | `keywords.css` | 156 | PANNEAU DE DROITE À ONGLETS (Info / Mots-clés / Description), REDIMENSIONNABLE, ET ONGLETS MOTS-CLÉS ET DESCRIPTION : voir keywords-panel.js. Les couleurs viennent des variables de styles.css, pour suivre le thème clair… |
@@ -347,13 +347,12 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `en.json` | 2291 |  |
-| `es.json` | 2291 |  |
-| `fr.json` | 2291 |  |
+| `en.json` | 2290 |  |
+| `es.json` | 2290 |  |
+| `fr.json` | 2290 |  |
 
 ## webpage
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `index_v2.html` | 2499 |  |
 | `index.html` | 2417 |  |

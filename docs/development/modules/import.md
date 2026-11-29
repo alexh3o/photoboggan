@@ -1,4 +1,4 @@
-<!-- verified: 97bad78 | sources: src-tauri/src/import.rs, src-tauri/src/import_platform.rs, src/import-view.js, src/import-settings.js, src/import-view.css -->
+<!-- verified: 79587c7 | sources: src-tauri/src/import.rs, src-tauri/src/import_platform.rs, src/import-view.js, src/import-settings.js, src/import-view.css -->
 # SD Card and Folder Import
 
 ## Purpose
@@ -32,7 +32,7 @@ Imports photos and videos from removable media (SD cards, USB drives) or externa
 - IPC commands: `list_detected_media`, `set_import_watcher_config`, `check_destination_info`, `eject_media`, `identify_source`, `scan_import_source_fast`, `read_import_source_exif`, `get_import_thumbnail`, `get_import_preview`, `check_import_conflicts`, `run_import_copy`, `index_imported_photos`, `list_import_devices`, `set_import_device_policy`, `delete_import_device`, `purge_import_history`, `list_import_presets`, `save_import_preset`, `delete_import_preset` (`../generated/ipc-commands.md`).
 - Events: `import-media-changed`, `import-exif-progress`, `scan-progress` (`../generated/events.md`).
 - Database: `import_devices`, `import_history`, `import_presets` (`../generated/db-schema.md`).
-- Settings: `importAutoDetect`, `importAutoOpen`, `importMediaMarkers`, `importDeviceListMode`, `importHistoryRetention30d`, `importLastDestination`, `importRecentDestinations`, `importFavoriteDestinations`, `importViewMode`, `importThumbnailLayout`, `importThumbnailSize`, `importSidebarWidth`, `importDestWidth`, `importPreviewWidth`, `importIncludeSubfolders`, `importHideEmptyFolders`, `importAutoSelectNew`, `importSortKey`, `importSortOrder`, `importGroupBy`, `importCollisionPolicy`, `importSubfolderMode`, `importCustomSubfolder`, `importSplitByType`, `importSubfolderRaw`, `importSubfolderRaster`, `importSubfolderVideo`, `importPostRename`, `importPostRenamePreset`, `importPostIntegrity`, `importPostFaces`, `importPostHashes`, `importPostSemantic` (`../generated/config.md`).
+- Settings: `importAutoDetect`, `importAutoOpen`, `importMediaMarkers`, `importDeviceListMode`, `importHistoryRetention30d`, `importLastDestination`, `importRecentDestinations`, `importFavoriteDestinations`, `importViewMode`, `importThumbnailLayout`, `importThumbnailSize`, `importSidebarWidth`, `importDestWidth`, `importPreviewWidth`, `importIncludeSubfolders`, `importHideEmptyFolders`, `importSortKey`, `importSortOrder`, `importGroupBy`, `importCollisionPolicy`, `importSubfolderMode`, `importCustomSubfolder`, `importSplitByType`, `importSubfolderRaw`, `importSubfolderRaster`, `importSubfolderVideo`, `importPostRename`, `importPostRenamePreset`, `importPostIntegrity`, `importPostFaces`, `importPostHashes`, `importPostSemantic` (`../generated/config.md`).
 
 ## Dependencies
 

@@ -42,7 +42,6 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `ignoreBursts` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | duplicates.js |
 | `importAutoDetect` | `true` | import-settings.js |
 | `importAutoOpen` | `false` | import-settings.js |
-| `importAutoSelectNew` | `true` | import-view.js |
 | `importCollisionPolicy` | `"skip"` | import-view.js |
 | `importCustomSubfolder` | `""` | import-view.js |
 | `importDestWidth` | `null` | import-view.js |
@@ -151,7 +150,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 
 ## Translations
 
-- Languages: en (2288 keys), es (2288 keys), fr (2288 keys)
+- Languages: en (2287 keys), es (2287 keys), fr (2287 keys)
 - es.json: 0 key(s) of en.json missing (shown in English): none
 - es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none

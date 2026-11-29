@@ -257,8 +257,6 @@
   "importIncludeSubfolders": true,
   // Hide folders without any media files in the import source tree.
   "importHideEmptyFolders": false,
-  // Automatically select new (not yet imported) files when opening a source.
-  "importAutoSelectNew": true,
   // Import list sort key: "date" | "name".
   "importSortKey": "date",
   // Import list sort order: "asc" | "desc".

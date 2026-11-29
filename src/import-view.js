@@ -935,11 +935,6 @@ async function loadSource(sourcePath) {
   allFolders = scan.folders;
   allFiles = scan.files;
   filesByPath = new Map(allFiles.map(f => [f.path, f]));
-  if (readBool('importAutoSelectNew')) {
-    for (const f of allFiles) {
-      if (f.status === 'new') selectedPaths.add(f.path);
-    }
-  }
   renderFolderTree();
   applyImportFilters();
   if (filteredFiles.length > 0) {
@@ -1941,11 +1936,6 @@ export function initImportView(deps) {
     });
   }
   document.getElementById('import-folders-head')?.addEventListener('contextmenu', openFolderTreeContextMenu);
-  const autoSelCheck = document.getElementById('import-autoselect-new');
-  if (autoSelCheck) {
-    autoSelCheck.checked = readBool('importAutoSelectNew');
-    autoSelCheck.addEventListener('change', () => writeStored('importAutoSelectNew', autoSelCheck.checked));
-  }
 
   for (const chip of document.querySelectorAll('.import-type-chip')) {
     chip.addEventListener('click', () => {
@@ -2238,7 +2228,6 @@ export function initImportView(deps) {
   listen('import-exif-progress', event => {
     const payload = event.payload || {};
     if (!openState || payload.taskId !== currentExifTaskId) return;
-    let selectionChanged = false;
     for (const entry of payload.entries || []) {
       const f = filesByPath.get(entry.path);
       if (!f) continue;
@@ -2248,16 +2237,9 @@ export function initImportView(deps) {
       if (statusUpdated) {
         f.status = entry.status;
         f.existingPath = entry.existingPath;
-        if (readBool('importAutoSelectNew') && entry.status !== 'new' && selectedPaths.delete(f.path)) {
-          selectionChanged = true;
-        }
       }
       const node = renderedNodes.get(f.path);
       if (node) syncItemNodeState(node, f);
-    }
-    if (selectionChanged) {
-      syncSelectionAndActiveClasses();
-      updateSummaryFooter();
     }
     const statusEl = document.getElementById('import-exif-status');
     if (statusEl && payload.total > 0) {

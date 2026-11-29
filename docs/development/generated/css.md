@@ -409,22 +409,22 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L61 Mode noir / blanc : bords adoucis (flou) et pulsation entre une opacité minimale et une opacité maximale < 1 (reste translucide).
 - L71 Options d'affichage > Histogramme : deux réglages par ligne.
 
-### src/import-view.css (907 lines)
+### src/import-view.css (898 lines)
 
 - L1 Dedicated full-content Import view & toolbar indicator
 - L50 Hide main workspace panes when import-mode is active
 - L71 Selection count/size and free space of the destination: shown above the Import button (launch bar of the destination panel)
 - L176 Same style as the block titles of the main sidebar (.sidebar-section h3); the 0.5rem gap of .import-block replaces its margin-bot…
 - L185 Media type pill and eject button, right under the "Source" title; the row disappears while both are hidden (no source)
-- L451 Current grouping: appended to the sort values (thumbnails) or shown alone (list view, where the column headers sort)
-- L528 Virtualized list rows (28px exact height)
-- L598 Group headers (px exact height 26px)
-- L614 Virtualized thumbnail cards
-- L731 One row of icon-only buttons: [Choose] [Recent] [Favorites] | [Add to favorites] [New subfolder] (labels are tooltips).
-- L745 Vertical rule between the two groups (same look as .faces-action-separator)
-- L756 "Recipes" titles this whole section: the recipe picker, then the settings a recipe saves (subfolders, collision, after copy).
-- L793 Reminder of the current choice, shown next to the title of a collapsed block (e.g. "RAW", "2 active", "Skip")
-- L844 Selection summary + Import button: pinned to the bottom of the scrolling destination panel so they never scroll out of view.
+- L442 Current grouping: appended to the sort values (thumbnails) or shown alone (list view, where the column headers sort)
+- L519 Virtualized list rows (28px exact height)
+- L589 Group headers (px exact height 26px)
+- L605 Virtualized thumbnail cards
+- L722 One row of icon-only buttons: [Choose] [Recent] [Favorites] | [Add to favorites] [New subfolder] (labels are tooltips).
+- L736 Vertical rule between the two groups (same look as .faces-action-separator)
+- L747 "Recipes" titles this whole section: the recipe picker, then the settings a recipe saves (subfolders, collision, after copy).
+- L784 Reminder of the current choice, shown next to the title of a collapsed block (e.g. "RAW", "2 active", "Skip")
+- L835 Selection summary + Import button: pinned to the bottom of the scrolling destination panel so they never scroll out of view.
 
 ### src/keywords.css (156 lines)
 
