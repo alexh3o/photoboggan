@@ -1,4 +1,4 @@
-<!-- verified: 79587c7 | sources: src-tauri/src/import.rs, src-tauri/src/import_platform.rs, src/import-view.js, src/import-settings.js, src/import-view.css -->
+<!-- verified: dd2d97b | sources: src-tauri/src/import.rs, src-tauri/src/import_platform.rs, src/import-view.js, src/import-settings.js, src/import-view.css -->
 # SD Card and Folder Import
 
 ## Purpose
