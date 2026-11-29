@@ -429,16 +429,7 @@
   height: var(--import-toolbar-control-h);
   box-sizing: border-box;
 }
-.import-view-switch button {
-  border: 0;
-  border-radius: 0;
-  width: 2.15rem;
-  padding: 0;
-  height: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
+.import-view-switch button { display: flex; align-items: center; gap: 1rem; }
 .import-sort-btn {
   padding: 0 0.55rem;
   white-space: nowrap;

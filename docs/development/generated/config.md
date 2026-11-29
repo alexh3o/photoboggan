@@ -63,7 +63,6 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `importPostSemantic` | `false` | import-view.js |
 | `importPreviewWidth` | `null` | import-view.js |
 | `importRecentDestinations` | `[]` | import-view.js |
-| `importShowPreview` | `true` | import-view.js |
 | `importSidebarWidth` | `null` | import-view.js |
 | `importSortKey` | `"date"` | import-view.js |
 | `importSortOrder` | `"desc"` | import-view.js |
@@ -102,7 +101,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `photoSortKey` | `"taken"` | main.js |
 | `photoSortOrder` | `"desc"` | main.js |
 | `pickLabelEnabled` | `false` | marking-settings.js |
-| `previewVisible` | `true` | main.js |
+| `previewVisible` | `true` | import-view.js, main.js |
 | `privacyEnabled` | `false` | privacy.js |
 | `privacyLock` | `false` | privacy.js |
 | `rawMatchDate` | `true` | raw-settings.js |
@@ -152,7 +151,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 
 ## Translations
 
-- Languages: en (2287 keys), es (2287 keys), fr (2287 keys)
+- Languages: en (2288 keys), es (2288 keys), fr (2288 keys)
 - es.json: 0 key(s) of en.json missing (shown in English): none
 - es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none

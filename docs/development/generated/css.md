@@ -10,12 +10,12 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--accent` | styles.css · `:root` · `#1e72ad` | 57 | — |
 | `--accent-text` | styles.css · `:root` · `#4aa3df`<br>styles.css · (light) `:root[data-theme="light"]` · `#1a6aa3` | 20 | — |
 | `--active-button` | styles.css · `:root` · `#1e72ad` | 46 | main.js |
-| `--active-button-text` | styles.css · `:root` · `#fff` | 8 | main.js |
+| `--active-button-text` | styles.css · `:root` · `#fff` | 12 | main.js |
 | `--app-font` | styles.css · `:root` · `Tahoma, 'Segoe UI', Geneva, Verdana, sa…` | 1 | main.js |
 | `--bar-width` | — | 2 | stats.js |
 | `--bg-dark` | styles.css · `:root` · `#121212`<br>styles.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 6 | — |
 | `--bg-panel` | styles.css · `:root` · `#1e1e1e`<br>styles.css · (light) `:root[data-theme="light"]` · `#fafafa` | 26 | — |
-| `--border` | styles.css · `:root` · `#333`<br>styles.css · (light) `:root[data-theme="light"]` · `#d0d0d0` | 35 | — |
+| `--border` | styles.css · `:root` · `#333`<br>styles.css · (light) `:root[data-theme="light"]` · `#d0d0d0` | 33 | — |
 | `--btn-text` | styles.css · `:root` · `#fff`<br>styles.css · (light) `:root[data-theme="light"]` · `#222` | 12 | — |
 | `--card-bg` | styles.css · `:root` · `#222`<br>styles.css · (light) `:root[data-theme="light"]` · `#fff` | 13 | — |
 | `--clipping-bw-blur` | histogram.css · `:root` · `20px` | 1 | — |
@@ -31,7 +31,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--control-bg` | styles.css · `:root` · `#2a2a2a`<br>styles.css · (light) `:root[data-theme="light"]` · `#fff` | 62 | — |
 | `--control-border` | styles.css · `:root` · `#444`<br>styles.css · (light) `:root[data-theme="light"]` · `#c4c4c4` | 78 | — |
 | `--control-hover` | styles.css · `:root` · `#3a3a3a`<br>styles.css · (light) `:root[data-theme="light"]` · `#e8e8e8` | 17 | — |
-| `--danger-text` | styles.css · `:root` · `#ff6b5b`<br>styles.css · (light) `:root[data-theme="light"]` · `#c0392b` | 28 | — |
+| `--danger-text` | styles.css · `:root` · `#ff6b5b`<br>styles.css · (light) `:root[data-theme="light"]` · `#c0392b` | 30 | — |
 | `--dim-unselected-brightness` | — | 1 | main.js |
 | `--duplicate-meta-height` | duplicates.css · `:root` · `calc(0.68rem * 1.2 + 4px)` | 1 | — |
 | `--face-bar-reserve` | faces.css · `.faces-view` · `5.5rem` | 1 | — |
@@ -96,8 +96,9 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--imp-col-sel` | import-view.css · `.import-files-scroll` · `2.3rem` | 2 | — |
 | `--imp-col-size` | import-view.css · `.import-files-scroll` · `5.4rem` | 2 | — |
 | `--imp-col-status` | import-view.css · `.import-files-scroll` · `6.5rem` | 2 | — |
-| `--import-control-h` | import-view.css · `.import-view` · `1.95rem` | 15 | — |
+| `--import-control-h` | import-view.css · `.import-view` · `2rem` | 13 | — |
 | `--import-dest-min` | import-view.css · `.import-view` · `17.5rem` | 2 | — |
+| `--import-dest-pad` | import-view.css · `.import-dest-panel` · `0.85rem` | 6 | — |
 | `--import-preview-max` | import-view.css · `.import-view` · `40vw` | 1 | — |
 | `--import-preview-min` | import-view.css · `.import-view` · `14rem` | 1 | — |
 | `--import-sidebar-min` | import-view.css · `.import-view` · `17.5rem` | 2 | — |
@@ -122,13 +123,13 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--row-bg` | styles.css · `:root` · `#181818`<br>styles.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 24 | — |
 | `--selected-border` | styles.css · `:root` · `#15932a` | 15 | main.js |
 | `--selected-contrast` | — | 1 | main.js |
-| `--separator` | styles.css · `:root` · `#383838`<br>styles.css · (light) `:root[data-theme="light"]` · `#dcdcdc` | 46 | — |
+| `--separator` | styles.css · `:root` · `#383838`<br>styles.css · (light) `:root[data-theme="light"]` · `#dcdcdc` | 49 | — |
 | `--share` | — | 2 | stats.js |
 | `--side-block-gap` | styles.css · `:root` · `1rem` | 2 | — |
-| `--side-meta-size` | styles.css · `:root` · `0.7rem` | 11 | — |
+| `--side-meta-size` | styles.css · `:root` · `0.7rem` | 21 | — |
 | `--side-row-height` | styles.css · `:root` · `1.9rem` | 3 | — |
-| `--side-row-size` | styles.css · `:root` · `0.8rem` | 7 | — |
-| `--side-title-size` | styles.css · `:root` · `0.85rem` | 1 | — |
+| `--side-row-size` | styles.css · `:root` · `0.8rem` | 8 | — |
+| `--side-title-size` | styles.css · `:root` · `0.85rem` | 2 | — |
 | `--star-off` | styles.css · `:root` · `#666`<br>styles.css · (light) `:root[data-theme="light"]` · `#b8b8b8` | 1 | — |
 | `--tag-author-bg` | author-filters.css · `:root` · `#8a5a2b` | 1 | — |
 | `--tag-author-border` | author-filters.css · `:root` · `#c08a52` | 1 | — |
@@ -173,13 +174,13 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--text-faint` | styles.css · `:root` · `#929292`<br>styles.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 42 | — |
 | `--text-light` | styles.css · `:root` · `#e0e0e0`<br>styles.css · (light) `:root[data-theme="light"]` · `#222` | 6 | — |
 | `--text-muted` | styles.css · `:root` · `#bbb`<br>styles.css · (light) `:root[data-theme="light"]` · `#555` | 97 | — |
-| `--text-size-base` | styles.css · `:root` · `0.80rem` | 11 | — |
-| `--text-size-control` | styles.css · `:root` · `0.77rem` | 8 | — |
-| `--text-size-meta` | styles.css · `:root` · `0.75rem` | 8 | — |
+| `--text-size-base` | styles.css · `:root` · `0.80rem` | 17 | — |
+| `--text-size-control` | styles.css · `:root` · `0.77rem` | 11 | — |
+| `--text-size-meta` | styles.css · `:root` · `0.75rem` | 19 | — |
 | `--text-size-subtitle` | styles.css · `:root` · `0.9rem` | 5 | — |
-| `--text-size-title` | styles.css · `:root` · `1rem` | 8 | — |
+| `--text-size-title` | styles.css · `:root` · `1rem` | 7 | — |
 | `--text-soft` | styles.css · `:root` · `#999`<br>styles.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 6 | — |
-| `--text-strong` | styles.css · `:root` · `#eee`<br>styles.css · (light) `:root[data-theme="light"]` · `#111` | 107 | — |
+| `--text-strong` | styles.css · `:root` · `#eee`<br>styles.css · (light) `:root[data-theme="light"]` · `#111` | 106 | — |
 | `--thumb-badge-bg` | styles.css · `:root` · `rgba(145, 145, 145, 0.7)` | 2 | — |
 | `--thumb-badge-color` | styles.css · `:root` · `#fff` | 2 | — |
 | `--thumb-badge-gap` | styles.css · `:root` · `4px` | 1 | — |
@@ -276,6 +277,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | 1 | faces.css | `.face-tile.selected` |
 | 1 | faces.css | `.face-overlay` |
 | 1 | faces.css | `.face-overlay.preview-faces` |
+| 1 | import-view.css | `.import-launch-bar` |
 | 1 | keywords.css | `#exif-tab-description .keyword-actions` |
 | 1 | list-view.css | `.list-col-resizer` |
 | 1 | semantic.css | `.semantic-score` |
@@ -407,13 +409,22 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L61 Mode noir / blanc : bords adoucis (flou) et pulsation entre une opacité minimale et une opacité maximale < 1 (reste translucide).
 - L71 Options d'affichage > Histogramme : deux réglages par ligne.
 
-### src/import-view.css (926 lines)
+### src/import-view.css (907 lines)
 
 - L1 Dedicated full-content Import view & toolbar indicator
-- L51 Hide main workspace panes when import-mode is active
-- L555 Virtualized list rows (28px exact height)
-- L625 Group headers (px exact height 26px)
-- L641 Virtualized thumbnail cards
+- L50 Hide main workspace panes when import-mode is active
+- L71 Selection count/size and free space of the destination: shown above the Import button (launch bar of the destination panel)
+- L176 Same style as the block titles of the main sidebar (.sidebar-section h3); the 0.5rem gap of .import-block replaces its margin-bot…
+- L185 Media type pill and eject button, right under the "Source" title; the row disappears while both are hidden (no source)
+- L451 Current grouping: appended to the sort values (thumbnails) or shown alone (list view, where the column headers sort)
+- L528 Virtualized list rows (28px exact height)
+- L598 Group headers (px exact height 26px)
+- L614 Virtualized thumbnail cards
+- L731 One row of icon-only buttons: [Choose] [Recent] [Favorites] | [Add to favorites] [New subfolder] (labels are tooltips).
+- L745 Vertical rule between the two groups (same look as .faces-action-separator)
+- L756 "Recipes" titles this whole section: the recipe picker, then the settings a recipe saves (subfolders, collision, after copy).
+- L793 Reminder of the current choice, shown next to the title of a collapsed block (e.g. "RAW", "2 active", "Skip")
+- L844 Selection summary + Import button: pinned to the bottom of the scrolling destination panel so they never scroll out of view.
 
 ### src/keywords.css (156 lines)
 

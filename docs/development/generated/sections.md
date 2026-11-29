@@ -152,7 +152,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1347–L1620 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1621–L1792 | 172 | Open, close, and refresh API |
 
-## src/main.js (6471 lines)
+## src/main.js (6472 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -171,19 +171,19 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L3885–L3941 | 57 | MODALE À PROPOS (ouverte depuis les Paramètres) |
 | L3942–L3995 | 54 | MODALE Guide (ouverte depuis les Paramètres) |
 | L3996–L4115 | 120 | BOUTONS VUES & SIDEBAR |
-| L4116–L4227 | 112 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
-| L4228–L4958 | 731 | TRI DES MINIATURES |
-| L4959–L5314 | 356 | MARQUAGE (note et couleur de la sélection) |
-| L5315–L5467 | 153 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
-| L5468–L5487 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
-| L5488–L5531 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
-| L5532–L5537 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
-| L5538–L5989 | 452 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
-| L5990–L6016 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
-| L6017–L6042 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L6043–L6206 | 164 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L6207–L6412 | 206 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L6413–L6471 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L4116–L4228 | 113 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
+| L4229–L4959 | 731 | TRI DES MINIATURES |
+| L4960–L5315 | 356 | MARQUAGE (note et couleur de la sélection) |
+| L5316–L5468 | 153 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
+| L5469–L5488 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
+| L5489–L5532 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
+| L5533–L5538 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
+| L5539–L5990 | 452 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
+| L5991–L6017 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
+| L6018–L6043 | 26 | FIND THE RAW (find-raw-mode.js) |
+| L6044–L6207 | 164 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L6208–L6413 | 206 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L6414–L6472 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 

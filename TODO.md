@@ -36,7 +36,6 @@
 - [x] *refactor* `import`: have import preview panel synchronized with main view preview; remove button
 - [ ] *refactor* `import`: select new files in source panel seems to do the same as "New"/"Recent in toolbar"
 - [x] *refactor* `import`: Eject, path and support type from toolbar should be in source
-- [ ] *refactor* `import`: add ctrl+A to select all
 - [x] *refactor* `import`: use existing variables for colors and text sizes
 - [x] *refactor* `import`: remove sorting button in list mode
 - [x] *style* `import`: Recipe title should be more visibly including the 4 sections below
