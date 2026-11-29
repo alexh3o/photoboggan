@@ -66,7 +66,7 @@ import { initSlideshow, startSlideshow, stopSlideshow, toggleSlideshowPause, isS
 import { initToolbarAria } from './toolbar-a11y.js';
 import { initPrivacy, onPrivacyChange, isHiddenKeyword, hasActivePrivacy } from './privacy.js';
 import { initTitleBar } from './titlebar.js';
-import { initImportView, openImportView, closeImportView, isImportViewOpen } from './import-view.js';
+import { initImportView, openImportView, closeImportView, isImportViewOpen, syncImportPreview } from './import-view.js';
 import { initImportSettings } from './import-settings.js';
 import { orientationMatrix, swapsSides } from './orientation.js';
 import {
@@ -4191,6 +4191,7 @@ document.getElementById('btn-toggle-preview').addEventListener('click', event =>
   const visible = mainContent.classList.toggle('preview-hidden') === false;
   event.currentTarget.classList.toggle('active', visible);
   localStorage.setItem('previewVisible', String(visible)); // Mémorisation
+  syncImportPreview(); // la vue d'import suit ce réglage (sans effet si elle est fermée)
   requestAnimationFrame(updateVirtualScroller);
 });
 const thumbnailSpacingSelect = document.getElementById('thumbnail-spacing');

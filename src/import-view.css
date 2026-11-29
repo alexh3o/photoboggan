@@ -9,7 +9,6 @@
 .import-detected-btn.active,
 .import-segmented button[aria-pressed="true"],
 .import-view-switch button.active,
-#btn-import-preview-toggle.active,
 .import-report-tabs button.active {
   background: var(--active-button);
   border-color: var(--active-button);
@@ -69,29 +68,6 @@
   color: var(--text-light);
 }
 
-.import-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.55rem 0.9rem;
-  background: var(--bg-panel);
-  border-bottom: 1px solid var(--border);
-  flex: 0 0 auto;
-}
-.import-header-left, .import-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-width: 0;
-}
-.import-header-actions {
-  justify-content: flex-end;
-}
-.import-close-btn {
-  padding: 0.15rem 0.45rem;
-  line-height: 1;
-}
 /* Selection count/size and free space of the destination: shown above the Import button (launch bar of the destination panel) */
 .import-launch-summary {
   display: flex;
@@ -133,14 +109,7 @@
   color: var(--pending-color);
   border-color: color-mix(in srgb, var(--pending-color) 40%, transparent);
 }
-.import-title {
-  margin: 0;
-  font-size: var(--text-size-title);
-  font-weight: 600;
-  color: var(--text-strong);
-  white-space: nowrap;
-}
-.import-media-status, .import-exif-status {
+.import-exif-status {
   font-size: var(--text-size-meta);
   color: var(--text-muted);
   white-space: nowrap;
@@ -213,6 +182,13 @@
   color: var(--text-muted);
 }
 
+/* Media type pill and eject button, right under the "Source" title; the row disappears while both are hidden (no source) */
+.import-media-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.import-media-row:not(:has(> :not([hidden]))) { display: none; }
 .import-source-row {
   display: flex;
   gap: 0.35rem;
@@ -224,7 +200,8 @@
   height: var(--import-control-h);
   box-sizing: border-box;
 }
-.import-source-row .icon-button {
+.import-source-row .icon-button,
+.import-media-row .icon-button {
   flex: 0 0 var(--import-control-h);
   width: var(--import-control-h);
   height: var(--import-control-h);
@@ -385,7 +362,6 @@
 .import-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.45rem;
   padding: 0.45rem 0.75rem;
@@ -429,6 +405,7 @@
   align-items: center;
   gap: 0.35rem;
   flex-wrap: wrap;
+  margin-left: auto; /* right group of the toolbar; the Select group and the sort/group button stay on the left */
 }
 .import-toolbar button,
 .import-view select {
@@ -458,13 +435,6 @@
   width: 2.15rem;
   padding: 0;
   height: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-#btn-import-preview-toggle {
-  width: 2.15rem;
-  padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -758,7 +728,8 @@
   word-break: break-all;
   line-height: 1.35;
 }
-/* One row of icon-only buttons: [Choose] [Recent] [Favorites] | [Add to favorites] [New subfolder] (labels are tooltips) */
+/* One row of icon-only buttons: [Choose] [Recent] [Favorites] | [Add to favorites] [New subfolder] (labels are tooltips).
+   The first three stick to the left edge, the last two to the right edge, and the separator (auto margins) sits in the middle of the free space. */
 .import-dest-actions { display: flex; gap: 0.3rem; align-items: center; }
 .import-dest-actions button {
   flex: 0 0 var(--import-control-h);
@@ -772,7 +743,7 @@
   justify-content: center;
 }
 /* Vertical rule between the two groups (same look as .faces-action-separator) */
-.import-dest-sep { flex: 0 0 1px; align-self: stretch; margin: 0.25rem 0.2rem; background: var(--separator); }
+.import-dest-sep { flex: 0 0 1px; align-self: stretch; margin: 0.25rem auto; background: var(--separator); }
 .import-privacy-warning {
   margin: 0;
   padding: 0.4rem 0.5rem;

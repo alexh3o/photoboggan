@@ -30,7 +30,21 @@
 - [x] *fix* `metadata`: allow changing selection silently if selection's pending changes are being written
 - [x] *fix* `resize`: resize function didn't work since internal writer removal
 - [x] *fix* `linux_tests`: fix windows_shell_path for cross-platform tests
-- [ ] refactor `toasts`: place on preview or grid instead instead of right panel to be more visible and less annoying
+- [ ] *refactor* `toasts`: place toasts on preview or grid instead instead of right panel to be more visible and less annoying
+- [ ] *refactor* `metadata`: round shutter speeds that are given with decimals (ex: "1/188.67924528301887 s")
+- [ ] *feat* `UI`: drag and drop in people's view
+- [x] *refactor* `import`: have import preview panel synchronized with main view preview; remove button
+- [ ] *refactor* `import`: select new files in source panel seems to do the same as "New"/"Recent in toolbar"
+- [x] *refactor* `import`: Eject, path and support type from toolbar should be in source
+- [ ] *refactor* `import`: add ctrl+A to select all
+- [x] *refactor* `import`: use existing variables for colors and text sizes
+- [x] *refactor* `import`: remove sorting button in list mode
+- [x] *style* `import`: Recipe title should be more visibly including the 4 sections below
+- [x] *style* `import`: fold "if file exists" as others, same style
+- [x] *style* `import`: rearrange destination folder icons
+- [x] *style* `import`: put selected files qty and destination free space just above "import" button
+- [x] *style* `import`: match section title styles with main view
+- [ ] *style* `tooltip`: improve tooltips design
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
@@ -87,3 +101,4 @@
 
 - [ ] `linux` Test Linux Release
 - [ ] `backup` restoring data from data folder
+- [ ] *style* `import`: critique import design

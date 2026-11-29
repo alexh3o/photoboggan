@@ -253,8 +253,6 @@
   "importSidebarWidth": null,
   "importDestWidth": null,
   "importPreviewWidth": null,
-  // Show preview pane in the import view.
-  "importShowPreview": true,
   // Include subfolders when browsing a folder in the import source tree.
   "importIncludeSubfolders": true,
   // Hide folders without any media files in the import source tree.

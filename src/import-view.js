@@ -165,7 +165,8 @@ async function updatePreviewPane(file) {
   const img = document.getElementById('import-preview-img');
   const meta = document.getElementById('import-preview-meta');
   if (!pane || !img || !meta) return;
-  const showPreview = readBool('importShowPreview');
+  // Follows the main view's Preview toggle (previewVisible): the import view has no toggle of its own
+  const showPreview = readBool('previewVisible');
   pane.hidden = !showPreview;
   if (resizer) resizer.hidden = !showPreview;
   if (!showPreview || !file) {
@@ -211,6 +212,12 @@ async function updatePreviewPane(file) {
 
 export function isImportViewOpen() {
   return openState;
+}
+
+// Called by main.js when the main view's Preview toggle changes: the import preview pane follows the same setting (previewVisible).
+export function syncImportPreview() {
+  if (!openState) return;
+  updatePreviewPane(filteredFiles.find(f => f.path === activePath) ?? null);
 }
 
 function formatImportBytes(bytes) {
@@ -855,8 +862,6 @@ function resetSourceState() {
   if (exifStatus) exifStatus.hidden = true;
   const ejectBtn = document.getElementById('btn-import-eject');
   if (ejectBtn) ejectBtn.hidden = true;
-  const statusEl = document.getElementById('import-media-status');
-  if (statusEl) statusEl.textContent = '';
   const lastInfoEl = document.getElementById('import-last-import-info');
   if (lastInfoEl) lastInfoEl.textContent = '';
   const recallBtn = document.getElementById('btn-import-recall-date');
@@ -895,9 +900,6 @@ async function loadSource(sourcePath) {
 
   const ejectBtn = document.getElementById('btn-import-eject');
   if (ejectBtn) ejectBtn.hidden = !currentSource.ejectable;
-
-  const statusEl = document.getElementById('import-media-status');
-  if (statusEl) statusEl.textContent = `${currentSource.label} (${currentSource.rootPath})`;
 
   const storageBadge = document.getElementById('import-storage-badge');
   if (storageBadge) {
@@ -1472,7 +1474,7 @@ export async function openImportView({ sourcePath = null, destination = null } =
   const view = document.getElementById('import-view');
   if (view) view.hidden = false;
   const previewResizer = document.getElementById('import-preview-resizer');
-  if (previewResizer) previewResizer.hidden = !readBool('importShowPreview');
+  if (previewResizer) previewResizer.hidden = !readBool('previewVisible');
   syncImportToolbarButton();
 
   await refreshDetectedMedia();
@@ -1904,7 +1906,6 @@ export function initImportView(deps) {
     onChange: () => applyImportFilters(),
   });
 
-  document.getElementById('btn-import-close')?.addEventListener('click', closeImportView);
   document.getElementById('btn-import-eject')?.addEventListener('click', async () => {
     if (!currentSource?.ejectable) return;
     try {
@@ -2048,17 +2049,6 @@ export function initImportView(deps) {
   if (sizeSlider) {
     sizeSlider.value = String(readNumber('importThumbnailSize', IMPORT_THUMB_MIN, IMPORT_THUMB_MAX));
     sizeSlider.addEventListener('input', () => { writeStored('importThumbnailSize', sizeSlider.value); rebuildLayout(); renderVisibleViewport(); });
-  }
-
-  const previewBtn = document.getElementById('btn-import-preview-toggle');
-  if (previewBtn) {
-    previewBtn.classList.toggle('active', readBool('importShowPreview'));
-    previewBtn.addEventListener('click', () => {
-      const next = !readBool('importShowPreview');
-      writeStored('importShowPreview', next);
-      previewBtn.classList.toggle('active', next);
-      updatePreviewPane(filteredFiles.find(f => f.path === activePath) ?? null);
-    });
   }
 
   document.getElementById('import-files-scroll')?.addEventListener('scroll', renderVisibleViewport);
