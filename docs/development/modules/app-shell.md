@@ -1,4 +1,4 @@
-<!-- verified: dd2d97b | sources: src-tauri/src/main.rs, src/i18n.js, src/settings-defaults.js, src/app-fonts.js, src/guide.js, src/setup-wizard.js, src/defaults.jsonc, src-tauri/tauri.conf.json, src-tauri/capabilities/default.json -->
+<!-- verified: ec7b9b3 | sources: src-tauri/src/main.rs, src/i18n.js, src/settings-defaults.js, src/app-fonts.js, src/guide.js, src/setup-wizard.js, src/tooltip.js, src/defaults.jsonc, src-tauri/tauri.conf.json, src-tauri/capabilities/default.json -->
 # Application shell: AppState, IPC registry, windows, settings, i18n, startup
 
 ## Purpose
@@ -17,6 +17,7 @@ The shell is everything that exists before and around the features: where the da
 | `src/app-fonts.js` | `APP_FONTS` registry, `fontStack` |
 | `src/guide.js` | Keyboard-shortcut guide modal (`initGuide`), rendered from the `GROUPS` list with a search box |
 | `src/setup-wizard.js` | First-launch 4-step setup wizard (`initSetupWizard`, `openSetupWizard`, `maybeOpenSetupWizard`), also relaunchable from Settings > General |
+| `src/tooltip.js` | Global custom tooltip manager (`initTooltips`): replaces native `title` tooltips on hover so they follow `--app-font`, `--text-size-base`, and theme tokens (`tooltip.css`) |
 
 ## How it works
 **Backend start** (`fn main` → `.setup`, order matters):

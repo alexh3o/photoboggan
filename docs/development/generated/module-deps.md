@@ -89,7 +89,7 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `keywords-panel` | filter-suggest, i18n, metadata-writes, photo-actions, semantic-settings, semantic-tagging | main, semantic-results |
 | `list-view` | date-filter, duplicates-settings, duplicates-view, faces-panel, file-kinds, format-filters, i18n, marking-settings, orientation, semantic-settings, settings-defaults, shooting-filters | import-view, main |
 | `location-panel` | i18n, map-config, map-view, maps-settings, private-zones, private-zones-modal, settings-defaults | main, map-mode, setup-wizard |
-| `main` | albums-panel, app-fonts, author-filters, batch-rename, batch-rename-engine, date-filter, description-panel, drag-drop, duplicates, duplicates-modal, duplicates-settings, duplicates-view, faces-grid, faces-panel, file-dates, file-kinds, filter-suggest, filter-tags, find-raw, find-raw-mode, folder-tree, format-filters, fullscreen, geo-tools, guide, histogram, i18n, import-settings, import-view, info-author, keywords-panel, list-view, location-panel, map-mode, map-view, maps-settings, marking-settings, metadata-settings, metadata-writes, orientation, persons-view, photo-actions, preview-zoom, privacy, private-zones-modal, raw-settings, semantic-keywords, semantic-results, semantic-settings, settings-defaults, setup-wizard, shooting-filters, slideshow, stats, task-queue, titlebar, toolbar-a11y, undo, update-check | — |
+| `main` | albums-panel, app-fonts, author-filters, batch-rename, batch-rename-engine, date-filter, description-panel, drag-drop, duplicates, duplicates-modal, duplicates-settings, duplicates-view, faces-grid, faces-panel, file-dates, file-kinds, filter-suggest, filter-tags, find-raw, find-raw-mode, folder-tree, format-filters, fullscreen, geo-tools, guide, histogram, i18n, import-settings, import-view, info-author, keywords-panel, list-view, location-panel, map-mode, map-view, maps-settings, marking-settings, metadata-settings, metadata-writes, orientation, persons-view, photo-actions, preview-zoom, privacy, private-zones-modal, raw-settings, semantic-keywords, semantic-results, semantic-settings, settings-defaults, setup-wizard, shooting-filters, slideshow, stats, task-queue, titlebar, toolbar-a11y, tooltip, undo, update-check | — |
 | `map-config` | settings-defaults | location-panel, map-tile-protocol, map-view, private-zones-modal |
 | `map-mode` | i18n, location-panel, map-view, maps-settings, metadata-writes, place-search, private-zones, private-zones-modal, settings-defaults | drag-drop, main |
 | `map-tile-protocol` | map-config, settings-defaults | map-view |
@@ -125,6 +125,7 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `task-queue` | i18n, metadata-writes, settings-defaults | import-view, main |
 | `titlebar` | i18n | main |
 | `toolbar-a11y` | — | main |
+| `tooltip` | — | main |
 | `undo` | file-kinds, i18n | batch-rename, faces-grid, faces-panel, main |
 | `update-check` | i18n, settings-defaults | main, setup-wizard |
 | `zone-drawing` | private-zones | private-zones-modal |

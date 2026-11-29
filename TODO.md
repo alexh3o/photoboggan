@@ -34,7 +34,7 @@
 - [ ] *refactor* `metadata`: round shutter speeds that are given with decimals (ex: "1/188.67924528301887 s")
 - [ ] *feat* `UI`: drag and drop in people's view
 - [x] *refactor* `import`: have import preview panel synchronized with main view preview; remove button
-- [ ] *refactor* `import`: select new files in source panel seems to do the same as "New"/"Recent in toolbar"
+- [x] *refactor* `import`: remove confusing option to auto-select new files
 - [x] *refactor* `import`: Eject, path and support type from toolbar should be in source
 - [x] *refactor* `import`: use existing variables for colors and text sizes
 - [x] *refactor* `import`: remove sorting button in list mode
@@ -43,7 +43,7 @@
 - [x] *style* `import`: rearrange destination folder icons
 - [x] *style* `import`: put selected files qty and destination free space just above "import" button
 - [x] *style* `import`: match section title styles with main view
-- [ ] *style* `tooltip`: improve tooltips design
+- [x] *style* `tooltip`: improve tooltips design
 - [ ] *feat* `controls`: shorcut M for map panel
 
 ## 💡 Ideas / Longer term / On hold / Secondary

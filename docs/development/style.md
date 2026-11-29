@@ -1,4 +1,4 @@
-<!-- verified: dd2d97b | sources: src/styles.css, src/keywords.css, src/faces.css, src/albums.css, src/duplicates.css, src/histogram.css, src/map-mode.css, src/list-view.css, src/semantic.css, src/find-raw.css, src/format-filters.css, src/author-filters.css, src/author-rights.css, src/raw-settings.css, src/shooting-filters.css, src/privacy.css, src/batch-rename.css, src/undo.css, src/setup-wizard.css, index.html, src/app-fonts.js -->
+<!-- verified: ec7b9b3 | sources: src/styles.css, src/tooltip.css, src/keywords.css, src/faces.css, src/albums.css, src/duplicates.css, src/histogram.css, src/map-mode.css, src/list-view.css, src/semantic.css, src/find-raw.css, src/format-filters.css, src/author-filters.css, src/author-rights.css, src/raw-settings.css, src/shooting-filters.css, src/privacy.css, src/batch-rename.css, src/undo.css, src/setup-wizard.css, index.html, src/app-fonts.js -->
 
 # Style and UI conventions
 
@@ -47,7 +47,7 @@ The tables (every CSS variable and where it is defined, the z-index stack, the c
 
 ## z-index policy
 
-Full stack in `generated/css.md`. Bands in use (as found): 1–10 local stacking inside a component (badges, resizers, hover lift), 20 floating widgets (`.histogram-widget`, keyword suggestions), 60 privacy set dropdown menu (`.privacy-menu.keyword-suggestions`), 900 revealed toolbar, 1000 `.write-toast`, 5000 date picker, 9999 full-screen view (and the histogram in full screen), 10000 modals, 11000 context menu, 12000 task toasts, 13000 drag ghosts. A new overlay picks the band of what it must sit above; do not invent values between bands.
+Full stack in `generated/css.md`. Bands in use (as found): 1–10 local stacking inside a component (badges, resizers, hover lift), 20 floating widgets (`.histogram-widget`, keyword suggestions), 60 privacy set dropdown menu (`.privacy-menu.keyword-suggestions`), 900 revealed toolbar, 1000 `.write-toast`, 5000 date picker, 9999 full-screen view (and the histogram in full screen), 10000 modals, 11000 context menu, 12000 task toasts, 13000 drag ghosts, 14000 `.app-tooltip`. A new overlay picks the band of what it must sit above; do not invent values between bands.
 
 ## Checklist: new panel, modal or control
 

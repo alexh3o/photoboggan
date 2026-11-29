@@ -64,6 +64,7 @@ import {
 import { initDuplicatesSettings, scheduleAutoHash, notifyExactHashChanged, refreshDuplicateHashStats } from './duplicates-settings.js';
 import { initSlideshow, startSlideshow, stopSlideshow, toggleSlideshowPause, isSlideshowActive } from './slideshow.js';
 import { initToolbarAria } from './toolbar-a11y.js';
+import { initTooltips } from './tooltip.js';
 import { initPrivacy, onPrivacyChange, isHiddenKeyword, hasActivePrivacy } from './privacy.js';
 import { initTitleBar } from './titlebar.js';
 import { initImportView, openImportView, closeImportView, isImportViewOpen, syncImportPreview } from './import-view.js';
@@ -5695,6 +5696,7 @@ initPhotoActions({
 initMetadataSettings();
 initDuplicatesModal(); // window "Find duplicates > More…"
 initToolbarAria(); // aria-pressed on the toolbar toggle buttons
+initTooltips(); // themed custom tooltips replacing native OS `title` tooltips
 // Photos privées (privacy.js) : bouclier du panneau Filtres et réglages. À chaque changement d'ensemble actif, le backend est déjà à jour : on relit la grille
 // (et les personnes), l'arborescence, les dossiers vides et les albums.
 initPrivacy();

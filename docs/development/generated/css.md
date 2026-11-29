@@ -11,13 +11,13 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--accent-text` | styles.css · `:root` · `#4aa3df`<br>styles.css · (light) `:root[data-theme="light"]` · `#1a6aa3` | 20 | — |
 | `--active-button` | styles.css · `:root` · `#1e72ad` | 46 | main.js |
 | `--active-button-text` | styles.css · `:root` · `#fff` | 12 | main.js |
-| `--app-font` | styles.css · `:root` · `Tahoma, 'Segoe UI', Geneva, Verdana, sa…` | 1 | main.js |
+| `--app-font` | styles.css · `:root` · `Tahoma, 'Segoe UI', Geneva, Verdana, sa…` | 2 | main.js |
 | `--bar-width` | — | 2 | stats.js |
 | `--bg-dark` | styles.css · `:root` · `#121212`<br>styles.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 6 | — |
 | `--bg-panel` | styles.css · `:root` · `#1e1e1e`<br>styles.css · (light) `:root[data-theme="light"]` · `#fafafa` | 26 | — |
 | `--border` | styles.css · `:root` · `#333`<br>styles.css · (light) `:root[data-theme="light"]` · `#d0d0d0` | 33 | — |
 | `--btn-text` | styles.css · `:root` · `#fff`<br>styles.css · (light) `:root[data-theme="light"]` · `#222` | 12 | — |
-| `--card-bg` | styles.css · `:root` · `#222`<br>styles.css · (light) `:root[data-theme="light"]` · `#fff` | 13 | — |
+| `--card-bg` | styles.css · `:root` · `#222`<br>styles.css · (light) `:root[data-theme="light"]` · `#fff` | 14 | — |
 | `--clipping-bw-blur` | histogram.css · `:root` · `20px` | 1 | — |
 | `--clipping-bw-highlight-color` | histogram.css · `:root` · `rgba(0, 0, 0, 0.9)` | 0 | — |
 | `--clipping-bw-shadow-color` | histogram.css · `:root` · `rgba(255, 255, 255, 0.9)` | 0 | — |
@@ -29,7 +29,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--col-w` | — | 4 | list-view.js |
 | `--col-w-` | — | 2 | list-view.js |
 | `--control-bg` | styles.css · `:root` · `#2a2a2a`<br>styles.css · (light) `:root[data-theme="light"]` · `#fff` | 62 | — |
-| `--control-border` | styles.css · `:root` · `#444`<br>styles.css · (light) `:root[data-theme="light"]` · `#c4c4c4` | 78 | — |
+| `--control-border` | styles.css · `:root` · `#444`<br>styles.css · (light) `:root[data-theme="light"]` · `#c4c4c4` | 80 | — |
 | `--control-hover` | styles.css · `:root` · `#3a3a3a`<br>styles.css · (light) `:root[data-theme="light"]` · `#e8e8e8` | 17 | — |
 | `--danger-text` | styles.css · `:root` · `#ff6b5b`<br>styles.css · (light) `:root[data-theme="light"]` · `#c0392b` | 30 | — |
 | `--dim-unselected-brightness` | — | 1 | main.js |
@@ -174,13 +174,13 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--text-faint` | styles.css · `:root` · `#929292`<br>styles.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 42 | — |
 | `--text-light` | styles.css · `:root` · `#e0e0e0`<br>styles.css · (light) `:root[data-theme="light"]` · `#222` | 6 | — |
 | `--text-muted` | styles.css · `:root` · `#bbb`<br>styles.css · (light) `:root[data-theme="light"]` · `#555` | 97 | — |
-| `--text-size-base` | styles.css · `:root` · `0.80rem` | 17 | — |
+| `--text-size-base` | styles.css · `:root` · `0.80rem` | 18 | — |
 | `--text-size-control` | styles.css · `:root` · `0.77rem` | 11 | — |
 | `--text-size-meta` | styles.css · `:root` · `0.75rem` | 19 | — |
 | `--text-size-subtitle` | styles.css · `:root` · `0.9rem` | 5 | — |
 | `--text-size-title` | styles.css · `:root` · `1rem` | 7 | — |
 | `--text-soft` | styles.css · `:root` · `#999`<br>styles.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 6 | — |
-| `--text-strong` | styles.css · `:root` · `#eee`<br>styles.css · (light) `:root[data-theme="light"]` · `#111` | 106 | — |
+| `--text-strong` | styles.css · `:root` · `#eee`<br>styles.css · (light) `:root[data-theme="light"]` · `#111` | 107 | — |
 | `--thumb-badge-bg` | styles.css · `:root` · `rgba(145, 145, 145, 0.7)` | 2 | — |
 | `--thumb-badge-color` | styles.css · `:root` · `#fff` | 2 | — |
 | `--thumb-badge-gap` | styles.css · `:root` · `4px` | 1 | — |
@@ -202,6 +202,17 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--thumbnail-corner-radius-strong` | styles.css · `:root` · `25%` | 1 | — |
 | `--toast-bg` | styles.css · `:root` · `#252525`<br>styles.css · (light) `:root[data-theme="light"]` · `#fff` | 2 | — |
 | `--toast-text` | styles.css · `:root` · `#f4f4f4`<br>styles.css · (light) `:root[data-theme="light"]` · `#222` | 2 | — |
+| `--tooltip-bg` | tooltip.css · `:root` · `var(--card-bg)` | 1 | — |
+| `--tooltip-border` | tooltip.css · `:root` · `color-mix(in srgb, var(--control-border…`<br>tooltip.css · (light) `:root[data-theme="light"]` · `color-mix(in srgb, var(--control-border…` | 1 | — |
+| `--tooltip-font-family` | tooltip.css · `:root` · `var(--app-font)` | 1 | — |
+| `--tooltip-font-size` | tooltip.css · `:root` · `var(--text-size-base)` | 1 | — |
+| `--tooltip-line-height` | tooltip.css · `:root` · `1.4` | 1 | — |
+| `--tooltip-max-width` | tooltip.css · `:root` · `min(26rem, calc(100vw - 1rem))` | 1 | — |
+| `--tooltip-padding-x` | tooltip.css · `:root` · `0.65rem` | 1 | — |
+| `--tooltip-padding-y` | tooltip.css · `:root` · `0.4rem` | 1 | — |
+| `--tooltip-radius` | tooltip.css · `:root` · `6px` | 1 | — |
+| `--tooltip-shadow` | tooltip.css · `:root` · `0 4px 14px rgba(0, 0, 0, 0.35)`<br>tooltip.css · (light) `:root[data-theme="light"]` · `0 4px 14px rgba(0, 0, 0, 0.14)` | 1 | — |
+| `--tooltip-text` | tooltip.css · `:root` · `var(--text-strong)` | 1 | — |
 | `--top-bar-slide-duration` | styles.css · `:root` · `0.2s` | 1 | — |
 | `--top-bar-slide-out-duration` | styles.css · `:root` · `0.2s` | 1 | — |
 | `--update-toast-bg` | styles.css · `:root` · `#f4f7fa`<br>styles.css · (light) `:root[data-theme="light"]` · `#1c2229` | 1 | — |
@@ -222,6 +233,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 
 | z-index | File | Selector |
 |---:|---|---|
+| 14000 | tooltip.css | `.app-tooltip` |
 | 13000 | albums.css | `.album-drag-ghost` |
 | 13000 | styles.css | `.drag-ghost` |
 | 12000 | styles.css | `.toast-dock` |
@@ -688,6 +700,11 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L1163 PAGINATION DE LA GRILLE (main.js, « PAGINATION DE LA GRILLE ») : barre collée en haut, comme les bannières des modes de résultats…
 - L1171 Page change under way (question, then reading the page): the bar is greyed and inert until the new page is shown.
 - L1174 Full sentence ("Page 2 of 3") for screen readers only.
+
+### src/tooltip.css (50 lines)
+
+- L1 Custom application tooltips (tooltip.js).
+- L22 Floating tooltip box: sits above modals, context menus, and task toasts
 
 ### src/undo.css (25 lines)
 

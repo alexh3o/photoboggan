@@ -59,15 +59,15 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `config.md` | 208 |  |
-| `css.md` | 696 |  |
+| `config.md` | 207 |  |
+| `css.md` | 713 |  |
 | `db-schema.md` | 340 |  |
 | `events.md` | 13 |  |
-| `files.md` | 360 |  |
+| `files.md` | 361 |  |
 | `ipc-commands.md` | 224 |  |
-| `module-deps.md` | 131 |  |
+| `module-deps.md` | 132 |  |
 | `sections.md` | 506 |  |
-| `symbols-js.md` | 1895 |  |
+| `symbols-js.md` | 1906 |  |
 | `symbols-rust.md` | 1721 |  |
 | `tests.md` | 587 |  |
 
@@ -76,7 +76,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | File | Lines | Leading comment |
 |---|---:|---|
 | `albums.md` | 63 |  |
-| `app-shell.md` | 74 |  |
+| `app-shell.md` | 75 |  |
 | `duplicates.md` | 70 |  |
 | `face-detection.md` | 72 |  |
 | `faces.md` | 69 |  |
@@ -158,7 +158,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `list-view.css` | 64 | List panel (list-view.js): sortable virtual table sharing the preview panel height with the preview stage. |
 | `list-view.js` | 1792 | List panel (toolbar "List" button / L key): virtualized, multi-column sortable, customizable table of the displayed photos. Shares `photos`, `selectedIndices`, `lastSelectedIndex`, and context menus with the grid. Zero … |
 | `location-panel.js` | 256 | Panneau Info, groupe « Lieu » : coordonnées GPS de la sélection (lues en base, jamais modifiées ; un clic les copie) et petite carte. Le cadenas après le titre indique un lieu privé (fermé) et ouvre la fenêtre des zones… |
-| `main.js` | 6472 |  |
+| `main.js` | 6474 |  |
 | `map-config.js` | 58 | Configuration des cartes (panneau Info, zones privées, future vue carte) : fournisseur de tuiles, styles, adresses et limites de zoom, réunis ici pour pouvoir changer de fournisseur sans toucher au reste. Le même hôte f… |
 | `map-mode.css` | 60 | Mode Carte (map-mode.js) : carte à côté de l'aperçu, qui partage avec lui la hauteur du panneau. |
 | `map-mode.js` | 516 | Mode Carte (bouton « Carte » de la barre du haut) : une carte à la place de l'aperçu (ou sous lui, les deux se partagent la hauteur) qui montre où sont les photos affichées et permet de géolocaliser la sélection. - Cart… |
@@ -202,6 +202,8 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `task-queue.js` | 723 | Frontend task queue: sequential main lane (scans, integrity checks, file moves/copies/resizes/renames, keyword batches, model downloads, duplicate searches, updates, private maps) plus a parallel background lane (`seman… |
 | `titlebar.js` | 132 | Window chrome: first display of the window, title bar buttons and immersive mode (F11). What needs the state of main.js stays there and is injected: the chain of confirmations before closing, and the toolbar menu entry … |
 | `toolbar-a11y.js` | 18 | Keeps aria-pressed in sync with the "active" class on the toolbar toggle buttons. The class is toggled from many modules (main.js, faces-grid.js, map-mode.js...), so a single observer here avoids touching each of them. |
+| `tooltip.css` | 50 | Custom application tooltips (tooltip.js). All visual characteristics are grouped in :root variables below so they can be edited in one place. |
+| `tooltip.js` | 202 | Global custom tooltips replacing native OS `title` tooltips so they match the app's font, size, and theme. On hover, `title` is temporarily moved to `data-tooltip` (and restored on mouseout) so existing code reading/wri… |
 | `undo.css` | 25 | Undo history modal (Ctrl+U, undo.js): uses global modal shell and theme tokens |
 | `undo.js` | 502 | Session undo stacks ("common" for the main/fullscreen view and "faces" for the Faces management view), unified toast formatting, photo/video/file item-kind naming, and the Undo history modal (Ctrl+U). |
 | `update-check.js` | 395 | Mises à jour : Paramètres > Général > Internet (« Vérifier les mises à jour », « Inclure les pré-versions »), ligne des versions, fenêtre « Mise à jour disponible » et ligne de la fenêtre À propos. La recherche elle-mêm… |

@@ -39,5 +39,5 @@ export function initFileDates() {
 export function renderFileDates(photo) {
   activePath = photo?.path || null;
   token++;
-  row?.removeAttribute('title'); // the dates of the previous photo must not stay in the tooltip
+  if (row) row.title = ''; // the dates of the previous photo must not stay in the tooltip (empty string also notifies MutationObserver)
 }

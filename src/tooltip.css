@@ -1,0 +1,49 @@
+/* Custom application tooltips (tooltip.js).
+   All visual characteristics are grouped in :root variables below so they can be edited in one place. */
+:root {
+  --tooltip-bg: var(--card-bg);
+  --tooltip-text: var(--text-strong);
+  --tooltip-border: color-mix(in srgb, var(--control-border) 55%, transparent);
+  --tooltip-radius: 6px;
+  --tooltip-padding-y: 0.4rem;
+  --tooltip-padding-x: 0.65rem;
+  --tooltip-font-family: var(--app-font);
+  --tooltip-font-size: var(--text-size-base);
+  --tooltip-line-height: 1.4;
+  --tooltip-max-width: min(26rem, calc(100vw - 1rem));
+  --tooltip-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="light"] {
+  --tooltip-border: color-mix(in srgb, var(--control-border) 65%, transparent);
+  --tooltip-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+}
+
+/* Floating tooltip box: sits above modals, context menus, and task toasts */
+.app-tooltip {
+  position: fixed;
+  z-index: 14000;
+  max-width: var(--tooltip-max-width);
+  padding: var(--tooltip-padding-y) var(--tooltip-padding-x);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
+  border: 1px solid var(--tooltip-border);
+  border-radius: var(--tooltip-radius);
+  box-shadow: var(--tooltip-shadow);
+  font-family: var(--tooltip-font-family);
+  font-size: var(--tooltip-font-size);
+  line-height: var(--tooltip-line-height);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.app-tooltip.visible {
+  opacity: 1;
+}
+
+.app-tooltip[hidden] {
+  display: none;
+}
