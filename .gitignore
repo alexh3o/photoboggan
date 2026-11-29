@@ -15,6 +15,10 @@ dist-ssr
 *.db
 *.db-*
 
+# Temporary edits
+*_v2.md
+*_v2.html
+*.bak
 
 # Tools
 dev_tools/*
