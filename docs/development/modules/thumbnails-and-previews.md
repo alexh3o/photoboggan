@@ -1,4 +1,4 @@
-<!-- verified: 79587c7 | sources: src-tauri/src/thumbnails.rs, src-tauri/src/heif.rs, src-tauri/src/video.rs, src-tauri/src/orientation.rs, src-tauri/src/main.rs -->
+<!-- verified: 16e008f | sources: src-tauri/src/thumbnails.rs, src-tauri/src/heif.rs, src-tauri/src/video.rs, src-tauri/src/orientation.rs, src-tauri/src/main.rs -->
 
 # Thumbnails, RAW/HEIC/video previews, orientation
 
@@ -89,7 +89,7 @@ Shared with metadata reading: CR3 uses boxes CMT2 (shooting data, wrapped by `ti
 
 ## Tests
 
-`tests/thumbnails.rs` (CR3 boxes, preview orientation, DNG without JPEG, quality levels), `tests/orientation.rs` (algebra, reading order, `view_fix`, sidecar RAW preview, sidecar rotation, HEIF and video refused), `tests/heif.rs` (synthetic container XMP read, box-walker limits), `tests/main.rs` (cache subfolders, clearing, `cached_images_follow_a_rewritten_file`). Gaps: `generate_thumbnail` end to end on real JPEGs, `purge_orphan_cache`, video frames, and `get_raw_preview_path` are not tested.
+`tests/thumbnails.rs` (CR3 boxes, preview orientation, DNG without JPEG, quality levels), `tests/orientation.rs` (algebra, reading order, `view_fix`, sidecar RAW preview, sidecar rotation, HEIF and video refused), `tests/heif.rs` (synthetic container XMP read, box-walker limits), `tests/main.rs` (cache subfolders, clearing, `cached_images_follow_a_rewritten_file`, `purge_orphan_cache`). Gaps: `generate_thumbnail` end to end on real JPEGs, video frames, and `get_raw_preview_path` are not tested.
 
 ## How to extend
 

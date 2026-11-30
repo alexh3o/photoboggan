@@ -482,138 +482,108 @@ fn auto_link_person(conn: &Connection, person_id: i64) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// Photo relue dont les proportions ont changé depuis son scan de visages (rotation des pixels, recadrage : spec §4.2) : marquée « à revérifier ».
-/// Une rotation par le seul tag Orientation ne change pas les dimensions stockées, un redimensionnement proportionnel non plus : rien à faire.
+/// Returns true when at least one face scan record exists, so callers can skip per-photo geometry checks otherwise.
+pub(crate) fn has_face_scans(conn: &Connection) -> rusqlite::Result<bool> {
+    Ok(conn.prepare_cached("SELECT 1 FROM photo_face_scans LIMIT 1")?.query_row([], |_| Ok(())).optional()?.is_some())
+}
+
+/// Marks a re-read photo's face scan for review if its aspect ratio changed since the scan (pixel rotation, crop).
 fn mark_geometry_change(conn: &Connection, photo_id: i64, width: i64, height: i64) -> rusqlite::Result<()> {
     if width <= 0 || height <= 0 { return Ok(()); }
-    let Some((scan_width, scan_height)) = conn
-        .query_row(
-            "SELECT width, height FROM photo_face_scans WHERE photo_id = ?1",
-            params![photo_id],
-            |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)),
-        )
-        .optional()?
-    else { return Ok(()); };
+    let Some((scan_width, scan_height)) = conn.prepare_cached("SELECT width, height FROM photo_face_scans WHERE photo_id = ?1")?
+        .query_row(params![photo_id], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))).optional()? else { return Ok(()); };
     if scan_width <= 0 || scan_height <= 0 { return Ok(()); }
-    let before = scan_width as f64 / scan_height as f64;
-    let now = width as f64 / height as f64;
+    let (before, now) = (scan_width as f64 / scan_height as f64, width as f64 / height as f64);
     if ((before - now) / before).abs() > 0.01 {
-        conn.execute("UPDATE photo_face_scans SET needs_review = 1 WHERE photo_id = ?1", params![photo_id])?;
+        conn.prepare_cached("UPDATE photo_face_scans SET needs_review = 1 WHERE photo_id = ?1")?.execute(params![photo_id])?;
     }
     Ok(())
 }
 
-/// Enregistre, pour chaque photo (identifiée par son chemin), ce que la lecture de ses fichiers a appris : orientation EXIF, changement de
-/// géométrie depuis le scan, et zones de visage si la lecture des visages est activée. Le fichier fait foi pour les zones importées, mais elles
-/// sont rapprochées de celles déjà en base (recouvrement) pour garder leur empreinte et leurs mesures :
-/// - zone nommée : personne du fichier, « confirmée » (sauf visage ignoré par l'utilisateur) ;
-/// - zone sans nom : un visage confirmé redevient « inconnu » (son nom a été retiré dans l'autre logiciel), les autres gardent leur état ;
-/// - zone importée absente du fichier : supprimée.
-///
-/// À appeler après l'insertion des photos et de leurs mots-clés (la liaison automatique cherche les nœuds de l'arbre).
+/// Persists orientation, geometry change status, and imported face regions for each photo by path.
+/// Call after photos and their keywords are stored (auto-linking inspects `keyword_nodes`).
 pub fn store_photo_faces(conn: &Connection, items: &[(String, PhotoFaces)]) -> bool {
     if items.is_empty() { return true; }
     match in_transaction(conn, |conn| store_photo_faces_in(conn, items)) {
         Ok(()) => true,
-        Err(error) => {
-            eprintln!("Faces not stored for {} photos: {error}", items.len());
-            false
-        }
+        Err(error) => { eprintln!("Faces not stored for {} photos: {error}", items.len()); false }
     }
 }
 
-/// Corps de `store_photo_faces`, dans la transaction de l'appelant : toute erreur de base l'interrompt (rien n'est enregistré à moitié).
-/// Un visage modifié par l'utilisateur et pas encore écrit dans le fichier (`dirty`) n'est ni remplacé ni supprimé par ce que le fichier contient.
-fn store_photo_faces_in(conn: &Connection, items: &[(String, PhotoFaces)]) -> rusqlite::Result<()> {
-    let mut touched: HashSet<i64> = HashSet::new();
-    for (path, faces) in items {
-        let Some((photo_id, width, height)) = conn
-            .query_row(
-                "SELECT id, width, height FROM photos WHERE path = ?1",
-                params![path],
-                |row| Ok((row.get::<_, i64>(0)?, row.get::<_, Option<i64>>(1)?.unwrap_or(0), row.get::<_, Option<i64>>(2)?.unwrap_or(0))),
-            )
-            .optional()?
-        else { continue; };
-        conn.execute("UPDATE photos SET orientation = ?1, view_fix = ?2 WHERE id = ?3", params![faces.orientation, faces.view_fix, photo_id])?;
-        mark_geometry_change(conn, photo_id, width, height)?;
-        let Some(regions) = &faces.regions else { continue; };
-        struct Existing { id: i64, rect: [f64; 4], state: String, origin: String, person_id: Option<i64>, dirty: bool }
-        // Tous les visages de la photo : une zone relue peut être un visage détecté que photoboggan a lui-même écrit (lot 4), à ne pas dédoubler.
-        let existing: Vec<Existing> = {
-            let mut statement = conn.prepare_cached("SELECT id, x, y, w, h, state, origin, person_id, dirty FROM faces WHERE photo_id = ?1")?;
-            let rows = statement.query_map(params![photo_id], |row| {
-                Ok(Existing {
-                    id: row.get(0)?,
-                    rect: [row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?],
-                    state: row.get(5)?,
-                    origin: row.get(6)?,
-                    person_id: row.get(7)?,
-                    dirty: row.get(8)?,
-                })
-            })?;
-            rows.collect::<rusqlite::Result<_>>()?
-        };
-        let mut matched: Vec<i64> = Vec::new();
-        for region in regions {
-            let rect = [region.x, region.y, region.w, region.h];
-            let person_id = match region.name.as_deref() {
-                Some(name) => Some(person_for_name(conn, name)?),
-                None => None,
-            };
-            if let Some(id) = person_id { touched.insert(id); }
-            let best = existing
-                .iter()
-                .filter(|candidate| !matched.contains(&candidate.id))
-                .map(|candidate| (candidate, crate::face_detect::iou(&candidate.rect, &rect)))
-                .filter(|(_, overlap)| *overlap >= 0.5)
-                .max_by(|a, b| a.1.total_cmp(&b.1));
-            match best {
-                // Modification de l'utilisateur en attente d'écriture : le fichier (ancienne version) ne la remplace pas.
-                Some((candidate, _)) if candidate.dirty => matched.push(candidate.id),
-                Some((candidate, _)) if candidate.origin == "imported" => {
-                    matched.push(candidate.id);
-                    conn.execute("UPDATE faces SET x = ?1, y = ?2, w = ?3, h = ?4 WHERE id = ?5", params![rect[0], rect[1], rect[2], rect[3], candidate.id])?;
-                    if matches!(candidate.state.as_str(), "ignored" | "not_face") { continue; }
-                    if person_id.is_some() {
-                        conn.execute(
-                            "UPDATE faces SET person_id = ?1, state = 'confirmed', suggested_person_id = NULL WHERE id = ?2",
-                            params![person_id, candidate.id],
-                        )?;
-                    } else if candidate.state == "confirmed" {
-                        conn.execute("UPDATE faces SET person_id = NULL, state = 'unknown' WHERE id = ?1", params![candidate.id])?;
-                    }
-                }
-                Some((candidate, _)) => {
-                    // Visage détecté ou dessiné : sa zone écrite revient telle quelle (rien à faire), sauf si un autre logiciel l'a renommée.
-                    matched.push(candidate.id);
-                    if !matches!(candidate.state.as_str(), "ignored" | "not_face") && person_id.is_some() && candidate.person_id != person_id {
-                        conn.execute(
-                            "UPDATE faces SET person_id = ?1, state = 'confirmed', suggested_person_id = NULL WHERE id = ?2",
-                            params![person_id, candidate.id],
-                        )?;
-                    }
-                }
-                None => {
-                    // Zone nommée lue dans un fichier : validée par l'utilisateur dans l'autre logiciel. Sans nom : visage inconnu.
-                    let state = if person_id.is_some() { "confirmed" } else { "unknown" };
-                    conn.execute(
-                        "INSERT INTO faces (photo_id, x, y, w, h, origin, state, person_id) VALUES (?1, ?2, ?3, ?4, ?5, 'imported', ?6, ?7)",
-                        params![photo_id, rect[0], rect[1], rect[2], rect[3], state, person_id],
-                    )?;
+/// Checks face scan geometry (when `check_geometry` is true) and reconciles imported face regions for one `photo_id`.
+/// Callers must call `finish_touched_persons` once all keywords and faces of the batch are stored.
+pub(crate) fn store_photo_faces_by_id(conn: &Connection, photo_id: i64, width: i64, height: i64, faces: &PhotoFaces, check_geometry: bool, touched: &mut HashSet<i64>) -> rusqlite::Result<()> {
+    if check_geometry { mark_geometry_change(conn, photo_id, width, height)?; }
+    let Some(regions) = &faces.regions else { return Ok(()); };
+    struct Existing { id: i64, rect: [f64; 4], state: String, origin: String, person_id: Option<i64>, dirty: bool }
+    let existing: Vec<Existing> = {
+        let mut statement = conn.prepare_cached("SELECT id, x, y, w, h, state, origin, person_id, dirty FROM faces WHERE photo_id = ?1")?;
+        let rows = statement.query_map(params![photo_id], |row| Ok(Existing {
+            id: row.get(0)?, rect: [row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?],
+            state: row.get(5)?, origin: row.get(6)?, person_id: row.get(7)?, dirty: row.get(8)?,
+        }))?.collect::<rusqlite::Result<_>>()?;
+        rows
+    };
+    let mut matched: Vec<i64> = Vec::new();
+    for region in regions {
+        let rect = [region.x, region.y, region.w, region.h];
+        let person_id = match region.name.as_deref() { Some(name) => Some(person_for_name(conn, name)?), None => None };
+        if let Some(id) = person_id { touched.insert(id); }
+        let best = existing.iter().filter(|c| !matched.contains(&c.id))
+            .map(|c| (c, crate::face_detect::iou(&c.rect, &rect))).filter(|(_, overlap)| *overlap >= 0.5)
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+        match best {
+            // Pending user edit: do not overwrite it with the stale file region.
+            Some((c, _)) if c.dirty => matched.push(c.id),
+            Some((c, _)) if c.origin == "imported" => {
+                matched.push(c.id);
+                conn.prepare_cached("UPDATE faces SET x = ?1, y = ?2, w = ?3, h = ?4 WHERE id = ?5")?.execute(params![rect[0], rect[1], rect[2], rect[3], c.id])?;
+                if matches!(c.state.as_str(), "ignored" | "not_face") { continue; }
+                if person_id.is_some() {
+                    conn.prepare_cached("UPDATE faces SET person_id = ?1, state = 'confirmed', suggested_person_id = NULL WHERE id = ?2")?.execute(params![person_id, c.id])?;
+                } else if c.state == "confirmed" {
+                    conn.prepare_cached("UPDATE faces SET person_id = NULL, state = 'unknown' WHERE id = ?1")?.execute(params![c.id])?;
                 }
             }
-        }
-        // Zones importées absentes du fichier : retirées (les visages détectés restent, même si leur zone n'est pas encore écrite ; ceux dont
-        // la modification attend d'être écrite aussi).
-        for candidate in existing.iter().filter(|candidate| candidate.origin == "imported" && !candidate.dirty && !matched.contains(&candidate.id)) {
-            conn.execute("DELETE FROM faces WHERE id = ?1", params![candidate.id])?;
+            Some((c, _)) => {
+                // Detected or drawn face: keep as is unless another tool renamed it.
+                matched.push(c.id);
+                if !matches!(c.state.as_str(), "ignored" | "not_face") && person_id.is_some() && c.person_id != person_id {
+                    conn.prepare_cached("UPDATE faces SET person_id = ?1, state = 'confirmed', suggested_person_id = NULL WHERE id = ?2")?.execute(params![person_id, c.id])?;
+                }
+            }
+            None => {
+                let state = if person_id.is_some() { "confirmed" } else { "unknown" };
+                conn.prepare_cached("INSERT INTO faces (photo_id, x, y, w, h, origin, state, person_id) VALUES (?1, ?2, ?3, ?4, ?5, 'imported', ?6, ?7)")?
+                    .execute(params![photo_id, rect[0], rect[1], rect[2], rect[3], state, person_id])?;
+            }
         }
     }
-    for person_id in touched { auto_link_person(conn, person_id)?; }
-    // Une personne qui n'a plus aucun visage est conservée : elle peut attendre une attribution. Le nettoyage se fera à la demande
-    // (action prévue dans Paramètres > Visages).
+    // Remove imported regions no longer present in the file (keep detected faces and pending dirty edits).
+    for c in existing.iter().filter(|c| c.origin == "imported" && !c.dirty && !matched.contains(&c.id)) {
+        conn.prepare_cached("DELETE FROM faces WHERE id = ?1")?.execute(params![c.id])?;
+    }
     Ok(())
+}
+
+/// Runs automatic person-to-keyword linking for all persons touched during a batch.
+pub(crate) fn finish_touched_persons(conn: &Connection, touched: HashSet<i64>) -> rusqlite::Result<()> {
+    for person_id in touched { auto_link_person(conn, person_id)?; }
+    Ok(())
+}
+
+/// Body of `store_photo_faces`, inside the caller's transaction: any database error aborts the whole batch.
+fn store_photo_faces_in(conn: &Connection, items: &[(String, PhotoFaces)]) -> rusqlite::Result<()> {
+    let check_geometry = has_face_scans(conn)?;
+    let mut touched = HashSet::new();
+    for (path, faces) in items {
+        let Some((photo_id, width, height)) = conn.prepare_cached("SELECT id, width, height FROM photos WHERE path = ?1")?
+            .query_row(params![path], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<i64>>(1)?.unwrap_or(0), r.get::<_, Option<i64>>(2)?.unwrap_or(0))))
+            .optional()? else { continue; };
+        conn.prepare_cached("UPDATE photos SET orientation = ?1, view_fix = ?2 WHERE id = ?3")?.execute(params![faces.orientation, faces.view_fix, photo_id])?;
+        store_photo_faces_by_id(conn, photo_id, width, height, faces, check_geometry, &mut touched)?;
+    }
+    finish_touched_persons(conn, touched)
 }
 
 // ---------------------------------------------------------------------------

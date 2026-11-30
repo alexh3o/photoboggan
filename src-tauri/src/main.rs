@@ -361,23 +361,25 @@ fn resolve_app_paths(app: &tauri::AppHandle) -> Result<AppDataPaths, String> {
     Ok(AppDataPaths::from_base(base_dir, is_custom))
 }
 
-fn thumbnail_cache_file(thumbnails_dir: &Path, source_path: &str) -> Result<PathBuf, String> {
-    let metadata = fs::metadata(source_path).map_err(|error| error.to_string())?;
+fn cache_hash_from_meta(source_path: &str, metadata: &fs::Metadata) -> u64 {
     let modified = metadata.modified().unwrap_or(SystemTime::UNIX_EPOCH)
         .duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
     let mut hash = 0xcbf29ce484222325u64;
     let size_bytes = metadata.len().to_le_bytes();
     let modified_bytes = modified.to_le_bytes();
-    // Version du format de l'aperçu : à changer quand son contenu change (orientation EXIF réécrite en v2), pour que les anciens aperçus soient régénérés.
+    // Preview format version: bump when cached content changes (EXIF orientation rewritten in v2) so old previews regenerate.
     const PREVIEW_VERSION: [u8; 1] = [2];
     for byte in source_path.as_bytes().iter().chain(size_bytes.iter()).chain(modified_bytes.iter()).chain(PREVIEW_VERSION.iter()) {
         hash ^= u64::from(*byte);
         hash = hash.wrapping_mul(0x100000001b3);
     }
-    // Le cache est réparti en 256 sous-dossiers selon les 2 premiers caractères du nom (octet de poids fort du hash, bien réparti) : un dossier unique
-    // de plusieurs centaines de milliers de fichiers ralentit l'énumération (NTFS, antivirus, Explorateur) et dépasse les limites de FAT32 / exFAT.
-    // L'accès à une miniature reste direct (le nom est calculé), seuls les parcours du cache doivent descendre dans les sous-dossiers (`cache_files`).
-    let name = format!("{hash:016x}");
+    hash
+}
+
+fn thumbnail_cache_file(thumbnails_dir: &Path, source_path: &str) -> Result<PathBuf, String> {
+    let metadata = fs::metadata(source_path).map_err(|error| error.to_string())?;
+    // Spread cache across 256 subfolders keyed by the first two hex chars of the hash (see cache_files).
+    let name = format!("{:016x}", cache_hash_from_meta(source_path, &metadata));
     Ok(thumbnails_dir.join(&name[..2]).join(format!("{name}.jpg")))
 }
 
@@ -621,24 +623,29 @@ pub(crate) fn purge_orphan_cache(pool: &DbPool, thumbnails_dir: &Path, raw_previ
         rows.collect::<Result<_, _>>().map_err(|error| error.to_string())?
     };
     let unreadable = AtomicUsize::new(0);
-    let expected: std::collections::HashSet<PathBuf> = photo_paths
+    let expected: std::collections::HashSet<u64> = photo_paths
         .par_iter()
-        .flat_map_iter(|path| match fs::metadata(path) {
-            Ok(_) => [thumbnail_cache_file(thumbnails_dir, path).ok(), raw_preview_cache_file(raw_previews_dir, path).ok()],
+        .filter_map(|path| match fs::metadata(path) {
+            Ok(metadata) => Some(cache_hash_from_meta(path, &metadata)),
             Err(error) => {
                 if error.kind() != std::io::ErrorKind::NotFound { unreadable.fetch_add(1, Ordering::Relaxed); }
-                [None, None]
+                None
             }
         })
-        .flatten()
         .collect();
     let unreadable = unreadable.load(Ordering::Relaxed);
     if unreadable > 0 { return Err(format!("{unreadable} fichier(s) du catalogue illisibles : nettoyage des miniatures reporté")); }
     let mut removed = 0;
     for dir in [thumbnails_dir, raw_previews_dir] {
         for path in cache_files(dir) {
-            let is_cache_jpg = path.extension().is_some_and(|extension| extension == "jpg");
-            if is_cache_jpg && !expected.contains(&path) && fs::remove_file(&path).is_ok() { removed += 1; }
+            if !path.extension().is_some_and(|extension| extension == "jpg") { continue; }
+            let is_expected = path.file_stem()
+                .and_then(|stem| stem.to_str())
+                .filter(|stem| stem.len() == 16 && stem.is_ascii()
+                    && path.parent().is_some_and(|p| p.parent() == Some(dir) && p.file_name().and_then(|n| n.to_str()) == Some(&stem[..2])))
+                .and_then(|stem| u64::from_str_radix(stem, 16).ok())
+                .is_some_and(|hash| expected.contains(&hash));
+            if !is_expected && fs::remove_file(&path).is_ok() { removed += 1; }
         }
     }
     Ok(removed)
@@ -804,38 +811,6 @@ fn list_disk_folders(state: State<'_, AppState>) -> Vec<String> {
         }
     }
     result
-}
-
-/// Insère (ou met à jour) un lot de photos en une seule transaction : tout ou rien, l'erreur est renvoyée à l'appelant.
-fn insert_batch(conn: &rusqlite::Connection, photos: &[Photo]) -> rusqlite::Result<()> {
-    let tx = conn.unchecked_transaction()?;
-    {
-        let mut stmt = tx.prepare_cached(
-            "INSERT INTO photos
-            (path, filename, date_taken, aperture, shutter_speed, iso, focal_length, manufacturer, camera_model, width, height, file_size, rating, color_flag, keywords, caption, lens_model, title, pick_flag, gps_lat, gps_lon, flash, author, copyright, credit, usage_terms, author_email)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(path) DO UPDATE SET
-                filename=excluded.filename, date_taken=excluded.date_taken,
-                aperture=excluded.aperture, shutter_speed=excluded.shutter_speed,
-                iso=excluded.iso, focal_length=excluded.focal_length, manufacturer=excluded.manufacturer,
-                camera_model=excluded.camera_model, width=excluded.width,
-                height=excluded.height, file_size=excluded.file_size,
-                rating=excluded.rating, color_flag=excluded.color_flag,
-                keywords=excluded.keywords, caption=excluded.caption, lens_model=excluded.lens_model, title=excluded.title,
-                pick_flag=excluded.pick_flag, gps_lat=excluded.gps_lat, gps_lon=excluded.gps_lon, flash=excluded.flash,
-                author=excluded.author, copyright=excluded.copyright, credit=excluded.credit, usage_terms=excluded.usage_terms, author_email=excluded.author_email"
-        )?;
-
-        for p in photos {
-            stmt.execute(params![
-                p.path, p.filename, p.date_taken, p.aperture, p.shutter_speed,
-                p.iso, p.focal_length, p.manufacturer, p.camera_model, p.width, p.height, p.file_size,
-                p.rating, p.color_flag, p.keywords, p.caption, p.lens_model, p.title, p.pick_flag, p.gps_lat, p.gps_lon, p.flash,
-                p.author, p.copyright, p.credit, p.usage_terms, p.author_email
-            ])?;
-        }
-    }
-    tx.commit()
 }
 
 // Catalog records of a list of paths (results of the duplicate search); unknown paths are left out.

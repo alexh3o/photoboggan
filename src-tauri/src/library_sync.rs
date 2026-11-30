@@ -58,14 +58,12 @@ pub struct SyncChanges {
     pub temp_leftovers_log: Option<String>,
 }
 
-/// Date de modification en millisecondes depuis 1970 (0 si le système ne la fournit pas).
-pub fn modified_millis(metadata: &fs::Metadata) -> i64 {
-    metadata
-        .modified()
-        .ok()
-        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-        .map_or(0, |duration| duration.as_millis() as i64)
+fn system_time_millis(time: std::io::Result<std::time::SystemTime>) -> i64 {
+    time.ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as i64)
 }
+
+/// Modification date in milliseconds since 1970 (0 when unavailable).
+pub fn modified_millis(metadata: &fs::Metadata) -> i64 { system_time_millis(metadata.modified()) }
 
 /// Current time in milliseconds since 1970 (same clock as the interface's `Date.now()`).
 pub fn now_millis() -> i64 {
@@ -106,38 +104,31 @@ pub fn find_externally_modified(targets: &[ExternalModificationTarget]) -> Vec<S
 
 /// Stores the modification date (ms) of files, by path (one transaction: all or nothing), without marking them as read.
 pub fn store_modified(conn: &rusqlite::Connection, items: &[(String, i64)]) -> rusqlite::Result<()> {
-    store_dates(conn, items, None)
-}
-
-/// Stores the modification date (ms) of files that were just read, and marks them read now (`scanned_at`, used to resume a paused scan).
-fn store_read_dates(conn: &rusqlite::Connection, items: &[(String, i64)]) -> rusqlite::Result<()> {
-    store_dates(conn, items, Some(now_millis()))
-}
-
-fn store_dates(conn: &rusqlite::Connection, items: &[(String, i64)], scanned_at: Option<i64>) -> rusqlite::Result<()> {
     let tx = conn.unchecked_transaction()?;
     {
-        let mut update = tx.prepare_cached("UPDATE photos SET modified = ?1, scanned_at = COALESCE(?2, scanned_at), created = CASE WHEN ?4 > 0 THEN ?4 ELSE created END, effective_modified = ?5 WHERE path = ?3")?;
+        let mut update = tx.prepare_cached("UPDATE photos SET modified = ?1, created = CASE WHEN ?3 > 0 THEN ?3 ELSE created END, effective_modified = ?4 WHERE path = ?2")?;
         for (path, modified) in items {
-            // File creation date (ms), 0 when the file system cannot tell: kept as is in that case (used by privacy.rs for undated photos).
-            let created = std::fs::metadata(path).and_then(|metadata| metadata.created()).ok()
-                .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
-                .map_or(0, |duration| duration.as_millis() as i64);
-            // `modified` stays the image's own mtime; the sidecar's date only enters `effective_modified`.
-            let effective = effective_modified_millis(Path::new(path), *modified);
-            update.execute(params![modified, scanned_at, path, created, effective])?;
+            let created = fs::metadata(path).ok().map_or(0, |m| system_time_millis(m.created()));
+            update.execute(params![modified, path, created, effective_modified_millis(Path::new(path), *modified)])?;
         }
     }
     tx.commit()
 }
 
+/// Photo metadata read from disk on a worker thread, ready to persist in one SQLite transaction.
+pub(crate) struct ReadPhoto {
+    pub photo: Photo,
+    pub modified: i64,
+    pub created: i64,
+    pub effective_modified: i64,
+    pub keyword_paths: Vec<Vec<String>>,
+    pub faces: crate::faces::PhotoFaces,
+}
+
 /// Files under `root` read since `since` (ms), with the size and modification date they had then: path -> (size, modified).
-/// A resumed scan skips them (see `already_read`) instead of reading the whole folder again.
 pub fn read_since(conn: &rusqlite::Connection, root: &str, since: i64) -> rusqlite::Result<HashMap<String, (i64, i64)>> {
     let mut statement = conn.prepare("SELECT path, file_size, modified FROM photos WHERE path IS NOT NULL AND scanned_at >= ?1")?;
-    let rows = statement.query_map(params![since], |row| {
-        Ok((row.get::<_, String>(0)?, row.get::<_, Option<i64>>(1)?.unwrap_or(0), row.get::<_, Option<i64>>(2)?.unwrap_or(0)))
-    })?;
+    let rows = statement.query_map(params![since], |row| Ok((row.get::<_, String>(0)?, row.get::<_, Option<i64>>(1)?.unwrap_or(0), row.get::<_, Option<i64>>(2)?.unwrap_or(0))))?;
     let mut read = HashMap::new();
     for row in rows {
         let (path, size, modified) = row?;
@@ -151,24 +142,46 @@ pub fn already_read(read: &HashMap<String, (i64, i64)>, path: &str, size: i64, m
     matches!(read.get(path), Some(&(read_size, read_modified)) if read_size == size && read_modified == modified && modified != 0)
 }
 
-/// Enregistre un lot de photos lues : lignes, mots-clés, visages, puis dates de modification. Les dates ne sont écrites que si tout le reste
-/// l'est : sinon la photo serait prise pour lue (taille et date identiques) alors que ses mots-clés ou ses visages manquent. En cas d'échec,
-/// les lignes du lot sont marquées (taille -1) pour être relues à la prochaine synchronisation.
-pub fn store_read_batch(
-    conn: &rusqlite::Connection,
-    photos: &[Photo],
-    modified: &[(String, i64)],
-    keyword_batches: &[(String, Vec<Vec<String>>)],
-    face_batches: &[(String, crate::faces::PhotoFaces)],
-) -> Result<(), String> {
-    let stored = crate::insert_batch(conn, photos)
-        .map_err(|error| format!("photos not stored: {error}"))
-        .and_then(|()| if crate::keywords::store_photo_keywords(conn, keyword_batches) { Ok(()) } else { Err("keywords not stored".to_string()) })
-        .and_then(|()| if crate::faces::store_photo_faces(conn, face_batches) { Ok(()) } else { Err("faces not stored".to_string()) })
-        .and_then(|()| store_read_dates(conn, modified).map_err(|error| format!("modification dates not stored: {error}")));
-    if let Err(error) = &stored {
+/// Persists a batch of read photos (rows, orientation, dates, hierarchical keywords, faces) in one SQLite transaction.
+/// On failure, rolls back and marks existing rows in the batch `file_size = -1` so the next sync re-reads them.
+pub(crate) fn store_read_batch(conn: &rusqlite::Connection, items: &[ReadPhoto]) -> Result<(), String> {
+    if items.is_empty() { return Ok(()); }
+    let stored = (|| -> Result<(), String> {
+        let scanned_at = now_millis();
+        let tx = conn.unchecked_transaction().map_err(|e| format!("transaction not started: {e}"))?;
+        {
+            let check_geometry = crate::faces::has_face_scans(&tx).map_err(|e| format!("faces not stored: {e}"))?;
+            let (mut node_cache, mut touched) = (HashMap::new(), HashSet::new());
+            let mut upsert = tx.prepare_cached(
+                "INSERT INTO photos (path, filename, date_taken, aperture, shutter_speed, iso, focal_length, manufacturer, camera_model, width, height, file_size, rating, color_flag, keywords, caption, lens_model, title, pick_flag, gps_lat, gps_lon, flash, author, copyright, credit, usage_terms, author_email, orientation, view_fix, modified, effective_modified, created, scanned_at)
+                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28,?29,?30,?31,?32,?33)
+                 ON CONFLICT(path) DO UPDATE SET filename=excluded.filename, date_taken=excluded.date_taken, aperture=excluded.aperture, shutter_speed=excluded.shutter_speed, iso=excluded.iso, focal_length=excluded.focal_length, manufacturer=excluded.manufacturer, camera_model=excluded.camera_model, width=excluded.width, height=excluded.height, file_size=excluded.file_size, rating=excluded.rating, color_flag=excluded.color_flag, keywords=excluded.keywords, caption=excluded.caption, lens_model=excluded.lens_model, title=excluded.title, pick_flag=excluded.pick_flag, gps_lat=excluded.gps_lat, gps_lon=excluded.gps_lon, flash=excluded.flash, author=excluded.author, copyright=excluded.copyright, credit=excluded.credit, usage_terms=excluded.usage_terms, author_email=excluded.author_email, orientation=excluded.orientation, view_fix=excluded.view_fix, modified=excluded.modified, effective_modified=excluded.effective_modified, created=CASE WHEN excluded.created > 0 THEN excluded.created ELSE photos.created END, scanned_at=excluded.scanned_at
+                 RETURNING id",
+            ).map_err(|e| format!("photos not stored: {e}"))?;
+            for item in items {
+                let p = &item.photo;
+                let photo_id: i64 = upsert.query_row(params![
+                    p.path, p.filename, p.date_taken, p.aperture, p.shutter_speed, p.iso, p.focal_length, p.manufacturer, p.camera_model,
+                    p.width, p.height, p.file_size, p.rating, p.color_flag, p.keywords, p.caption, p.lens_model, p.title, p.pick_flag,
+                    p.gps_lat, p.gps_lon, p.flash, p.author, p.copyright, p.credit, p.usage_terms, p.author_email,
+                    item.faces.orientation, item.faces.view_fix, item.modified, item.effective_modified, item.created, scanned_at
+                ], |row| row.get(0)).map_err(|e| format!("photos not stored: {e}"))?;
+                crate::keywords::store_photo_keywords_by_id(&tx, photo_id, &item.keyword_paths, &mut node_cache).map_err(|e| format!("keywords not stored: {e}"))?;
+                if check_geometry || item.faces.regions.is_some() {
+                    crate::faces::store_photo_faces_by_id(&tx, photo_id, i64::from(p.width), i64::from(p.height), &item.faces, check_geometry, &mut touched)
+                        .map_err(|e| format!("faces not stored: {e}"))?;
+                }
+            }
+            if !touched.is_empty() { crate::faces::finish_touched_persons(&tx, touched).map_err(|e| format!("faces not stored: {e}"))?; }
+        }
+        tx.commit().map_err(|e| format!("transaction not committed: {e}"))
+    })();
+    if stored.is_ok() {
+        // Strictly after `tx.commit()` (see invariants.md §3): concurrent suggestion builds must see committed links.
+        crate::semantic_keywords::on_keywords_changed();
+    } else if let Err(error) = &stored {
         let marked = conn.unchecked_transaction().and_then(|tx| {
-            for photo in photos { tx.execute("UPDATE photos SET file_size = -1 WHERE path = ?1", params![photo.path])?; }
+            { let mut mark = tx.prepare_cached("UPDATE photos SET file_size = -1 WHERE path = ?1")?; for item in items { mark.execute(params![item.photo.path])?; } }
             tx.commit()
         });
         if let Err(mark_error) = marked { eprintln!("Photos not marked for re-reading ({error}): {mark_error}"); }
@@ -202,10 +215,9 @@ pub fn is_photo_file(path: &Path) -> bool {
         })
 }
 
-/// Photo relue depuis son fichier, avec les chemins de ses mots-clés hiérarchiques et ses visages (enregistrés à part, voir keywords.rs et faces.rs).
-/// Erreur si le fichier est illisible ou a changé pendant la lecture (copie en cours, fichier verrouillé…) : ses métadonnées seraient vides
-/// ou incomplètes, et l'enregistrer le ferait passer pour lu. Il sera relu à la prochaine synchronisation.
-pub(crate) fn read_photo(path: &str, file_size: i64, modified: i64) -> Result<(Photo, Vec<Vec<String>>, crate::faces::PhotoFaces), String> {
+/// Reads a photo's metadata from disk, along with its timestamps, hierarchical keywords, and face regions.
+/// Returns an error if the file is unreadable or changed during the read (concurrent copy, lock): it will be re-read on the next sync.
+pub(crate) fn read_photo(path: &str, file_size: i64, modified: i64) -> Result<ReadPhoto, String> {
     let source = Path::new(path);
     fs::File::open(source).map_err(|error| format!("file not readable: {error}"))?;
     let exif_data = crate::exif::read_exif(source);
@@ -213,6 +225,8 @@ pub(crate) fn read_photo(path: &str, file_size: i64, modified: i64) -> Result<(P
     if after.len() as i64 != file_size || modified_millis(&after) != modified {
         return Err("file changed during the read".to_string());
     }
+    let created = system_time_millis(after.created());
+    let effective_modified = effective_modified_millis(source, modified);
     let photo = Photo {
         id: 0,
         path: path.to_string(),
@@ -237,18 +251,18 @@ pub(crate) fn read_photo(path: &str, file_size: i64, modified: i64) -> Result<(P
         gps_lat: exif_data.gps.map(|(latitude, _)| latitude),
         gps_lon: exif_data.gps.map(|(_, longitude)| longitude),
         flash: exif_data.flash,
-        modified: 0, // non utilisé : la date est enregistrée séparément par store_read_batch
-        effective_modified: 0, // same: recorded with `modified` by store_read_batch (library_sync::store_dates)
-        created: 0, // recorded with `modified` by store_read_batch (library_sync::store_dates)
+        modified,
+        effective_modified,
+        created,
         orientation: exif_data.faces.orientation,
-        view_fix: exif_data.faces.view_fix, // stored with the orientation by faces::store_photo_faces
+        view_fix: exif_data.faces.view_fix,
         author: exif_data.rights.author,
         copyright: exif_data.rights.copyright,
         credit: exif_data.rights.credit,
         usage_terms: exif_data.rights.usage_terms,
         author_email: exif_data.rights.author_email,
     };
-    Ok((photo, exif_data.keyword_paths, exif_data.faces))
+    Ok(ReadPhoto { photo, modified, created, effective_modified, keyword_paths: exif_data.keyword_paths, faces: exif_data.faces })
 }
 
 /// The path is one of the `excluded` folders or lies inside one.
@@ -284,8 +298,8 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
         return Ok(SyncChanges::default());
     }
 
-    // chemin -> (taille, date de modification) tels qu'enregistrés
-    let mut known: HashMap<String, (i64, i64)> = HashMap::new();
+    // path -> (recorded file_size, recorded modified, seen during this walk)
+    let mut known: HashMap<String, (i64, i64, bool)> = HashMap::new();
     {
         let mut statement = conn
             .prepare("SELECT path, file_size, modified FROM photos WHERE path IS NOT NULL")
@@ -301,15 +315,14 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
             .map_err(|error| error.to_string())?;
         for row in rows {
             let (path, size, modified) = row.map_err(|error| error.to_string())?;
-            known.insert(path, (size, modified));
+            known.insert(path, (size, modified, false));
         }
     }
 
-    let mut seen: HashSet<String> = HashSet::new();
     let mut temp_seen: HashSet<String> = HashSet::new();
     let mut temp_leftovers: Vec<String> = Vec::new();
     let mut temp_leftovers_total: usize = 0;
-    // (chemin, taille, date de modification, nouveau fichier ?)
+    // (path, file_size, modified, is_new)
     let mut changed: Vec<(String, i64, i64, bool)> = Vec::new();
     let mut baseline: Vec<(String, i64)> = Vec::new();
     for root in &roots {
@@ -333,33 +346,28 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
                 continue;
             }
             let path = entry.path().to_string_lossy().to_string();
-            if !seen.insert(path.clone()) {
-                continue; // dossiers suivis imbriqués : un fichier n'est traité qu'une fois
-            }
+            let existing = match known.get_mut(&path) {
+                Some((_, _, seen)) if *seen => continue, // nested tracked folders: process each file once
+                Some((s, m, seen)) => { *seen = true; Some((*s, *m)) }
+                None => None,
+            };
             let Ok(metadata) = entry.metadata() else { continue; };
-            let size = metadata.len() as i64;
-            let modified = modified_millis(&metadata);
-            match known.get(&path) {
-                None => changed.push((path, size, modified, true)),
-                Some(&(known_size, known_modified)) => {
-                    if known_size != size {
-                        changed.push((path, size, modified, false));
-                    } else if known_modified == 0 {
-                        baseline.push((path, modified));
-                    } else if known_modified != modified {
-                        changed.push((path, size, modified, false));
-                    }
-                }
+            let (size, modified) = (metadata.len() as i64, modified_millis(&metadata));
+            match existing {
+                None => { known.insert(path.clone(), (size, modified, true)); changed.push((path, size, modified, true)); }
+                Some((s, m)) if s != size || (m != 0 && m != modified) => changed.push((path, size, modified, false)),
+                Some((_, 0)) => baseline.push((path, modified)),
+                Some(_) => {}
             }
         }
     }
 
-    // Absent du parcours ne suffit pas (erreur de lecture pendant le parcours) : on confirme que le fichier est bien introuvable.
+    // Absence from the walk is not enough (transient read error): confirm the file is actually missing.
     let removed: Vec<String> = known
-        .keys()
-        .filter(|path| !seen.contains(path.as_str()) && roots.iter().any(|root| is_inside_folder(root, path.as_str())) && !is_excluded(excluded, path))
-        .filter(|path| matches!(fs::metadata(path.as_str()), Err(error) if error.kind() == std::io::ErrorKind::NotFound))
-        .cloned()
+        .into_iter()
+        .filter(|(path, (_, _, seen))| !*seen && roots.iter().any(|root| is_inside_folder(root, path)) && !is_excluded(excluded, path))
+        .filter(|(path, _)| matches!(fs::metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound))
+        .map(|(path, _)| path)
         .collect();
 
     if !temp_leftovers.is_empty() {
@@ -379,23 +387,15 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
             .num_threads(2)
             .build()
             .map_err(|error| error.to_string())?;
-        let read: Vec<Result<(Photo, Vec<Vec<String>>, crate::faces::PhotoFaces), String>> = threads.install(|| {
+        let read: Vec<Result<ReadPhoto, String>> = threads.install(|| {
             changed.par_iter().map(|(path, size, modified, _)| read_photo(path, *size, *modified)).collect()
         });
-        let mut photos: Vec<Photo> = Vec::with_capacity(read.len());
-        let mut modified_dates: Vec<(String, i64)> = Vec::with_capacity(read.len());
-        let mut keyword_batches: Vec<(String, Vec<Vec<String>>)> = Vec::with_capacity(read.len());
-        let mut face_batches: Vec<(String, crate::faces::PhotoFaces)> = Vec::with_capacity(read.len());
-        // Fichiers non lus (illisibles, ou modifiés pendant la lecture) : ni enregistrés ni signalés, relus à la prochaine synchronisation.
+        let mut batch: Vec<ReadPhoto> = Vec::with_capacity(read.len());
+        // Unreadable files or files modified during the read: neither stored nor reported, re-read on next sync.
         let mut unread: HashSet<String> = HashSet::new();
-        for ((path, _, modified, _), outcome) in changed.iter().zip(read) {
+        for ((path, _, _, _), outcome) in changed.iter().zip(read) {
             match outcome {
-                Ok((photo, keyword_paths, faces)) => {
-                    modified_dates.push((path.clone(), *modified));
-                    keyword_batches.push((path.clone(), keyword_paths));
-                    face_batches.push((path.clone(), faces));
-                    photos.push(photo);
-                }
+                Ok(item) => batch.push(item),
                 Err(error) => {
                     eprintln!("File skipped by the synchronization ({path}): {error}");
                     unread.insert(path.clone());
@@ -403,8 +403,10 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
             }
         }
         changed.retain(|(path, _, _, _)| !unread.contains(path));
-        store_read_batch(&conn, &photos, &modified_dates, &keyword_batches, &face_batches)
-            .map_err(|error| format!("Synchronization stopped: {error}"))?;
+        for chunk in batch.chunks(500) {
+            store_read_batch(&conn, chunk)
+                .map_err(|error| format!("Synchronization stopped: {error}"))?;
+        }
     }
 
     // Lignes sans date enregistrée (taille inchangée) et fichiers disparus.

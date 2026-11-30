@@ -1660,37 +1660,22 @@ pub(crate) fn index_paths_with_pool(pool: &DbPool, paths: &[String]) -> Result<V
         .num_threads(2)
         .build()
         .map_err(|e| e.to_string())?;
-    let read_results: Vec<(Photo, i64, Vec<Vec<String>>, crate::faces::PhotoFaces)> = thread_pool.install(|| {
+    let read_results: Vec<library_sync::ReadPhoto> = thread_pool.install(|| {
         paths
             .par_iter()
             .filter_map(|p| {
                 let meta = fs::metadata(p).ok()?;
                 let size = meta.len() as i64;
                 let modified = library_sync::modified_millis(&meta);
-                let (photo, keywords, faces) = library_sync::read_photo(p, size, modified).ok()?;
-                Some((photo, modified, keywords, faces))
+                library_sync::read_photo(p, size, modified).ok()
             })
             .collect()
     });
 
     if !read_results.is_empty() {
         let conn = pool.get().map_err(|e| e.to_string())?;
-        let mut iter = read_results.into_iter();
-        loop {
-            let mut photos_batch = Vec::new();
-            let mut modified_batch = Vec::new();
-            let mut keyword_batch = Vec::new();
-            let mut face_batch = Vec::new();
-            for (photo, modified, keywords, faces) in iter.by_ref().take(500) {
-                modified_batch.push((photo.path.clone(), modified));
-                keyword_batch.push((photo.path.clone(), keywords));
-                face_batch.push((photo.path.clone(), faces));
-                photos_batch.push(photo);
-            }
-            if photos_batch.is_empty() {
-                break;
-            }
-            library_sync::store_read_batch(&conn, &photos_batch, &modified_batch, &keyword_batch, &face_batch)?;
+        for chunk in read_results.chunks(500) {
+            library_sync::store_read_batch(&conn, chunk)?;
         }
     }
 

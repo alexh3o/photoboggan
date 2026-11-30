@@ -11,9 +11,9 @@ use tauri::{Emitter, State};
 use tokio::sync::mpsc;
 use walkdir::WalkDir;
 
-use crate::db::{self, DbPool, Photo};
+use crate::db::{self, DbPool};
 use crate::{
-    duplicates, faces, hash_tasks, integrity, library_sync, purge_orphan_cache,
+    duplicates, hash_tasks, integrity, library_sync, purge_orphan_cache,
     resolve_tracked_folder, runtime, similar, AppState,
 };
 
@@ -83,38 +83,25 @@ async fn run_scan(app: tauri::AppHandle, pool: DbPool, scan_path: String, scan_m
         None => HashMap::new(),
     };
     let _priority = runtime::PriorityGuard::new(); // the semantic scan waits while the catalogue is read
-    // Chaque photo arrive avec la date de modification de son fichier, enregistrée en base avec les métadonnées
-    // pour que la synchronisation automatique ne la relise pas inutilement.
-    let (tx, mut rx) = mpsc::channel::<(Photo, i64, Vec<Vec<String>>, faces::PhotoFaces)>(100);
+    let (tx, mut rx) = mpsc::channel::<library_sync::ReadPhoto>(100);
 
     let pool_clone = pool.clone();
-    let writer = tokio::spawn(async move {
-        let mut buffer = Vec::new();
-        let mut modified_dates: Vec<(String, i64)> = Vec::new();
-        // Mots-clés hiérarchiques lus dans les fichiers (chemin de la photo, chemins de mots-clés), enregistrés après l'insertion des photos.
-        let mut keyword_batches: Vec<(String, Vec<Vec<String>>)> = Vec::new();
-        // Orientation et zones de visage, enregistrées après les mots-clés (la liaison personne ↔ mot-clé cherche les nœuds de l'arbre).
-        let mut face_batches: Vec<(String, faces::PhotoFaces)> = Vec::new();
+    let writer = tokio::task::spawn_blocking(move || {
+        let mut batch = Vec::with_capacity(500);
         let conn = pool_clone.get().map_err(|error| format!("Connexion à la base impossible : {error}"))?;
         let mut failed_batches = 0usize;
-        while let Some((photo, modified, keyword_paths, photo_faces)) = rx.recv().await {
-            modified_dates.push((photo.path.clone(), modified));
-            keyword_batches.push((photo.path.clone(), keyword_paths));
-            face_batches.push((photo.path.clone(), photo_faces));
-            buffer.push(photo);
-            if buffer.len() >= 500 {
-                if let Err(error) = library_sync::store_read_batch(&conn, &buffer, &modified_dates, &keyword_batches, &face_batches) {
+        while let Some(item) = rx.blocking_recv() {
+            batch.push(item);
+            if batch.len() >= 500 {
+                if let Err(error) = library_sync::store_read_batch(&conn, &batch) {
                     eprintln!("Scan batch not stored: {error}");
                     failed_batches += 1;
                 }
-                buffer.clear();
-                modified_dates.clear();
-                keyword_batches.clear();
-                face_batches.clear();
+                batch.clear();
             }
         }
-        if !buffer.is_empty() {
-            if let Err(error) = library_sync::store_read_batch(&conn, &buffer, &modified_dates, &keyword_batches, &face_batches) {
+        if !batch.is_empty() {
+            if let Err(error) = library_sync::store_read_batch(&conn, &batch) {
                 eprintln!("Scan batch not stored: {error}");
                 failed_batches += 1;
             }
@@ -166,14 +153,14 @@ async fn run_scan(app: tauri::AppHandle, pool: DbPool, scan_path: String, scan_m
             if library_sync::already_read(&already_read, &path_str, file_size, modified) { return; }
             // Même lecture que la synchronisation : un fichier illisible ou modifié pendant la lecture est sauté (repris à la synchronisation suivante),
             // jamais enregistré avec des métadonnées vides.
-            let (photo, keyword_paths, photo_faces) = match library_sync::read_photo(&path_str, file_size, modified) {
+            let read = match library_sync::read_photo(&path_str, file_size, modified) {
                 Ok(read) => read,
                 Err(error) => {
                     eprintln!("File skipped by the scan ({path_str}): {error}");
                     return;
                 }
             };
-            if tx.blocking_send((photo, modified, keyword_paths, photo_faces)).is_err() { writer_gone.store(true, Ordering::Relaxed); }
+            if tx.blocking_send(read).is_err() { writer_gone.store(true, Ordering::Relaxed); }
         });
     });
     let scanned = scanner.await;

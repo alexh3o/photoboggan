@@ -85,7 +85,8 @@ fn read_photo_refuses_unreadable_or_changing_files() {
     fs::write(&path, jpeg_bytes(16, 16)).unwrap();
     let metadata = fs::metadata(&path).unwrap();
     let (size, modified) = (metadata.len() as i64, modified_millis(&metadata));
-    let (photo, _, _) = read_photo(&path.to_string_lossy(), size, modified).unwrap();
+    let read = read_photo(&path.to_string_lossy(), size, modified).unwrap();
+    let photo = read.photo;
     assert_eq!((photo.filename.as_str(), photo.width, photo.height, photo.file_size), ("a.jpg", 16, 16, size));
     // Taille ou date différentes de celles du parcours : le fichier a changé pendant la lecture, il ne doit pas être enregistré.
     assert!(read_photo(&path.to_string_lossy(), size + 1, modified).is_err());
@@ -102,8 +103,8 @@ fn gps_is_stored_and_cleared_by_a_re_read() {
     let read_and_store = |bytes: &[u8]| {
         fs::write(&path, bytes).unwrap();
         let metadata = fs::metadata(&path).unwrap();
-        let (photo, _, _) = read_photo(&path.to_string_lossy(), metadata.len() as i64, modified_millis(&metadata)).unwrap();
-        crate::insert_batch(&pool.get().unwrap(), &[photo]).unwrap();
+        let read = read_photo(&path.to_string_lossy(), metadata.len() as i64, modified_millis(&metadata)).unwrap();
+        store_read_batch(&pool.get().unwrap(), &[read]).unwrap();
         let photos = crate::db::get_photos(&pool, 0, 10, None, true).unwrap();
         (photos[0].gps_lat, photos[0].gps_lon)
     };
@@ -234,8 +235,8 @@ fn read_and_store(pool: &DbPool, path: &Path) -> (i64, i64) {
     let metadata = fs::metadata(path).unwrap();
     let (size, modified) = (metadata.len() as i64, modified_millis(&metadata));
     let path_text = path.to_string_lossy().to_string();
-    let (photo, keyword_paths, faces) = read_photo(&path_text, size, modified).unwrap();
-    store_read_batch(&pool.get().unwrap(), &[photo], &[(path_text.clone(), modified)], &[(path_text.clone(), keyword_paths)], &[(path_text, faces)]).unwrap();
+    let read = read_photo(&path_text, size, modified).unwrap();
+    store_read_batch(&pool.get().unwrap(), &[read]).unwrap();
     (size, modified)
 }
 
@@ -271,4 +272,119 @@ fn resumed_scan_skips_only_files_read_since_its_start_and_unchanged() {
     conn.execute("UPDATE photos SET scanned_at = 0 WHERE path = ?1", [&read_text]).unwrap();
     store_modified(&conn, &[(read_text.clone(), modified)]).unwrap();
     assert!(read_since(&conn, &root.to_string_lossy(), since).unwrap().is_empty());
+}
+
+fn synthetic_read_photo(path: &str, width: i32, height: i32, file_size: i64, title: &str) -> ReadPhoto {
+    ReadPhoto {
+        photo: Photo {
+            id: 0,
+            path: path.to_string(),
+            filename: Path::new(path).file_name().unwrap().to_string_lossy().into_owned(),
+            date_taken: String::new(),
+            aperture: String::new(),
+            shutter_speed: String::new(),
+            iso: 0,
+            focal_length: String::new(),
+            manufacturer: String::new(),
+            camera_model: String::new(),
+            lens_model: String::new(),
+            width,
+            height,
+            file_size,
+            rating: 0,
+            color_flag: "none".to_string(),
+            pick_flag: "none".to_string(),
+            keywords: String::new(),
+            title: title.to_string(),
+            caption: String::new(),
+            gps_lat: None,
+            gps_lon: None,
+            flash: None,
+            modified: 1000,
+            effective_modified: 2000,
+            created: 500,
+            orientation: 6,
+            view_fix: 1,
+            author: String::new(),
+            copyright: String::new(),
+            credit: String::new(),
+            usage_terms: String::new(),
+            author_email: String::new(),
+        },
+        modified: 1000,
+        created: 500,
+        effective_modified: 2000,
+        keyword_paths: vec![vec!["Places".to_string(), "France".to_string(), "Paris".to_string()]],
+        faces: crate::faces::PhotoFaces {
+            orientation: 6,
+            view_fix: 1,
+            regions: Some(vec![crate::faces::FaceRegion {
+                name: Some("Alice".to_string()),
+                x: 0.1,
+                y: 0.2,
+                w: 0.3,
+                h: 0.3,
+            }]),
+        },
+    }
+}
+
+/// Verifies single-pass storage (orientation, view_fix, dates, created preservation, keywords, faces, geometry review)
+/// and rollback + `file_size = -1` marking on mid-batch failure.
+#[test]
+fn store_read_batch_is_atomic_persists_all_fields_and_marks_failed_rescan() {
+    let (_catalog, pool) = temp_catalog();
+    let conn = pool.get().unwrap();
+
+    // 1. Single-pass insert with orientation, view_fix, dates, hierarchical keywords, and faces.
+    let mut a = synthetic_read_photo("C:/Photos/a.jpg", 400, 200, 1234, "before");
+    let mut b = synthetic_read_photo("C:/Photos/b.jpg", 400, 200, 5678, "b");
+    b.faces.regions = None;
+    store_read_batch(&conn, &[a, b]).unwrap();
+
+    let (id_a, orient, view_fix, modified, created, effective, scanned_at): (i64, i64, i64, i64, i64, i64, i64) = conn
+        .query_row(
+            "SELECT id, orientation, view_fix, modified, created, effective_modified, scanned_at FROM photos WHERE path = 'C:/Photos/a.jpg'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?)),
+        )
+        .unwrap();
+    assert_eq!((orient, view_fix, modified, created, effective), (6, 1, 1000, 500, 2000));
+    assert!(scanned_at > 0);
+    let kw_count: i64 = conn.query_row("SELECT COUNT(*) FROM photo_keywords WHERE photo_id = ?1", [id_a], |r| r.get(0)).unwrap();
+    let node_count: i64 = conn.query_row("SELECT COUNT(*) FROM keyword_nodes", [], |r| r.get(0)).unwrap();
+    let face_count: i64 = conn.query_row("SELECT COUNT(*) FROM faces WHERE photo_id = ?1", [id_a], |r| r.get(0)).unwrap();
+    assert_eq!((kw_count, node_count, face_count), (1, 3, 1));
+
+    // 2. Rescan with created == 0 preserves existing non-zero created; geometry change marks photo_face_scans.needs_review.
+    conn.execute("INSERT INTO photo_face_scans (photo_id, detector_id, scanned_at, width, height, needs_review) VALUES (?1, 'test', 1, 400, 200, 0)", [id_a]).unwrap();
+    a = synthetic_read_photo("C:/Photos/a.jpg", 200, 400, 1234, "before");
+    a.created = 0;
+    a.faces.regions = None;
+    store_read_batch(&conn, &[a]).unwrap();
+    let (created_after, needs_review): (i64, i64) = conn
+        .query_row(
+            "SELECT p.created, s.needs_review FROM photos p JOIN photo_face_scans s ON s.photo_id = p.id WHERE p.id = ?1",
+            [id_a],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!((created_after, needs_review), (500, 1));
+
+    // 3. Mid-batch error: transaction rolls back all writes, and pre-existing rows in the batch are marked file_size = -1.
+    conn.execute_batch("CREATE TEMP TRIGGER fail_faces BEFORE INSERT ON faces BEGIN SELECT RAISE(ABORT, 'boom'); END;").unwrap();
+    let mut a_rescan = synthetic_read_photo("C:/Photos/a.jpg", 400, 200, 9999, "after");
+    a_rescan.keyword_paths = vec![vec!["NewKeyword".to_string()]];
+    a_rescan.faces.regions = None;
+    let c_new = synthetic_read_photo("C:/Photos/c.jpg", 400, 200, 4321, "c");
+    assert!(store_read_batch(&conn, &[a_rescan, c_new]).is_err());
+
+    // c.jpg must not exist (rolled back); a.jpg keeps its previous title and keyword, but gets file_size = -1 for rescan.
+    assert_eq!(conn.query_row::<i64, _, _>("SELECT COUNT(*) FROM photos WHERE path = 'C:/Photos/c.jpg'", [], |r| r.get(0)).unwrap(), 0);
+    let (title_a, size_a): (String, i64) = conn
+        .query_row("SELECT title, file_size FROM photos WHERE path = 'C:/Photos/a.jpg'", [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap();
+    assert_eq!((title_a.as_str(), size_a), ("before", -1));
+    let has_new_kw: i64 = conn.query_row("SELECT COUNT(*) FROM keyword_nodes WHERE name_key = 'newkeyword'", [], |r| r.get(0)).unwrap();
+    assert_eq!(has_new_kw, 0);
 }

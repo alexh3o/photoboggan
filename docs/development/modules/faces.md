@@ -1,4 +1,4 @@
-<!-- verified: f35fbde | sources: src-tauri/src/faces.rs, src/faces-panel.js, src/faces-grid.js, src/persons-view.js, src/sidebar-search.js -->
+<!-- verified: 16e008f | sources: src-tauri/src/faces.rs, src/faces-panel.js, src/faces-grid.js, src/persons-view.js, src/sidebar-search.js -->
 # Faces: data, review, people (faces.rs and UI)
 
 ## Purpose
@@ -65,4 +65,4 @@ Then `auto_link_person` links each touched person to the keyword node of the sam
 4. New action in the Faces view: backend command that sets `dirty`, snapshot / restore pair for undo, `generate_handler!` entry.
 
 ## Open questions
-none. Checked: `get_faces_for_photos` is called only by `faces-grid.js`, `get_face_scan_index` only by `faces-panel.js`; `store_photo_faces` has two callers, `library_sync::store_read_batch` (scan / sync) and `keywords::run_write` (after a write, `face_batches`).
+none. Checked: `get_faces_for_photos` is called only by `faces-grid.js`, `get_face_scan_index` only by `faces-panel.js`; `store_photo_faces` is called by `keywords::run_write` (after a write, `face_batches`), and shares `store_photo_faces_by_id` + `finish_touched_persons` with `library_sync::store_read_batch` (scan / sync).

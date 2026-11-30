@@ -824,3 +824,44 @@ fn recycle_guard_and_windows_shell_path_work_as_expected() {
         );
     }
 }
+
+#[test]
+fn purge_orphan_cache_keeps_valid_entries_and_removes_orphans() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_catalog_dir, pool) = temp_catalog();
+    let dirs = cache_dirs(dir.path());
+    let photos_dir = dir.path().join("photos");
+    fs::create_dir(&photos_dir).unwrap();
+    db::add_folder(&pool, &photos_dir.to_string_lossy()).unwrap();
+
+    let kept_photo = photos_dir.join("kept.jpg");
+    fs::write(&kept_photo, jpeg_bytes(16, 16)).unwrap();
+    let kept_str = kept_photo.to_string_lossy().to_string();
+    insert_photo(&pool.get().unwrap(), &kept_str);
+
+    // Valid cached thumbnail and raw preview for the cataloged photo.
+    let valid_thumb = thumbnail_cache_file(&dirs.thumbnails, &kept_str).unwrap();
+    let valid_preview = raw_preview_cache_file(&dirs.raw_previews, &kept_str).unwrap();
+    put(&valid_thumb, b"thumb");
+    put(&valid_preview, b"preview");
+
+    // Orphan valid-looking hex caches, non-hex .jpg, 16-byte non-ASCII .jpg, root-level legacy .jpg, and non-.jpg side file.
+    let orphan_thumb = dirs.thumbnails.join("ab").join("ab00000000000001.jpg");
+    let orphan_preview = dirs.raw_previews.join("cd").join("cd00000000000002.jpg");
+    let non_hex_jpg = dirs.thumbnails.join("zz").join("not-a-hex-hash.jpg");
+    let non_ascii_jpg = dirs.thumbnails.join("zz").join("éééééééé.jpg");
+    let root_legacy_jpg = dirs.thumbnails.join(valid_thumb.file_name().unwrap());
+    let non_jpg = dirs.thumbnails.join("zz").join("keep.txt");
+    for file in [&orphan_thumb, &orphan_preview, &non_hex_jpg, &non_ascii_jpg, &root_legacy_jpg, &non_jpg] {
+        put(file, b"orphan");
+    }
+
+    let removed = purge_orphan_cache(&pool, &dirs.thumbnails, &dirs.raw_previews).unwrap();
+    assert_eq!(removed, 5);
+    assert!(valid_thumb.is_file());
+    assert!(valid_preview.is_file());
+    assert!(non_jpg.is_file());
+    for file in [&orphan_thumb, &orphan_preview, &non_hex_jpg, &non_ascii_jpg, &root_legacy_jpg] {
+        assert!(!file.exists(), "expected orphan to be removed: {}", file.display());
+    }
+}

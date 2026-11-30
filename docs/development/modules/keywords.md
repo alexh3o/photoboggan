@@ -1,4 +1,4 @@
-<!-- verified: aa95769 | sources: src-tauri/src/keywords.rs, src/keywords-panel.js, src/description-panel.js -->
+<!-- verified: 16e008f | sources: src-tauri/src/keywords.rs, src/keywords-panel.js, src/description-panel.js -->
 
 # Hierarchical keywords and description
 
@@ -21,7 +21,7 @@ Lets the user organise photos with a tree of keywords (e.g. `Places / France / P
 
 - A node = one name under one parent (`parent_id` 0 = first level); two siblings never differ only by case (`name_key` = trimmed lowercase, `UNIQUE(parent_id, name_key)`). Homonyms under different parents are different keywords.
 - A photo "carries" a keyword when a `photo_keywords` row exists. **Only the last level of a path read from a file is active**; ancestors are active only if the file lists them on their own.
-- The tree grows when files are read: `store_photo_keywords` (called by `library_sync::store_read_batch` for every scan / sync batch) inserts missing nodes with `ensure_node` and replaces the photo's links by those of the file. It is one transaction per batch and returns false on error, so the caller does not consider those photos read. The tree is never pruned automatically (a node with no photo stays).
+- The tree grows when files are read: `store_photo_keywords_by_id` (called by `library_sync::store_read_batch` inside its single batch transaction, reusing a per-batch node cache) and `store_photo_keywords` / `store_photo_keywords_in` insert missing nodes with `ensure_node` and replace the photo's links by those of the file. The tree is never pruned automatically (a node with no photo stays).
 - Which format of the file wins (digiKam, Lightroom…) is decided at read time (`metadata-read-write.md`, order sent with `set_metadata_read_order`, kind `keywords`).
 - Reading: `get_keyword_tree` (flat list, the UI rebuilds the tree), `get_keyword_filter_tree` (tree nodes plus `active_ids` carried by visible photos, privacy-filtered, for the sidebar filter), `get_keyword_descendant_photos` (visible photo ids carrying strict descendants of requested keyword names, privacy-filtered, for `~` filters), `get_photo_keyword_ids` (pairs photo / keyword for the selection), `get_keyword_usage` (photo count per keyword).
 

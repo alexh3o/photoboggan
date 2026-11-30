@@ -86,21 +86,33 @@ pub fn store_photo_keywords(conn: &Connection, items: &[(String, Vec<Vec<String>
     true
 }
 
+/// Stores hierarchical keywords for one photo by `photo_id`, reusing a caller-owned `(parent_id, name_key) -> node_id` cache.
+pub(crate) fn store_photo_keywords_by_id(conn: &Connection, photo_id: i64, keyword_paths: &[Vec<String>], node_cache: &mut HashMap<(i64, String), i64>) -> rusqlite::Result<()> {
+    conn.prepare_cached("DELETE FROM photo_keywords WHERE photo_id = ?1")?.execute(params![photo_id])?;
+    if keyword_paths.is_empty() { return Ok(()); }
+    let mut link = conn.prepare_cached("INSERT OR IGNORE INTO photo_keywords (photo_id, keyword_id) VALUES (?1, ?2)")?;
+    for segments in keyword_paths.iter().filter(|segments| !segments.is_empty()) {
+        let mut parent_id = 0i64;
+        for segment in segments {
+            let key = (parent_id, name_key(segment));
+            parent_id = if let Some(&id) = node_cache.get(&key) { id } else { let id = ensure_node(conn, parent_id, segment)?; node_cache.insert(key, id); id };
+        }
+        // Only the leaf level of the path is active.
+        link.execute(params![photo_id, parent_id])?;
+    }
+    Ok(())
+}
+
 /// Body of `store_photo_keywords`, without a transaction: the caller provides its own (see `run_write`) and calls
 /// `semantic_keywords::on_keywords_changed` once it has committed.
 pub(crate) fn store_photo_keywords_in(conn: &Connection, items: &[(String, Vec<Vec<String>>)]) -> rusqlite::Result<()> {
+    let mut node_cache = HashMap::new();
     for (path, keyword_paths) in items {
-        let Some(photo_id) = conn.query_row("SELECT id FROM photos WHERE path = ?1", params![path], |row| row.get::<_, i64>(0)).optional()? else {
+        let Some(photo_id) = conn.prepare_cached("SELECT id FROM photos WHERE path = ?1")?.query_row(params![path], |row| row.get::<_, i64>(0)).optional()? else {
             eprintln!("Keywords not stored: {path} is not in the catalog");
             continue;
         };
-        conn.execute("DELETE FROM photo_keywords WHERE photo_id = ?1", params![photo_id])?;
-        for segments in keyword_paths.iter().filter(|segments| !segments.is_empty()) {
-            let mut parent_id = 0i64;
-            for segment in segments { parent_id = ensure_node(conn, parent_id, segment)?; }
-            // Seul le dernier niveau du chemin est actif.
-            conn.execute("INSERT OR IGNORE INTO photo_keywords (photo_id, keyword_id) VALUES (?1, ?2)", params![photo_id, parent_id])?;
-        }
+        store_photo_keywords_by_id(conn, photo_id, keyword_paths, &mut node_cache)?;
     }
     Ok(())
 }

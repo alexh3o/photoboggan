@@ -526,3 +526,13 @@ fn init_db_and_add_column_return_errors_without_panicking() {
     assert!(add_column(&conn, "nonexistent_table", "col TEXT").is_err());
     assert!(add_column(&conn, "photos", "keywords TEXT NOT NULL DEFAULT ''").is_ok());
 }
+
+#[test]
+fn pool_connections_configure_busy_timeout_and_cache_size() {
+    let (_dir, pool) = temp_catalog();
+    let conn = pool.get().unwrap();
+    let busy_timeout: i64 = conn.query_row("PRAGMA busy_timeout", [], |row| row.get(0)).unwrap();
+    let cache_size: i64 = conn.query_row("PRAGMA cache_size", [], |row| row.get(0)).unwrap();
+    assert_eq!(busy_timeout, 5000);
+    assert_eq!(cache_size, -16000);
+}

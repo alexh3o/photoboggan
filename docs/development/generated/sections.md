@@ -358,20 +358,20 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L325–L413 | 89 | Photos à scanner |
 | L414–L799 | 386 | Scan et enregistrement |
 
-## src-tauri/src/faces.rs (2079 lines)
+## src-tauri/src/faces.rs (2049 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L44–L63 | 20 | Réglages : lecture activée, ordre de priorité des formats |
 | L64–L326 | 263 | Lecture des zones dans un paquet XMP |
-| L327–L618 | 292 | Base de données |
-| L619–L845 | 227 | Commandes de l'interface |
-| L846–L1401 | 556 | Vue Visages (lot 3) : liste des visages, statut de scan, révision |
-| L1402–L1619 | 218 | Écriture dans les fichiers (lot 4) : zones de visage et mots-clés des personnes (spec §6.2 à §6.4) |
-| L1620–L1650 | 31 | Regroupement des visages inconnus (lot 5b, spec §5.3) |
-| L1651–L1763 | 113 | Gestion des personnes (lot 5a) : renommer, masquer, visage représentatif, supprimer, vignette de la vue Personnes |
-| L1764–L1935 | 172 | Fusion de personnes et nettoyage (lot 5c, spec §8 et §9.5) |
-| L1936–L2071 | 136 | Zones dessinées à la main en plein écran (lot 5c, spec §9.4) |
+| L327–L588 | 262 | Base de données |
+| L589–L815 | 227 | Commandes de l'interface |
+| L816–L1371 | 556 | Vue Visages (lot 3) : liste des visages, statut de scan, révision |
+| L1372–L1589 | 218 | Écriture dans les fichiers (lot 4) : zones de visage et mots-clés des personnes (spec §6.2 à §6.4) |
+| L1590–L1620 | 31 | Regroupement des visages inconnus (lot 5b, spec §5.3) |
+| L1621–L1733 | 113 | Gestion des personnes (lot 5a) : renommer, masquer, visage représentatif, supprimer, vignette de la vue Personnes |
+| L1734–L1905 | 172 | Fusion de personnes et nettoyage (lot 5c, spec §8 et §9.5) |
+| L1906–L2041 | 136 | Zones dessinées à la main en plein écran (lot 5c, spec §9.4) |
 
 ## src-tauri/src/hash_tasks.rs (919 lines)
 
@@ -389,7 +389,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L51–L111 | 61 | Lecture des pixels |
 | L112–L282 | 171 | Analyse du conteneur (positions des champs, nécessaires pour modifier le fichier sur place) |
 
-## src-tauri/src/import.rs (1969 lines)
+## src-tauri/src/import.rs (1954 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -402,9 +402,9 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L494–L616 | 123 | Destination validation & ejection |
 | L617–L1025 | 409 | Source identification & two-pass scan |
 | L1026–L1080 | 55 | RAM-only thumbnails & previews (never touches disk cache or WebView file locks) |
-| L1081–L1722 | 642 | Destination subfolder computation, conflict detection & chronological copy |
-| L1723–L1879 | 157 | Device & history management (Settings) |
-| L1880–L1965 | 86 | Saved import recipes (Subfolders + After copy) |
+| L1081–L1707 | 627 | Destination subfolder computation, conflict detection & chronological copy |
+| L1708–L1864 | 157 | Device & history management (Settings) |
+| L1865–L1950 | 86 | Saved import recipes (Subfolders + After copy) |
 
 ## src-tauri/src/import_platform.rs (701 lines)
 
@@ -413,18 +413,18 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L21–L449 | 429 | Platform-specific removable drive enumeration, free space & ejection |
 | L450–L701 | 252 | OS event-driven device watcher (zero polling at rest) |
 
-## src-tauri/src/keywords.rs (976 lines)
+## src-tauri/src/keywords.rs (988 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L249–L686 | 438 | Écriture des mots-clés dans les fichiers |
-| L687–L972 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
+| L261–L698 | 438 | Écriture des mots-clés dans les fichiers |
+| L699–L984 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
 
-## src-tauri/src/main.rs (3814 lines)
+## src-tauri/src/main.rs (3789 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L2980–L3810 | 831 | Programs allowed for "Open with" |
+| L2955–L3785 | 831 | Programs allowed for "Open with" |
 
 ## src-tauri/src/phash.rs (201 lines)
 

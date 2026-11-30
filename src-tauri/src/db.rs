@@ -94,7 +94,8 @@ const CONNECTION_INIT_SQL: &str =
     "PRAGMA journal_mode=WAL;
      PRAGMA synchronous=NORMAL;
      PRAGMA temp_store=MEMORY;
-     PRAGMA cache_size=-64000;
+     PRAGMA busy_timeout=5000;
+     PRAGMA cache_size=-16000;
      PRAGMA mmap_size=30000000000;";
 
 pub fn init_core(db_path: &str) -> Result<DbPool, String> {
@@ -111,7 +112,9 @@ pub fn init_core(db_path: &str) -> Result<DbPool, String> {
         Ok(())
     });
 
-    let pool = Pool::new(manager).map_err(|e| format!("Database pool could not be created: {e}"))?;
+    let pool = Pool::builder()
+        .max_size(6).min_idle(Some(1)).idle_timeout(Some(std::time::Duration::from_secs(60)))
+        .build(manager).map_err(|e| format!("Database pool could not be created: {e}"))?;
     let conn = pool.get().map_err(|e| format!("Database connection unavailable: {e}"))?;
 
     conn.execute(

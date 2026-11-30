@@ -1,4 +1,4 @@
-<!-- verified: 633063d | sources: src-tauri/src/main.rs, src/defaults.jsonc, src/i18n.js, src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/db.rs, src/settings-defaults.js, src/main.js, src/task-queue.js, src/format-filters.js, src-tauri/src/library_sync.rs, src-tauri/capabilities/default.json -->
+<!-- verified: 16e008f | sources: src-tauri/src/main.rs, src/defaults.jsonc, src/i18n.js, src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/db.rs, src/settings-defaults.js, src/main.js, src/task-queue.js, src/format-filters.js, src-tauri/src/library_sync.rs, src-tauri/capabilities/default.json -->
 
 # Maintenance recipes
 
@@ -62,7 +62,7 @@ Example: column `flash` of `photos`.
 
 1. Column: `add_column(&conn, "photos", "flash INTEGER")` at the end of the list in `db::init_core` (db.rs), with a comment. Never `ALTER` another way, never drop or rename.
 2. Table: `CREATE TABLE IF NOT EXISTS` in the owning module's `init_schema`, called from `init_catalog` in `main.rs` (see `duplicates::init_schema`). Empty until the feature is used (AGENTS.md "zero cost at rest").
-3. `Photo` struct (db.rs, `#[serde(default)]` if optional), `PHOTO_COLUMNS` and `photo_from_row` (same order!), the insert / upsert `insert_batch` (main.rs, called by `library_sync::store_read_batch`), the read `library_sync::read_photo`.
+3. `Photo` struct (db.rs, `#[serde(default)]` if optional), `PHOTO_COLUMNS` and `photo_from_row` (same order!), the single-pass upsert in `library_sync::store_read_batch`, the read `library_sync::read_photo`.
 4. Filterable? `PhotoPrefilter` and its SQL in db.rs (see `filter.flash`), plus the JS side (recipe 6).
 5. Existing photos need a rescan to fill it: say so in the release notes / UI.
 6. Test in `tests/db.rs` with `test_support` (temporary catalogue); `npm run docs:gen` updates `generated/db-schema.md`.
