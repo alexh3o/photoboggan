@@ -51,10 +51,9 @@
 - [ ] *feat* `metadata`: **lens metadata writing** (for manual / old lenses) with autocompletion
 - [ ] *feat* `metadata`: **exif time shift** (to fix bad camera settings afterwards)
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
-- [ ] *feat* `grid`: option to hide RAW by default
 - [ ] *feat* `applications`: handle open with programs for selections with multiple photos (scripts...)
 - [ ] *fix* `metadata`: xmp sidecars are not synced as image embedded metadata when modified
-- [ ] *feat* `metadata`: allow writing to xmp sidecar
+- [ ] *feat* `metadata`: allow writing to xmp sidecar instead of embedded xmp
 - [ ] *chore* `semantic`: add content search score setting filter to recipes
 - [ ] *fix* `semantic`: some field are mentionned as non content analyzed but skipped during analyze (videos without thumbs)
 - [ ] *feat* `files`: show additional filetypes (whitelist) that are opened with default OS app
@@ -82,6 +81,7 @@
 - [ ] *fix* `tree`: reordering root folders with grips in settings sometimes leaves them pending and needing a click confirmation => that's when dropping with the mouse pointer out of the reorder drag n drop zone
 - [ ] *fix* `keywords`: fail to write keyword => to be reproduced
 - [ ] *feat* `files`: say which program locks the file when metadata write is blocked => only if it happens often (ex: microsoft onedrive sync service)
+- [ ] *feat* `grid`: option to hide RAW by default => privacy sets can be used
 
 ## ❌ Ruled out
 

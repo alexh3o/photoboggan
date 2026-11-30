@@ -60,14 +60,14 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | File | Lines | Leading comment |
 |---|---:|---|
 | `config.md` | 207 |  |
-| `css.md` | 715 |  |
+| `css.md` | 716 |  |
 | `db-schema.md` | 340 |  |
 | `events.md` | 13 |  |
 | `files.md` | 361 |  |
 | `ipc-commands.md` | 224 |  |
 | `module-deps.md` | 132 |  |
 | `sections.md` | 506 |  |
-| `symbols-js.md` | 1909 |  |
+| `symbols-js.md` | 1908 |  |
 | `symbols-rust.md` | 1721 |  |
 | `tests.md` | 587 |  |
 
