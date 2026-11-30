@@ -32,7 +32,7 @@
 - [x] *fix* `linux_tests`: fix windows_shell_path for cross-platform tests
 - [x] *refactor* `toasts`: place toasts on preview or grid instead instead of right panel to be more visible and less annoying
 - [x] *refactor* `metadata`: round shutter speeds that are given with decimals (ex: "1/188.67924528301887 s")
-- [ ] *feat* `UI`: drag and drop in people's view
+- [x] *feat* `UI`: drag and drop in others views (people, import, lists, trees)
 - [x] *refactor* `import`: have import preview panel synchronized with main view preview; remove button
 - [x] *refactor* `import`: remove confusing option to auto-select new files
 - [x] *refactor* `import`: Eject, path and support type from toolbar should be in source

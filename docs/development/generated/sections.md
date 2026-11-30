@@ -3,7 +3,7 @@
 
 Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri/src/*.rs`, with their line ranges and sizes (excluding Rust `#[cfg(test)]` blocks). Line numbers are valid only for the commit that generated this file: use them as a map to read targeted slices of large files.
 
-## src/albums-panel.js (789 lines)
+## src/albums-panel.js (809 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -13,8 +13,8 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L348–L466 | 119 | CONTENU DES ALBUMS MANUELS (enregistré immédiatement, sans bouton) |
 | L467–L551 | 85 | CRÉATION, RENOMMAGE, SUPPRESSION |
 | L552–L615 | 64 | MENUS CONTEXTUELS |
-| L616–L730 | 115 | GLISSER-DÉPOSER (déplacement et copie dans l'arbre) |
-| L731–L789 | 59 | INITIALISATION |
+| L616–L750 | 135 | DRAG-AND-DROP (move and copy in the album tree) |
+| L751–L809 | 59 | INITIALISATION |
 
 ## src/batch-rename-engine.js (379 lines)
 
@@ -40,14 +40,14 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L251–L317 | 67 | Chargement et changement de sélection |
 | L318–L414 | 97 | Initialisation |
 
-## src/drag-drop.js (423 lines)
+## src/drag-drop.js (522 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L14–L89 | 76 | GRID DRAG-SCROLL |
-| L90–L259 | 170 | PHOTO DRAG-AND-DROP (FOLDER TREE, ALBUMS, MAP) |
-| L260–L331 | 72 | FOLDER DROP ACTIONS (MOVE AND COPY) |
-| L332–L423 | 92 | INITIALIZATION |
+| L15–L199 | 185 | DRAG-SCROLL (WITH EXPONENTIAL INERTIA) |
+| L200–L368 | 169 | PHOTO DRAG-AND-DROP (FOLDER TREE, ALBUMS, MAP) |
+| L369–L440 | 72 | FOLDER DROP ACTIONS (MOVE AND COPY) |
+| L441–L522 | 82 | INITIALIZATION |
 
 ## src/duplicates-modal.js (349 lines)
 

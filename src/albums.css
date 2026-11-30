@@ -17,8 +17,10 @@
 .albums-section .drop-refused { cursor: not-allowed; outline: 2px dashed var(--danger-text); outline-offset: -2px; }
 .album-drag-ghost { position: fixed; top: 0; left: 0; z-index: 13000; display: flex; align-items: center; gap: 0.4rem; max-width: 14rem; padding: 0.25rem 0.6rem; border: 1px solid var(--accent); border-radius: 4px; background: var(--bg-panel); color: var(--text-strong); font-size: var(--side-row-size); box-shadow: 0 4px 14px rgba(0,0,0,0.5); opacity: 0.92; pointer-events: none; white-space: nowrap; }
 .album-drag-ghost span { overflow: hidden; text-overflow: ellipsis; }
-/* Copie (Ctrl + glisser) : même « + » vert que les photos */
+/* Copy (Ctrl + drag): same green "+" badge as photos */
 .album-drag-ghost.copy::before { content: '+'; position: absolute; top: -0.6rem; right: -0.6rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #2ecc71; color: #fff; font-weight: bold; line-height: 1.2rem; text-align: center; }
+/* Move (Shift + drag): same blue left arrow badge as photos */
+.album-drag-ghost.move::before { content: ''; position: absolute; top: -0.6rem; right: -0.6rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5'/%3E%3Cpath d='m11 6-6 6 6 6'/%3E%3C/svg%3E") center / 0.8rem no-repeat; }
 
 /* Disquette : l'album intelligent ouvert a des filtres modifiés et non enregistrés */
 .album-save { flex: 0 0 auto; display: inline-flex; align-items: center; padding: 0.1rem; border: 0; border-radius: 4px; background: transparent; color: var(--accent-text); cursor: pointer; }

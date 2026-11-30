@@ -614,26 +614,45 @@ function openAddMenu(event) {
 }
 
 // ==========================================
-// GLISSER-DÉPOSER (déplacement et copie dans l'arbre)
+// DRAG-AND-DROP (move and copy in the album tree)
 // ==========================================
 let drag = null;
 
+// Drag mode from the modifier keys held right now (Shift: move, Ctrl: copy; Shift wins), null if none.
+const dragModeFrom = modifiers => (modifiers.shiftKey ? 'move' : modifiers.ctrlKey ? 'copy' : null);
+
+function paintDragBadge(modifiers) {
+  if (!drag?.ghost) return;
+  const mode = drag.refusal ? null : dragModeFrom(modifiers);
+  drag.ghost.classList.toggle('copy', mode === 'copy');
+  drag.ghost.classList.toggle('move', mode === 'move');
+}
+
 function startDrag(event, node) {
-  if (event.button !== 0) return;
-  drag = { node, startX: event.clientX, startY: event.clientY, active: false, ghost: null, targetId: null, valid: false };
+  // Shift or Ctrl + hold on an album item starts a move/copy drag (plain drag scrolls the album list).
+  if (event.button !== 0 || (!event.shiftKey && !event.ctrlKey)) return;
+  drag = { node, startX: event.clientX, startY: event.clientY, active: false, ghost: null, targetId: null, valid: false, refusal: null };
   window.addEventListener('pointermove', onDragMove);
   window.addEventListener('pointerup', onDragEnd);
+  window.addEventListener('pointercancel', stopDrag);
   window.addEventListener('keydown', onDragKey, true);
+  window.addEventListener('keyup', onDragKey, true);
 }
 
 function onDragKey(event) {
-  if (event.key === 'Escape') stopDrag();
+  if (event.type === 'keydown' && event.key === 'Escape') {
+    stopDrag();
+    return;
+  }
+  if (drag?.active && (event.key === 'Shift' || event.key === 'Control')) {
+    paintDragBadge(event);
+  }
 }
 
 function targetUnder(event) {
   const row = document.elementFromPoint(event.clientX, event.clientY)?.closest('.album-item');
   if (row) return { id: Number(row.dataset.albumId), element: row };
-  // Vide de la section Albums : la racine.
+  // Empty area of the Albums section: drop onto the root.
   const section = document.elementFromPoint(event.clientX, event.clientY)?.closest('#albums-section');
   return section ? { id: 0, element: section } : null;
 }
@@ -652,14 +671,15 @@ function onDragMove(event) {
     document.body.classList.add('dragging-photos');
   }
   drag.ghost.style.transform = `translate(${event.clientX + 12}px, ${event.clientY + 12}px)`;
-  drag.ghost.classList.toggle('copy', event.ctrlKey);
   document.querySelectorAll('#albums-section .drop-target, #albums-section .drop-refused').forEach(element => element.classList.remove('drop-target', 'drop-refused'));
   const target = targetUnder(event);
   drag.targetId = target?.id ?? null;
   const refusal = target ? dropRefusal(drag.node, target.id) : null;
+  drag.refusal = refusal;
   drag.valid = Boolean(target) && !refusal;
   if (target) target.element.classList.add(drag.valid ? 'drop-target' : 'drop-refused');
-  // Le curseur « interdit » ne dit pas pourquoi : la raison s'affiche sous l'image glissée.
+  paintDragBadge(event);
+  // The "not-allowed" cursor does not explain why: display the refusal reason below the ghost.
   drag.reason.hidden = !refusal;
   drag.reason.textContent = refusal ? t(refusal) : '';
 }
@@ -668,12 +688,10 @@ async function onDragEnd(event) {
   const current = drag;
   stopDrag();
   if (!current?.active || !current.valid) return;
-  const copy = event.ctrlKey;
-  const move = event.shiftKey;
-  // Ctrl ou Maj : action directe ; sinon on demande ce que l'utilisateur veut faire.
-  let choice = copy ? 'copy' : move ? 'move' : await askMoveOrCopy(current.node);
+  // Releasing Shift/Ctrl mid-drag keeps the drag alive and asks Move / Copy / Cancel on drop.
+  const choice = dragModeFrom(event) ?? await askMoveOrCopy(current.node);
   if (!choice) return;
-  // Un déplacement vers le parent actuel ne change rien.
+  // Moving onto the current parent is a no-op.
   if (choice === 'move' && current.node.parent_id === current.targetId) return;
   try {
     if (choice === 'copy') await invoke('copy_album_node', { id: current.node.id, newParentId: current.targetId, suffix: t('copy') });
@@ -688,11 +706,13 @@ async function onDragEnd(event) {
 function stopDrag() {
   window.removeEventListener('pointermove', onDragMove);
   window.removeEventListener('pointerup', onDragEnd);
+  window.removeEventListener('pointercancel', stopDrag);
   window.removeEventListener('keydown', onDragKey, true);
+  window.removeEventListener('keyup', onDragKey, true);
   drag?.ghost?.remove();
   document.body.classList.remove('dragging-photos');
   document.querySelectorAll('#albums-section .drop-target, #albums-section .drop-refused').forEach(element => element.classList.remove('drop-target', 'drop-refused'));
-  // Le clic qui suivrait le relâchement ne doit pas sélectionner l'élément glissé.
+  // The click following a drag release must not select the dragged item.
   if (drag?.active) {
     const swallow = event => { event.stopPropagation(); event.preventDefault(); };
     window.addEventListener('click', swallow, { capture: true, once: true });

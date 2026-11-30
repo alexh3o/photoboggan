@@ -10,81 +10,191 @@ import { dragOverMap, dragLeaveMap, dropOnMap } from './map-mode.js';
 let host = {};
 let initialized = false;
 let gridContainer = null;
+let gridScroll = null;
 
 // ==========================================
-// GRID DRAG-SCROLL
+// DRAG-SCROLL (WITH EXPONENTIAL INERTIA)
 // ==========================================
-const GRID_DRAG_THRESHOLD = 5; // pixels before treating pointer motion as a drag rather than a click
-let gridDrag = null;
+const DRAG_SCROLL_THRESHOLD = 5; // pixels before treating pointer motion as a drag rather than a click
 let photoDrag = null; // photo drag-and-drop onto the folder tree, manual albums or map (see below)
-let suppressGridClick = false;
 
 // Inertia: when a fast drag is released, scrolling continues and slows smoothly (exponential decay, independent
-// of display refresh rate). Total distance covered equals initial velocity * GRID_INERTIA_TIME_CONSTANT_MS.
-const GRID_INERTIA_TIME_CONSTANT_MS = 325; // higher value keeps scrolling longer and further
-const GRID_INERTIA_VELOCITY_WINDOW_MS = 100; // sampling window just before release
-const GRID_INERTIA_MAX_IDLE_MS = 60; // pointer idle longer than this before release: no inertia
-const GRID_INERTIA_MIN_VELOCITY = 0.1; // px/ms required to start inertia
-const GRID_INERTIA_STOP_VELOCITY = 0.02; // px/ms below which inertia stops
-const GRID_INERTIA_MAX_VELOCITY = 6; // px/ms
-let gridInertia = null; // { frame, velocity, position, lastTime } while inertia is running
+// of display refresh rate). Total distance covered equals initial velocity * DRAG_INERTIA_TIME_CONSTANT_MS.
+const DRAG_INERTIA_TIME_CONSTANT_MS = 325; // higher value keeps scrolling longer and further
+const DRAG_INERTIA_VELOCITY_WINDOW_MS = 100; // sampling window just before release
+const DRAG_INERTIA_MAX_IDLE_MS = 60; // pointer idle longer than this before release: no inertia
+const DRAG_INERTIA_MIN_VELOCITY = 0.1; // px/ms required to start inertia
+const DRAG_INERTIA_STOP_VELOCITY = 0.02; // px/ms below which inertia stops
+const DRAG_INERTIA_MAX_VELOCITY = 6; // px/ms
 
-// Stops active inertia; returns true when the grid was still coasting.
-function stopGridInertia() {
-  if (!gridInertia) return false;
-  cancelAnimationFrame(gridInertia.frame);
-  gridInertia = null;
-  return true;
-}
+// Attaches pointer drag-scroll (with inertia and click suppression) to a scrollable container.
+function attachDragScroll(container, { horizontal = false, exclude = null, shouldStart = null } = {}) {
+  if (!container) return { suppressNextClick() {} };
 
-function startGridInertia(velocity) {
-  stopGridInertia();
-  const state = { frame: 0, velocity, position: gridContainer.scrollTop, lastTime: performance.now() };
-  gridInertia = state;
-  const step = now => {
-    if (gridInertia !== state) return;
-    // scrollTop changed externally (scrollbar, filter or sort change, etc.): drop inertia.
-    if (Math.abs(gridContainer.scrollTop - state.position) > 2) { stopGridInertia(); return; }
-    const elapsed = Math.min(50, Math.max(0, now - state.lastTime));
-    state.lastTime = now;
-    const decay = Math.exp(-elapsed / GRID_INERTIA_TIME_CONSTANT_MS);
-    state.position += state.velocity * GRID_INERTIA_TIME_CONSTANT_MS * (1 - decay);
-    state.velocity *= decay;
-    const maxScroll = Math.max(0, gridContainer.scrollHeight - gridContainer.clientHeight);
-    const clamped = Math.max(0, Math.min(maxScroll, state.position));
-    gridContainer.scrollTop = clamped;
-    // Reached top/bottom of the grid, or velocity became negligible: end inertia.
-    if (clamped !== state.position || Math.abs(state.velocity) < GRID_INERTIA_STOP_VELOCITY) { stopGridInertia(); return; }
+  let drag = null;
+  let inertia = null; // { frame, vx, vy, x, y, hasX, hasY, lastTime } while inertia is running
+  let suppressClick = false;
+
+  const suppressNextClick = () => {
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 0);
+  };
+
+  // Stops active inertia; returns true when the container was still coasting.
+  const stopInertia = () => {
+    if (!inertia) return false;
+    cancelAnimationFrame(inertia.frame);
+    inertia = null;
+    return true;
+  };
+
+  const startInertia = (vx, vy, hasX, hasY) => {
+    stopInertia();
+    const state = {
+      frame: 0,
+      vx,
+      vy,
+      x: container.scrollLeft,
+      y: container.scrollTop,
+      hasX,
+      hasY,
+      lastTime: performance.now(),
+    };
+    inertia = state;
+    const step = now => {
+      if (inertia !== state || !container.isConnected || container.clientHeight === 0) {
+        if (inertia === state) stopInertia();
+        return;
+      }
+      // Drop inertia if scroll position changed externally (scrollbar, filter or sort change, etc.).
+      if ((state.hasY && Math.abs(container.scrollTop - state.y) > 2)
+        || (state.hasX && Math.abs(container.scrollLeft - state.x) > 2)) {
+        stopInertia();
+        return;
+      }
+      const elapsed = Math.min(50, Math.max(0, now - state.lastTime));
+      state.lastTime = now;
+      const decay = Math.exp(-elapsed / DRAG_INERTIA_TIME_CONSTANT_MS);
+      if (state.hasY) {
+        state.y += state.vy * DRAG_INERTIA_TIME_CONSTANT_MS * (1 - decay);
+        state.vy *= decay;
+        const maxScrollY = Math.max(0, container.scrollHeight - container.clientHeight);
+        const clampedY = Math.max(0, Math.min(maxScrollY, state.y));
+        if (clampedY !== state.y) {
+          state.y = clampedY;
+          state.vy = 0;
+        }
+        container.scrollTop = state.y;
+      }
+      if (state.hasX) {
+        state.x += state.vx * DRAG_INERTIA_TIME_CONSTANT_MS * (1 - decay);
+        state.vx *= decay;
+        const maxScrollX = Math.max(0, container.scrollWidth - container.clientWidth);
+        const clampedX = Math.max(0, Math.min(maxScrollX, state.x));
+        if (clampedX !== state.x) {
+          state.x = clampedX;
+          state.vx = 0;
+        }
+        container.scrollLeft = state.x;
+      }
+      if (Math.hypot(state.vx, state.vy) < DRAG_INERTIA_STOP_VELOCITY) {
+        stopInertia();
+        return;
+      }
+      state.frame = requestAnimationFrame(step);
+    };
     state.frame = requestAnimationFrame(step);
   };
-  state.frame = requestAnimationFrame(step);
-}
 
-// Velocity measured across the last samples of the drag (pointer idle before release = no inertia).
-function releaseGridInertia(samples, releaseTime) {
-  const last = samples[samples.length - 1];
-  if (!last || releaseTime - last.time > GRID_INERTIA_MAX_IDLE_MS) return;
-  const first = samples[0];
-  const duration = last.time - first.time;
-  if (duration < 8) return; // too few samples to estimate a reliable velocity
-  const velocity = Math.max(-GRID_INERTIA_MAX_VELOCITY, Math.min(GRID_INERTIA_MAX_VELOCITY, -(last.y - first.y) / duration));
-  if (Math.abs(velocity) < GRID_INERTIA_MIN_VELOCITY) return;
-  startGridInertia(velocity);
-}
+  // Velocity measured across the last samples of the drag (pointer idle before release = no inertia).
+  const releaseInertia = (samples, releaseTime, canScrollX, canScrollY) => {
+    const last = samples[samples.length - 1];
+    if (!last || releaseTime - last.time > DRAG_INERTIA_MAX_IDLE_MS) return;
+    const first = samples[0];
+    const duration = last.time - first.time;
+    if (duration < 8) return; // too few samples to estimate a reliable velocity
+    const clampVelocity = value => Math.max(-DRAG_INERTIA_MAX_VELOCITY, Math.min(DRAG_INERTIA_MAX_VELOCITY, value));
+    const vx = canScrollX ? clampVelocity(-(last.x - first.x) / duration) : 0;
+    const vy = canScrollY ? clampVelocity(-(last.y - first.y) / duration) : 0;
+    if (Math.hypot(vx, vy) < DRAG_INERTIA_MIN_VELOCITY) return;
+    startInertia(vx, vy, canScrollX, canScrollY);
+  };
 
-function endGridDrag(event) {
-  if (!gridDrag || event.pointerId !== gridDrag.pointerId) return;
-  const { active, stoppedInertia, samples } = gridDrag;
-  if (active || stoppedInertia) {
-    // The click following a drag (or stopping active inertia) must not alter selection.
-    suppressGridClick = true;
-    setTimeout(() => { suppressGridClick = false; }, 0);
-  }
-  if (active) {
-    gridContainer.classList.remove('dragging-scroll');
-    if (event.type === 'pointerup') releaseGridInertia(samples, event.timeStamp); // no inertia on cancelled drag
-  }
-  gridDrag = null;
+  const endDrag = event => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const { active, stoppedInertia, samples, canScrollX, canScrollY } = drag;
+    drag = null;
+    if (active || stoppedInertia) {
+      // The click following a drag (or stopping active inertia) must not alter selection.
+      suppressNextClick();
+    }
+    if (active) {
+      container.classList.remove('dragging-scroll');
+      if (event.type === 'pointerup') releaseInertia(samples, event.timeStamp, canScrollX, canScrollY);
+    }
+  };
+
+  // Wheel reclaims control from active inertia.
+  container.addEventListener('wheel', stopInertia, { passive: true });
+
+  container.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.pointerType === 'touch') return;
+    const stoppedInertia = stopInertia(); // clicking a coasting container stops it
+    const bounds = container.getBoundingClientRect();
+    if (event.clientX - bounds.left >= container.clientWidth || event.clientY - bounds.top >= container.clientHeight) return; // scrollbar click
+    if (exclude && event.target instanceof Element && event.target.closest(exclude)) return;
+    if (shouldStart && !shouldStart(event)) return;
+    const canScrollY = container.scrollHeight > container.clientHeight;
+    const canScrollX = horizontal && container.scrollWidth > container.clientWidth;
+    if (!canScrollY && !canScrollX) {
+      if (stoppedInertia) suppressNextClick();
+      return;
+    }
+    drag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startScrollLeft: container.scrollLeft,
+      startScrollTop: container.scrollTop,
+      canScrollX,
+      canScrollY,
+      active: false,
+      stoppedInertia,
+      samples: [],
+    };
+  });
+
+  container.addEventListener('pointermove', event => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const dx = drag.canScrollX ? event.clientX - drag.startX : 0;
+    const dy = drag.canScrollY ? event.clientY - drag.startY : 0;
+    if (!drag.active) {
+      const distance = drag.canScrollX && drag.canScrollY ? Math.hypot(dx, dy) : Math.abs(dx || dy);
+      if (distance < DRAG_SCROLL_THRESHOLD) return;
+      drag.active = true;
+      container.setPointerCapture(event.pointerId);
+      container.classList.add('dragging-scroll');
+    }
+    if (drag.canScrollY) container.scrollTop = drag.startScrollTop - dy;
+    if (drag.canScrollX) container.scrollLeft = drag.startScrollLeft - dx;
+    // Keep recent drag samples to estimate release velocity.
+    const samples = drag.samples;
+    samples.push({ time: event.timeStamp, x: event.clientX, y: event.clientY });
+    while (samples.length > 1 && event.timeStamp - samples[0].time > DRAG_INERTIA_VELOCITY_WINDOW_MS) samples.shift();
+  });
+
+  // Prevent native HTML drag-and-drop (ghost image, forbidden cursor) from interrupting drag-scroll.
+  container.addEventListener('dragstart', event => event.preventDefault());
+  container.addEventListener('pointerup', endDrag);
+  container.addEventListener('pointercancel', endDrag);
+  container.addEventListener('click', event => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
+
+  return { suppressNextClick };
 }
 
 // ==========================================
@@ -223,8 +333,7 @@ function endPhotoDrag(event, released) {
   if (!drag.active) return; // plain Shift+click or Ctrl+click: let the click handler manage selection
   clearPhotoDragVisuals(drag);
   // The click following a drag must not alter selection.
-  suppressGridClick = true;
-  setTimeout(() => { suppressGridClick = false; }, 0);
+  gridScroll?.suppressNextClick();
   if (!released || drag.cancelled) return;
   drag.mode = dragModeFrom(event); // modifier keys at the moment of release
   if (dropOnMap(event.clientX, event.clientY, drag.targets)) return; // dropped on map: position assigned
@@ -333,7 +442,7 @@ async function copyPhotosToFolder(targets, folderPath) {
 // INITIALIZATION
 // ==========================================
 
-// Wires grid drag-scroll, click suppression, and Shift/Ctrl photo drag-and-drop listeners.
+// Wires drag-scroll across scrollable panels/views and Shift/Ctrl photo drag-and-drop listeners.
 export function initDragDrop(deps) {
   if (initialized) return;
   host = deps;
@@ -341,49 +450,39 @@ export function initDragDrop(deps) {
 
   gridContainer = document.getElementById('grid-view');
 
-  // Wheel reclaims control from active inertia.
-  gridContainer.addEventListener('wheel', stopGridInertia, { passive: true });
+  // Shift + hold on a thumbnail drags photos to move them; Ctrl + hold copies them (plain drag scrolls the grid).
+  gridScroll = attachDragScroll(gridContainer, {
+    exclude: 'button, input, select, textarea',
+    shouldStart: event => !((event.shiftKey || event.ctrlKey) && event.target instanceof Element && event.target.closest('.thumbnail')),
+  });
 
   gridContainer.addEventListener('pointerdown', event => {
     if (event.button !== 0 || event.pointerType === 'touch') return;
-    const stoppedInertia = stopGridInertia(); // clicking a coasting grid stops it
     const bounds = gridContainer.getBoundingClientRect();
-    if (event.clientX - bounds.left >= gridContainer.clientWidth) return; // scrollbar click
-    // Shift + hold on a thumbnail drags photos to move them; Ctrl + hold copies them (plain drag scrolls the grid).
+    if (event.clientX - bounds.left >= gridContainer.clientWidth || event.clientY - bounds.top >= gridContainer.clientHeight) return; // scrollbar click
     const pressedThumbnail = (event.shiftKey || event.ctrlKey) && event.target instanceof Element ? event.target.closest('.thumbnail') : null;
     if (pressedThumbnail) {
       photoDrag = { pointerId: event.pointerId, mode: dragModeFrom(event), overAlbum: false, overMap: false, lastX: 0, lastY: 0, startX: event.clientX, startY: event.clientY, index: Number(pressedThumbnail.dataset.index), active: false, cancelled: false, targets: [], ghost: null, dropItem: null };
-      return;
     }
-    gridDrag = { pointerId: event.pointerId, startY: event.clientY, startScrollTop: gridContainer.scrollTop, active: false, stoppedInertia, samples: [] };
   });
 
-  gridContainer.addEventListener('pointermove', event => {
-    if (!gridDrag || event.pointerId !== gridDrag.pointerId) return;
-    const delta = event.clientY - gridDrag.startY;
-    if (!gridDrag.active) {
-      if (Math.abs(delta) < GRID_DRAG_THRESHOLD) return;
-      gridDrag.active = true;
-      gridContainer.setPointerCapture(event.pointerId);
-      gridContainer.classList.add('dragging-scroll');
-    }
-    gridContainer.scrollTop = gridDrag.startScrollTop - delta;
-    // Keep recent drag samples to estimate release velocity.
-    const samples = gridDrag.samples;
-    samples.push({ time: event.timeStamp, y: event.clientY });
-    while (samples.length > 1 && event.timeStamp - samples[0].time > GRID_INERTIA_VELOCITY_WINDOW_MS) samples.shift();
-  });
-
-  // Prevent native HTML drag-and-drop (ghost image, forbidden cursor) from interrupting grid drag-scroll.
-  gridContainer.addEventListener('dragstart', event => event.preventDefault());
-  gridContainer.addEventListener('pointerup', endGridDrag);
-  gridContainer.addEventListener('pointercancel', endGridDrag);
-  gridContainer.addEventListener('click', event => {
-    if (!suppressGridClick) return;
-    suppressGridClick = false;
-    event.stopPropagation();
-    event.preventDefault();
-  }, true);
+  // Drag-scroll on secondary views, sidebars, and trees.
+  for (const [id, options] of [
+    ['persons-scroll', { exclude: 'button, input, select, textarea' }],
+    ['faces-scroll', { exclude: 'button, input, select, textarea' }],
+    ['list-scroll', { horizontal: true, exclude: '#list-header, button, input, select, textarea' }],
+    ['import-files-scroll', { exclude: '#import-list-header, button, input, select, textarea' }],
+    ['import-folder-tree', { exclude: '.import-folder-chevron, button, input, select, textarea' }],
+    ['folder-tree', { exclude: '.folder-tree-toggle, .folder-tree-pinned, .folder-tree-sticky, button, input, select, textarea' }],
+    ['albums-list', {
+      exclude: '.folder-tree-toggle, .album-save, button, input, select, textarea',
+      shouldStart: event => !((event.shiftKey || event.ctrlKey) && event.target instanceof Element && event.target.closest('.album-item')),
+    }],
+    ['persons-list', { exclude: 'button, input, select, textarea' }],
+    ['keyword-tree', { horizontal: true, exclude: '.keyword-toggle, .keyword-check, button, input, select, textarea' }],
+  ]) {
+    attachDragScroll(document.getElementById(id), options);
+  }
 
   gridContainer.addEventListener('pointermove', event => {
     const drag = photoDrag;

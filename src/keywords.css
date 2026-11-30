@@ -34,15 +34,15 @@
 .keyword-toolbar { display: flex; flex: 0 0 auto; }
 .keyword-filter-mode { flex: 1 1 auto; padding: 4px 8px; font-size: 0.72rem; text-align: left; }
 .keyword-filter-mode[aria-pressed="true"] { background: color-mix(in srgb, var(--active-button) 35%, var(--control-bg)); border-color: var(--active-button); }
-.keyword-tree { list-style: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.keyword-row { display: flex; align-items: center; gap: 0.3rem; padding: 0px 4px; border-radius: 4px; font-size: 0.78rem; line-height: 1.1; }
+.keyword-tree { list-style: none; flex: 1 1 auto; min-height: 0; overflow: auto; }
+.keyword-row { display: flex; align-items: center; gap: 0.3rem; min-width: 100%; width: max-content; padding: 0px 4px; border-radius: 4px; font-size: 0.78rem; line-height: 1.1; }
 .keyword-row:hover { background: var(--control-bg); }
 .keyword-row.keyword-root { color: var(--text-muted); font-weight: 600; }
 /* Mot-clé dont l'état a été modifié et pas encore écrit dans les fichiers */
 .keyword-row.pending { box-shadow: inset 2px 0 0 var(--pending-color); font-style: italic; }
 .keyword-toggle { flex: 0 0 1rem; width: 1rem; padding: 0; border: 0; background: transparent; color: var(--text-soft); font-size: 0.7rem; }
 .keyword-toggle:hover { background: transparent; color: var(--btn-text); }
-.keyword-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.keyword-name { white-space: nowrap; }
 .keyword-empty { padding: 0.5rem 0.25rem; color: var(--text-faint); font-size: 0.75rem; }
 
 /* Petite case à cocher à trois états : vide (aucune photo de la sélection), remplie (quelques-unes), cochée (toutes) */

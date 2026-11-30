@@ -3,7 +3,7 @@
 
 Top-level functions and classes of each `src/*.js` file, in file order (so the list also reads as a map of the file), with the first line of the comment above. Line numbers are valid only for the commit that generated this file: search the name instead of trusting them.
 
-## src/albums-panel.js (60)
+## src/albums-panel.js (62)
 
 - `readJson(key)` · L44
 - `saveExpanded()` · L47
@@ -56,15 +56,17 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `openNodeMenu(event, node)` · L587
 - `openBackgroundMenu(event)` · L603
 - `openAddMenu(event)` · L610 — Bouton « + » de l'en-tête : le même menu de création, à la racine, sous le bouton.
-- `startDrag(event, node)` · L621
-- `onDragKey(event)` · L629
-- `targetUnder(event)` · L633
-- `onDragMove(event)` · L641
-- `onDragEnd(event)` · L667
-- `stopDrag()` · L688
-- `askMoveOrCopy(node)` · L705 — Question Déplacer / Copier / Annuler. Renvoie 'move', 'copy' ou null.
-- `applyCollapsed()` · L734 — ==========================================
-- `export initAlbumsPanel(options)` · L746 — `options` : showToast(message), onSelectAlbum(node | null).
+- `dragModeFrom(modifiers)` · L622 — Drag mode from the modifier keys held right now (Shift: move, Ctrl: copy; Shift wins), null if none.
+- `paintDragBadge(modifiers)` · L624
+- `startDrag(event, node)` · L631
+- `onDragKey(event)` · L642
+- `targetUnder(event)` · L652
+- `onDragMove(event)` · L660
+- `onDragEnd(event)` · L687
+- `stopDrag()` · L706
+- `askMoveOrCopy(node)` · L725 — Question Déplacer / Copier / Annuler. Renvoie 'move', 'copy' ou null.
+- `applyCollapsed()` · L754 — ==========================================
+- `export initAlbumsPanel(options)` · L766 — `options` : showToast(message), onSelectAlbum(node | null).
 
 ## src/app-fonts.js (1)
 
@@ -174,27 +176,24 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `reload()` · L297
 - `export initDescriptionPanel(hostApi)` · L323 — Services fournis par main.js : getSelectedPhotos, showToast.
 
-## src/drag-drop.js (19)
+## src/drag-drop.js (16)
 
-- `stopGridInertia()` · L33 — Stops active inertia; returns true when the grid was still coasting.
-- `startGridInertia(velocity)` · L40
-- `releaseGridInertia(samples, releaseTime)` · L64 — Velocity measured across the last samples of the drag (pointer idle before release = no inertia).
-- `endGridDrag(event)` · L75
-- `folderItemAt(x, y)` · L100 — Descendant selector (not `>`) so sticky pinned folder rows inside `li.folder-tree-sticky` also act as drop targets.
-- `dragModeFrom(modifiers)` · L107 — Drag mode from the modifier keys held RIGHT NOW (Shift: move, Ctrl: copy; Shift wins), null if none.
-- `albumDropAction(drag)` · L113 — Action when dropping onto a manual album: 'copy' (add), 'move' (add to target then remove from source album),
-- `paintPhotoDragBadge(drag)` · L120 — Badge on the floating ghost: green "+" for copy, blue left arrow for move, none when drop will ask what to do.
-- `updatePhotoDragState(drag, x, y, modifiers)` · L134 — Recomputes what the drag targets from current modifier keys and cursor position: mode, hovered album or map,
-- `askCopyOrMove(event, targets, onCopy, onMove)` · L152 — Photos dropped without Shift or Ctrl onto a disk folder or manual album: show Copy / Move / Cancel at the drop point.
-- `albumItemAt(x, y)` · L164 — Manual album row in the Albums section under the cursor (valid photo drop target).
-- `albumNodeAt(x, y)` · L170 — Any row in the Albums section under the cursor (used to show refusal feedback on smart albums / virtual folders).
-- `startPhotoDrag(drag)` · L176 — First movement past the drag threshold: locks in the dragged photos and creates the cursor-following ghost.
-- `clearPhotoDragVisuals(drag)` · L208
-- `endPhotoDrag(event, released)` · L219
-- `onPhotoDragModifierKey(event)` · L254 — Shift or Ctrl pressed/released mid-drag while the pointer is still: update mode and badge immediately.
-- `movePhotosToFolder(targets, folderPath)` · L264 — ==========================================
-- `copyPhotosToFolder(targets, folderPath)` · L300
-- `export initDragDrop(deps)` · L337 — Wires grid drag-scroll, click suppression, and Shift/Ctrl photo drag-and-drop listeners.
+- `attachDragScroll(container, { horizontal = false, exclude = null, shouldStar…)` · L31 — Attaches pointer drag-scroll (with inertia and click suppression) to a scrollable container.
+- `folderItemAt(x, y)` · L210 — Descendant selector (not `>`) so sticky pinned folder rows inside `li.folder-tree-sticky` also act as drop targets.
+- `dragModeFrom(modifiers)` · L217 — Drag mode from the modifier keys held RIGHT NOW (Shift: move, Ctrl: copy; Shift wins), null if none.
+- `albumDropAction(drag)` · L223 — Action when dropping onto a manual album: 'copy' (add), 'move' (add to target then remove from source album),
+- `paintPhotoDragBadge(drag)` · L230 — Badge on the floating ghost: green "+" for copy, blue left arrow for move, none when drop will ask what to do.
+- `updatePhotoDragState(drag, x, y, modifiers)` · L244 — Recomputes what the drag targets from current modifier keys and cursor position: mode, hovered album or map,
+- `askCopyOrMove(event, targets, onCopy, onMove)` · L262 — Photos dropped without Shift or Ctrl onto a disk folder or manual album: show Copy / Move / Cancel at the drop point.
+- `albumItemAt(x, y)` · L274 — Manual album row in the Albums section under the cursor (valid photo drop target).
+- `albumNodeAt(x, y)` · L280 — Any row in the Albums section under the cursor (used to show refusal feedback on smart albums / virtual folders).
+- `startPhotoDrag(drag)` · L286 — First movement past the drag threshold: locks in the dragged photos and creates the cursor-following ghost.
+- `clearPhotoDragVisuals(drag)` · L318
+- `endPhotoDrag(event, released)` · L329
+- `onPhotoDragModifierKey(event)` · L363 — Shift or Ctrl pressed/released mid-drag while the pointer is still: update mode and badge immediately.
+- `movePhotosToFolder(targets, folderPath)` · L373 — ==========================================
+- `copyPhotosToFolder(targets, folderPath)` · L409
+- `export initDragDrop(deps)` · L446 — Wires drag-scroll across scrollable panels/views and Shift/Ctrl photo drag-and-drop listeners.
 
 ## src/duplicate-names.js (5)
 

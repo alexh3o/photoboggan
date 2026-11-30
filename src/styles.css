@@ -639,7 +639,7 @@ body.no-pick-labels .pick-control, body.no-pick-labels .pick-indicator, body.no-
 .compare-option { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; vertical-align: middle; color: var(--text-muted); font-size: 0.75rem; white-space: nowrap; cursor: pointer; }
 .compare-option input { accent-color: var(--accent); }
 .compare-option.hidden { display: none; }
-.grid-section.dragging-scroll, .grid-section.dragging-scroll .thumbnail { cursor: grabbing; }
+.dragging-scroll, .dragging-scroll * { cursor: grabbing !important; }
 
 /* Couleurs et ombre des éléments posés sur la photo en plein écran (informations, étoiles, résumé, badge de zoom) : le plein écran est sombre dans tous les thèmes. */
 :root {

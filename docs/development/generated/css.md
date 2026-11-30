@@ -7,7 +7,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 
 | Variable | Defined in (file · selector · value) | Used | Set at runtime by |
 |---|---|---:|---|
-| `--accent` | styles.css · `:root` · `#1e72ad` | 57 | — |
+| `--accent` | styles.css · `:root` · `#1e72ad` | 58 | — |
 | `--accent-text` | styles.css · `:root` · `#4aa3df`<br>styles.css · (light) `:root[data-theme="light"]` · `#1a6aa3` | 20 | — |
 | `--active-button` | styles.css · `:root` · `#1e72ad` | 46 | main.js |
 | `--active-button-text` | styles.css · `:root` · `#fff` | 12 | main.js |
@@ -311,18 +311,19 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 
 ## Sections per stylesheet
 
-### src/albums.css (46 lines)
+### src/albums.css (48 lines)
 
 - L1 SECTION ALBUMS DU PANNEAU DE GAUCHE (albums virtuels) : voir albums-panel.js. Les lignes réutilisent le style des dossiers (.fold…
 - L5 Liste : assez haute pour laisser un vide où faire le clic droit « créer à la racine », limitée pour ne pas écraser les dossiers.
 - L10 Couleur d'accent pour les albums intelligents, couleur de sélection pour les albums manuels ; les dossiers virtuels gardent la co…
 - L15 Glisser-déposer dans l'arbre : cible valide (comme les dossiers du disque) ou refusée
-- L20 Copie (Ctrl + glisser) : même « + » vert que les photos
-- L23 Disquette : l'album intelligent ouvert a des filtres modifiés et non enregistrés
-- L27 Filtres de l'album ouvert : hérités du parent (grisés, non modifiables) et critères propres sans contrôle (dossier, zone de carte)
-- L35 Case « ne plus afficher » d'une fenêtre de confirmation
-- L38 En-tête de la section : boutons de recherche et « + » (même menu de création que le clic droit dans le vide). Leur cadre, leur ta…
-- L43 Raison d'un refus de dépôt, sous l'image glissée d'un album
+- L20 Copy (Ctrl + drag): same green "+" badge as photos
+- L22 Move (Shift + drag): same blue left arrow badge as photos
+- L25 Disquette : l'album intelligent ouvert a des filtres modifiés et non enregistrés
+- L29 Filtres de l'album ouvert : hérités du parent (grisés, non modifiables) et critères propres sans contrôle (dossier, zone de carte)
+- L37 Case « ne plus afficher » d'une fenêtre de confirmation
+- L40 En-tête de la section : boutons de recherche et « + » (même menu de création que le clic droit dans le vide). Leur cadre, leur ta…
+- L45 Raison d'un refus de dépôt, sous l'image glissée d'un album
 
 ### src/author-filters.css (12 lines)
 
