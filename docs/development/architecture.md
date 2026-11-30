@@ -1,4 +1,4 @@
-<!-- verified: a96bc0a | sources: src-tauri/src/main.rs, src-tauri/src/db.rs, src/main.js, src/task-queue.js, src-tauri/tauri.conf.json, index.html, src-tauri/src/runtime.rs, src/metadata-writes.js -->
+<!-- verified: 633063d | sources: src-tauri/src/main.rs, src-tauri/src/db.rs, src/main.js, src/task-queue.js, src-tauri/tauri.conf.json, index.html, src-tauri/src/runtime.rs, src/metadata-writes.js -->
 
 # Architecture
 
