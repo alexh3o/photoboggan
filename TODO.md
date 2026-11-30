@@ -56,7 +56,6 @@
 - [ ] *feat* `metadata`: allow writing to xmp sidecar instead of embedded xmp
 - [ ] *chore* `semantic`: add content search score setting filter to recipes
 - [ ] *fix* `semantic`: some field are mentionned as non content analyzed but skipped during analyze (videos without thumbs)
-- [ ] *feat* `files`: show additional filetypes (whitelist) that are opened with default OS app
 
 ## ⚖️ Undecided
 
@@ -67,6 +66,7 @@
 - [ ] *refactor* `semantic`: allow larger scores
 - [ ] *feat* `collection`: database data dashboard (hash, phash, face scanned, content analyzed, thumbnails)
 - [ ] *feat* `duplicates`: prefilter duplicates search targets to reduce scan/ search time
+- [ ] *feat* `files`: show additional filetypes (whitelist) that are opened with default OS app
 
 ## ❄️ Cold storage
 

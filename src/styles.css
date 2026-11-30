@@ -251,7 +251,7 @@ button.active { background: var(--active-button); border-color: var(--active-but
 .sidebar-section h3 { flex: 0 0 auto; font-size: var(--side-title-size); font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; letter-spacing: 0.06em; }
 .sidebar-section h4 { font-size: var(--side-meta-size); color: var(--text-dim); margin-bottom: 0.5rem; letter-spacing: 0.06em; }
 #sidebar-resizer { flex: 0 0 6px; cursor: col-resize; touch-action: none; background: var(--resizer-bg); border-left: 1px solid var(--border); border-right: 1px solid var(--grid-bg); z-index: 2; }
-#sidebar-resizer:hover, #sidebar-resizer.dragging { background: var(--accent); }
+#sidebar-resizer:hover, #sidebar-resizer.dragging { background: white; }
 #sidebar-panel.hidden + #sidebar-resizer { display: none !important; }
 /* Hauteur : la liste des dossiers prend la place restante mais garde de quoi afficher quelques lignes ; si tout ne tient pas, c'est le panneau
    qui défile (les Filtres ne sont jamais écrasés). */
