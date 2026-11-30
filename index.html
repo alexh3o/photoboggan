@@ -322,7 +322,7 @@
       </aside>
 
       <!-- Poignée de redimensionnement de la barre latérale -->
-      <div id="sidebar-resizer" role="separator" aria-orientation="vertical" data-i18n-aria-label="Resize sidebar" tabindex="0"></div>
+      <div id="sidebar-resizer" class="panel-resizer" role="separator" aria-orientation="vertical" data-i18n-aria-label="Resize sidebar" tabindex="0"></div>
 
       <!-- Grille -->
       <section id="grid-view" class="grid-section">
@@ -457,7 +457,7 @@
         </div>
       </section>
 
-      <div id="preview-resizer" role="separator" aria-orientation="vertical" data-i18n-aria-label="Resize grid and preview" tabindex="0"></div>
+      <div id="preview-resizer" class="panel-resizer" role="separator" aria-orientation="vertical" data-i18n-aria-label="Resize grid and preview" tabindex="0"></div>
 
       <!-- Prévisualisation -->
       <section id="preview-panel" class="preview-section">
@@ -508,7 +508,7 @@
       </section>
 
       <!-- EXIF -->
-      <div id="exif-resizer" role="separator" aria-orientation="vertical" data-i18n-aria-label="Resize info panel" tabindex="0"></div>
+      <div id="exif-resizer" class="panel-resizer" role="separator" aria-orientation="vertical" data-i18n-aria-label="Resize info panel" tabindex="0"></div>
       <aside id="exif-panel" class="exif-section">
         <!-- Left panel tabs : Info (I), Keywords (K) & Description (D), see keywords-panel.js & description-panel.js -->
         <div class="side-tabs" role="tablist" data-i18n-aria-label="Side panel tabs">
@@ -675,7 +675,7 @@
               <button type="button" id="btn-import-recall-date" class="import-recall-btn" hidden data-i18n="Since last import"></button>
             </div>
           </aside>
-          <div id="import-sidebar-resizer" class="import-resizer" role="separator" aria-orientation="vertical" tabindex="0" data-i18n-aria-label="Resize source panel"></div>
+          <div id="import-sidebar-resizer" class="panel-resizer" role="separator" aria-orientation="vertical" tabindex="0" data-i18n-aria-label="Resize source panel"></div>
 
           <!-- Center column: Toolbar, virtualized list/grid, preview -->
           <div class="import-center">
@@ -710,7 +710,7 @@
                 <div id="import-files-canvas" class="import-files-canvas"></div>
                 <p id="import-files-empty" class="import-files-empty" hidden data-i18n="No matching files"></p>
               </div>
-              <div id="import-preview-resizer" class="import-resizer" role="separator" aria-orientation="vertical" tabindex="0" data-i18n-aria-label="Resize preview panel"></div>
+              <div id="import-preview-resizer" class="panel-resizer" role="separator" aria-orientation="vertical" tabindex="0" data-i18n-aria-label="Resize preview panel"></div>
               <div id="import-preview-pane" class="import-preview-pane">
                 <img id="import-preview-img" class="import-preview-img" alt="" hidden />
                 <div id="import-preview-meta" class="import-preview-meta"></div>
@@ -718,7 +718,7 @@
             </div>
           </div>
 
-          <div id="import-dest-resizer" class="import-resizer" role="separator" aria-orientation="vertical" tabindex="0" data-i18n-aria-label="Resize destination panel"></div>
+          <div id="import-dest-resizer" class="panel-resizer" role="separator" aria-orientation="vertical" tabindex="0" data-i18n-aria-label="Resize destination panel"></div>
           <!-- Right column: Destination, recipes (subfolders, collision, post-tasks), launch -->
           <aside class="import-dest-panel">
             <div class="import-block">

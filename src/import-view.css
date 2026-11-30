@@ -145,16 +145,6 @@
   gap: var(--import-dest-pad);
   padding: var(--import-dest-pad);
 }
-.import-resizer {
-  flex: 0 0 6px;
-  cursor: col-resize;
-  touch-action: none;
-  background: var(--resizer-bg);
-  border-left: 1px solid var(--border);
-  border-right: 1px solid var(--border);
-  z-index: 2;
-}
-.import-resizer:hover, .import-resizer.dragging { background: var(--accent); }
 
 .import-block {
   display: flex;

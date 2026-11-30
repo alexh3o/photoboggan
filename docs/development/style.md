@@ -1,4 +1,4 @@
-<!-- verified: aa95769 | sources: src/styles.css, src/tooltip.css, src/keywords.css, src/faces.css, src/albums.css, src/duplicates.css, src/histogram.css, src/map-mode.css, src/list-view.css, src/semantic.css, src/find-raw.css, src/format-filters.css, src/author-filters.css, src/author-rights.css, src/raw-settings.css, src/shooting-filters.css, src/privacy.css, src/batch-rename.css, src/undo.css, src/setup-wizard.css, index.html, src/app-fonts.js -->
+<!-- verified: 3fc3ea9 | sources: src/styles.css, src/tooltip.css, src/keywords.css, src/faces.css, src/albums.css, src/duplicates.css, src/histogram.css, src/map-mode.css, src/list-view.css, src/semantic.css, src/find-raw.css, src/format-filters.css, src/author-filters.css, src/author-rights.css, src/raw-settings.css, src/shooting-filters.css, src/privacy.css, src/batch-rename.css, src/undo.css, src/setup-wizard.css, index.html, src/app-fonts.js -->
 
 # Style and UI conventions
 
@@ -30,7 +30,7 @@ The tables (every CSS variable and where it is defined, the z-index stack, the c
 
 ## Layout skeleton
 
-`body` (flex column, `overflow: hidden`, height 100vh) → `#app` (relative) → title bar (custom, undecorated window; its buttons call the Tauri window API) → `.top-bar` toolbar (labels hidden when narrow by `fitToolbar`, hidden with T and revealed by `.peek` on hover, z-index 900) → main area: left sidebar (folders, albums, people, filters accordion) / central grid and preview / right panel `#exif-panel` (Info and Keywords tabs, `keywords.css`). The grid owns its transient `#grid-scroll-position` pill at z-index 20, above virtual thumbnails but without pointer interaction. Overlays: `#fullscreen-view`, `.modal`s, `.context-menu`, task toasts and `.write-toast`. The DOM of all of it is in `index.html` (one file, every modal included). Resizers: `#sidebar-resizer`, `#preview-resizer`, `#exif-resizer`.
+`body` (flex column, `overflow: hidden`, height 100vh) → `#app` (relative) → title bar (custom, undecorated window; its buttons call the Tauri window API) → `.top-bar` toolbar (labels hidden when narrow by `fitToolbar`, hidden with T and revealed by `.peek` on hover, z-index 900) → main area: left sidebar (folders, albums, people, filters accordion) / central grid and preview / right panel `#exif-panel` (Info and Keywords tabs, `keywords.css`). The grid owns its transient `#grid-scroll-position` pill at z-index 20, above virtual thumbnails but without pointer interaction. Overlays: `#fullscreen-view`, `.modal`s, `.context-menu`, task toasts and `.write-toast`. The DOM of all of it is in `index.html` (one file, every modal included). Resizers: `#sidebar-resizer`, `#preview-resizer`, `#exif-resizer` (shared `.panel-resizer` class, also used by the import view resizers).
 
 ## Reusable patterns
 

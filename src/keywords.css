@@ -7,9 +7,7 @@
 #exif-panel.hidden { width: 0 !important; }
 #exif-panel.resizing { transition: none; }
 
-/* Poignée de redimensionnement, à gauche du panneau (comme celle de la barre latérale) */
-#exif-resizer { flex: 0 0 6px; cursor: col-resize; touch-action: none; background: var(--resizer-bg); border-left: 1px solid var(--border); border-right: 1px solid var(--border); z-index: 2; }
-#exif-resizer:hover, #exif-resizer:focus-visible, #exif-resizer.dragging { background: var(--accent); outline: none; }
+/* Resize handle on the left of the panel (shared styles in .panel-resizer, styles.css) */
 #exif-resizer:has(+ #exif-panel.hidden) { display: none; }
 
 .side-tabs { display: flex; flex: 0 0 auto; border-bottom: 1px solid var(--border); }
