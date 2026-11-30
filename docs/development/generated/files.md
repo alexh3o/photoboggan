@@ -69,7 +69,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `sections.md` | 506 |  |
 | `symbols-js.md` | 1908 |  |
 | `symbols-rust.md` | 1721 |  |
-| `tests.md` | 587 |  |
+| `tests.md` | 590 |  |
 
 ## docs/development/modules
 
@@ -255,7 +255,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `batch_rename.rs` | 870 | Batch rename (F2 on several photos, see docs/development/modules/photo-operations.md). The interface (src/batch-rename.js) evaluates the recipe and sends, for each photo, the new name WITHOUT the extension: this module … |
 | `db.rs` | 781 |  |
 | `duplicates.rs` | 1121 | Duplicate detection, "identical images" part (command `find_duplicates`). Two images are identical when their *image data* is identical, whatever their metadata. For JPEG, PNG and WebP the hashed bytes are the ones that… |
-| `exif.rs` | 2396 |  |
+| `exif.rs` | 2413 |  |
 | `exiftool.rs` | 1384 | Metadata writing via `ExifTool` (<https://exiftool.org>). Executable, in order: user-chosen path in Settings, bundled version (`exiftool` folder in app resources, see scripts/fetch-exiftool.mjs), then `exiftool` from PA… |
 | `face_detect.rs` | 803 | Détection des visages (lot 2) : `YuNet` sur la miniature en cache de chaque photo, mesures de qualité, enregistrement en base avec fusion des visages déjà connus (spec `dev_tools/Evolutions/feat` face recognition v2.md,… |
 | `face_models.rs` | 173 | Files of face detection and recognition: ONNX models (`YuNet`, `SFace`) and the ONNX Runtime library of the platform. They are downloaded on demand from a photoboggan GitHub release (manifest `face_models.json`, prepare… |
@@ -302,7 +302,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `db.rs` | 529 | Tests du catalogue SQLite (db.rs) : mode WAL, mise à niveau idempotente, dossiers suivis, pagination. |
 | `duplicates.rs` | 521 | Tests of the identical-image search: metadata-insensitive hashing, scopes, cache and cancellation. Synthetic files in a temporary folder only. |
 | `exif_rights.rs` | 110 | Tests de l'auteur et des droits (exif.rs) : écriture XMP et IPTC d'un JPEG par le chemin interne, relecture, structure `CreatorContactInfo` conservée, langues alternatives effacées, vérification après écriture. Fichiers… |
-| `exif.rs` | 422 | Regression tests for metadata reading, normalization, priorities, and XMP helpers (exif.rs). Synthetic files in a temporary folder; `ExifTool` writes are tested in tests/exiftool.rs. |
+| `exif.rs` | 568 | Regression tests for metadata reading, normalization, priorities, and XMP helpers (exif.rs). Synthetic files in a temporary folder; `ExifTool` writes are tested in tests/exiftool.rs. |
 | `exiftool_rights.rs` | 67 | Tests des arguments `ExifTool` de l'auteur et des droits (exiftool.rs) : seuls les arguments sont vérifiés ici, `ExifTool` n'est pas lancé. Un JPEG reçoit aussi l'IPTC et l'EXIF ; les autres formats (sidecar XMP) ne reç… |
 | `exiftool.rs` | 1239 | Tests du chemin d'écriture `ExifTool` (exiftool.rs). Rapides : verrous par chemin, échappement des valeurs, choix de la cible. Aucun processus `ExifTool` n'est lancé. Intégration (`cargo test -- --ignored`) : écritures … |
 | `face_detect.rs` | 46 | Tests of `face_detect.rs`: orientation conversions of face rectangles, and the shared defaults file (faceSettings, keys the frontend reads). |

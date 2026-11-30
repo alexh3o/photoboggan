@@ -197,143 +197,143 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `pub ExifMetadata` · L7
 - `xmp_value` · L55
 - *struct* `pub JpegSegment` · L90 — Segment de l'en-tête d'un JPEG : position dans le fichier, marqueur et début du contenu (après les deux octets de longueur).
-- `pub JpegSegment::content` · L101
-- *struct* `pub JpegSegments` · L106 — Segments de l'en-tête d'un JPEG, jusqu'au début des données image (SOS) ou à la fin du fichier (EOI). Les octets de remplissage 0xFF et
-- `pub jpeg_segments` · L112
-- `JpegSegments::next` · L120
-- `JpegSegments::stop` · L147 — Termine le parcours (les appels suivants ne renvoient plus rien).
-- `find_jpeg_xmp_segment` · L155 — Segment APP1 du paquet XMP d'un JPEG : (début du segment, fin, début du paquet).
-- `pub read_embedded_jpeg_xmp` · L161
-- `read_embedded_xmp` · L170 — Paquet XMP intégré au fichier : segment APP1 d'un JPEG, ou item XMP d'un HEIC / HEIF.
-- `xmp_orientation` · L177 — XMP `tiff:Orientation` (1 to 8) of a packet, None if absent or invalid.
-- `pub read_xmp_orientation` · L182 — XMP `tiff:Orientation` of an image: its own packet for a JPEG (where the writers put it), else its sidecar (see orientation.rs).
-- *struct* `JpegFields` · L191 — Champs lus dans les segments d'un JPEG : IPTC (mots-clés 2:25, titre `ObjectName` 2:05, description Caption 2:120) et commentaire JPEG (COM…
-- `text_from_bytes` · L203 — Texte d'un champ binaire : UTF-8 s'il est valide, sinon Latin-1 (anciens commentaires JPEG).
-- `read_jpeg_fields` · L210
-- *struct* `ParsedXmp` · L263 — Contenu XMP utile d'un fichier (paquet intégré, puis sidecar pour ce qui manque).
-- `parse_xmp` · L290
-- `parse_xmp_with` · L294
-- `pub valid_gps` · L379 — Coordonnées utilisables : nombres finis dans les bornes, et pas exactement (0, 0), valeur écrite par des appareils sans position.
-- `pub flash_fired` · L390 — Le flash s'est-il déclenché ? (bit 0 du tag Flash : 0x19, 0x05, 0x01… oui ; 0x00, 0x10, 0x18, 0x20… non)
-- `xmp_flash_fired` · L395 — Valeur XMP exif:Fired (« True » / « False », attribut ou élément de la structure exif:Flash).
-- `exif_gps_coordinate` · L405 — Coordonnée EXIF : degrés, minutes, secondes (trois rationnels) et référence (N/S ou E/W), en degrés décimaux signés.
-- `exif_gps` · L417
-- `pub parse_xmp_gps_coordinate` · L424 — Coordonnée XMP : « DDD,MM,SSk » ou « DDD,MM.mmk » (k = N, S, E ou W, forme de la norme XMP), ou nombre décimal signé (écrit par certains ou…
-- `xmp_gps` · L438
-- *struct* `pub TextSources` · L475 — Valeur de chaque source, dans l'ordre de `TITLE_SOURCE_IDS` et `DESCRIPTION_SOURCE_IDS` (None : absente ou vide).
-- *struct* `pub Rights` · L504 — Auteurs et droits retenus à la lecture (colonnes `author`, `copyright`, `credit`, `usage_terms` et `author_email` de la base). Plusieurs au…
-- *struct* `pub RightsSources` · L514 — Valeur de chaque source des champs d'auteur et de droits, dans l'ordre des `*_SOURCE_IDS` (None : absente ou vide).
-- *struct* `pub ContactInfo` · L525 — Structure XMP `Iptc4xmpCore:CreatorContactInfo` (coordonnées du créateur). L'interface n'en modifie que l'e-mail, mais toute la structure e…
-- `pub split_authors` · L539 — Auteurs d'une saisie : séparés par « ; », espaces de début et de fin retirés, entrées vides écartées.
-- `xmp_creators` · L544 — Auteurs de `dc:creator` (liste ordonnée `rdf:Seq`, ou texte simple écrit par certains outils), sous la forme « A; B ».
-- `xmp_struct_body` · L555 — Contenu de la première propriété XMP de nom local `local_name` écrite en élément (préfixe quelconque, casse ignorée) ; None si absente ou v…
-- `xml_local_value` · L583 — Valeur du champ de nom local `local_name` dans le contenu d'une structure XMP, écrit en attribut (`pfx:Nom="…"`) ou en élément
-- `parse_contact_info` · L623 — Structure `Iptc4xmpCore:CreatorContactInfo` d'un paquet XMP (champs en éléments ou en attributs d'un `rdf:Description` imbriqué).
-- `pub order_indices` · L639 — Indices de `order` dans `ids` : chaque identifiant doit y figurer une fois.
-- `pub set_read_priority` · L654 — Règle l'ordre de priorité à la lecture d'un type de métadonnée (`kind` : « keywords », « title », « description », « rating », « color »,
-- `resolve_text` · L678 — Première source non vide dans l'ordre de priorité.
-- `pub clean_text` · L684 — Texte nettoyé : fins de ligne unifiées (`\n`), caractères nuls et espaces de début et de fin retirés ; None s'il ne reste rien
-- `pub clean_title` · L691 — Titre : une seule ligne.
-- `pub clean_exif_description` · L698
-- `xmp_text` · L704 — Propriété texte d'un paquet XMP (`qualified_name`, ex. « dc:title ») : attribut, élément simple, ou liste de langues (`rdf:Alt`, valeur
-- `exif_xp_text` · L743 — Champ EXIF « XP » de Windows (`XPTitle`, `XPComment`, `XPKeywords`) : UTF-16 little-endian terminé par un zéro, en type Byte ou Undefined.
-- `exif_user_comment` · L754 — EXIF `UserComment` : 8 octets de jeu de caractères (« ASCII », « UNICODE » = UTF-16 dans l'ordre d'octets du fichier, zéros = non précisé)
-- `pub normalize_color_flag` · L776 — Convertit une valeur xmp:Label en clé de couleur (« none » si vide ou non reconnue, ex. « Approved »).
-- `pub label_for_color_flag` · L792 — Valeur à écrire dans xmp:Label pour une couleur : `Ok(None)` pour « none » (le label est retiré).
-- `stars_from_percent` · L801 — Note en étoiles d'un pourcentage Microsoft (1, 25, 50, 75, 99 pour 1 à 5 étoiles ; valeurs intermédiaires arrondies à l'étoile la plus proc…
-- `color_from_number` · L813 — Couleur d'un numéro digiKam `ColorLabel` ou Photoshop Urgency (même table qu'à l'écriture, voir `color_to_urgency_and_digikam`) ; 0 = aucun…
-- `xmp_ratings` · L830 — Notes XMP d'un paquet, dans l'ordre de `RATING_SOURCE_IDS` : xmp:Rating (préfixe ancien « xap » accepté), MicrosoftPhoto:Rating (pourcentag…
-- `xmp_colors` · L841 — Couleurs XMP d'un paquet, dans l'ordre de `COLOR_SOURCE_IDS` : xmp:Label (nom de couleur ; un libellé qui n'est pas une couleur est ignoré),
-- `pick_from_digikam` · L851 — Fanion d'un numéro digiKam `PickLabel` : 0 aucun, 1 rejeté, 2 en attente, 3 accepté.
-- `pick_from_xmpdm` · L862 — Fanion d'un numéro xmpDM:pick (Lightroom) : -1 rejeté, 0 aucun, 1 retenu.
-- `xmp_picks` · L873 — Fanions pick d'un paquet XMP, dans l'ordre de `PICK_SOURCE_IDS` : digiKam:PickLabel, xmpDM:pick, xmpDM:good (booléen : true = retenu,
-- `pub read_marking` · L893 — Valeur normalisée d'un fanion pick demandé par l'interface (« none », « pending », « picked » ou « rejected »).
-- `pub read_marking_without_sidecar` · L897
-- `read_marking_with` · L901
-- `read_jpeg_xmp_prefix` · L930 — XMP packet of a JPEG if it lies within its first `limit` bytes (None otherwise: the caller reads further).
-- `pub marking_mismatch` · L940 — Check after a marking write: the file, read back as the interface reads it (read orders included), must show each requested value
-- `pub normalize_pick_flag` · L955
-- `parse_xmp_subjects` · L966 — Mots-clés à plat d'un paquet XMP (dc:subject).
-- `xmp_list_items` · L990 — Éléments `rdf:li` de la première propriété XMP de nom local `local_name` (ex. « `TagsList` »), quel que soit le préfixe de namespace utilisé
-- `hierarchy_paths` · L1032 — Chemins hiérarchiques d'une propriété XMP : chaque entrée (« A/B/C » ou « A|B|C ») devient la liste de ses niveaux.
-- `parse_hierarchical_keywords` · L1060 — Mots-clés hiérarchiques d'un paquet XMP : le premier schéma qui contient des données, dans l'ordre de priorité réglé (par défaut digiKam,
-- `pub decode_xml_entities` · L1073 — Décode les entités XML (`&lt;`, `&amp;`, `&#39;`…) en une seule passe : `&amp;lt;` donne `&lt;`, jamais `<`.
-- `acdsee_category_paths` · L1099 — Catégories `ACDSee` : la propriété `acdsee:categories` contient, en texte, un arbre XML (échappé dans le paquet) :
-- `pub acdsee_categories_value` · L1147 — Valeur de `acdsee:categories` (arbre XML en texte, voir `acdsee_category_paths`) pour les mots-clés actifs `paths` : chemins fusionnés en u…
-- `add_hierarchical_leaves` · L1180 — Ajoute aux mots-clés à plat (`meta.keywords`) le nom des mots-clés hiérarchiques actifs, pour que le filtre et le panneau Info
-- `xml_unescape` · L1193 — Decodes XML entities from an XMP value. Delegates to `decode_xml_entities` so numeric references such as `&#39;`
-- `read_image_dimensions` · L1199 — Lit les dimensions réelles dans l'en-tête du fichier (JPEG : marqueur SOF, PNG : IHDR).
-- `video_date_taken` · L1219 — Date de la vidéo : celle du sidecar XMP (exif:DateTimeOriginal, xmp:CreateDate ou photoshop:DateCreated) si elle y figure,
-- `apply_parsed_xmp` · L1235 — Remplit les champs XMP de `meta` (sources XMP de la note, de la couleur, du titre et de la description ; mots-clés).
-- `resolve_values` · L1255 — Note, couleur, fanion, titre, description et coordonnées GPS retenus : la première source présente dans l'ordre de priorité réglé.
-- `lock_read` · L1277
-- `read_video_metadata` · L1283 — Métadonnées d'une vidéo : note, couleur et mots-clés du sidecar XMP (`video.mp4.xmp` ou `video.xmp`) et date. Le fichier vidéo lui-même
-- `keep` · L1294 — Remplace `slot` par `value` quand celle-ci existe (une source qui ne connaît pas la valeur ne doit pas effacer celle d'une autre).
-- `pub read_exif` · L1298
-- `pub read_exif_without_sidecar` · L1302
-- `read_exif_with` · L1306
-- `pub color_to_urgency_and_digikam` · L1437 — Conversion des flags couleur standard vers digikam et photoshop (numériques)
-- `remove_xmp_attribute` · L1453 — Helper pour supprimer un attribut XMP existant (ex: photoshop:Urgency ou digikam:ColorLabel)
-- *struct* `pub XmpEdit` · L1483 — Marquage demandé : seules les valeurs fournies sont modifiées.
-- `pub XmpEdit::adds_values` · L1494 — Vrai si la modification écrit une valeur (et pas seulement un retrait) : seule elle justifie de créer un paquet XMP ou un sidecar.
-- `pub pick_values` · L1503 — Valeurs écrites pour un fanion pick : (digiKam:PickLabel, xmpDM:pick, xmpDM:good). `good` est un booléen : sans fanion (ou « en attente »,
-- `remove_xmp_element` · L1513 — Retire une propriété XMP exprimée en élément (`<nom>…</nom>` ou `<nom/>`) ; la forme attribut est traitée par `remove_xmp_attribute`.
-- `pub strip_xmp_marks` · L1536 — Retire d'un paquet XMP tous les marquages (note, couleur, fanions pick / rejet), quelle que soit la forme (attribut ou élément) :
-- `pub write_xmp_metadata` · L1550 — Writes rating, color label and/or pick flag via `ExifTool` (see `XmpEdit`).
-- `xml_escape_text` · L1554
-- `remove_xmp_list_property` · L1560 — Retire tous les éléments XMP de nom local `local_name` (casse ignorée, préfixe quelconque, ou seulement `only_prefix` s'il est donné),
-- `insert_description_children` · L1593 — Insère `children` à la fin du premier `rdf:Description` (rouvert s'il est auto-fermant), en déclarant les namespaces manquants sur cet élém…
-- `matching_description_end` · L1628 — Finds the closing `</rdf:Description>` matching an already-opened `<rdf:Description>`, skipping nested `<rdf:Description>` elements.
-- *struct* `pub MetadataUpdate` · L1659 — Modifications de métadonnées à écrire dans un fichier : un champ `None` est laissé tel quel. Titre ou description vide : retiré de toutes
-- *struct* `pub RegionWrite` · L1679 — Zone de visage à écrire : coin haut-gauche et taille normalisés, repère de l'image STOCKÉE (avant orientation EXIF), nom (None : sans nom).
-- *struct* `pub RegionsUpdate` · L1689 — Zones de visage d'un fichier et dimensions de l'image stockée (`AppliedToDimensions` de MWG ; 0 : inconnues, non écrites).
-- `pub MetadataUpdate::clean_title` · L1697 — Titre à écrire, nettoyé (une ligne) ; chaîne vide pour le retirer.
-- `pub MetadataUpdate::clean_description` · L1702 — Description à écrire, nettoyée ; chaîne vide pour la retirer.
-- `pub MetadataUpdate::adds_values` · L1707 — Vrai si l'écriture ajoute au moins une valeur (sinon elle ne fait que retirer : un sidecar absent n'est pas créé).
-- `pub MetadataUpdate::author_list` · L1717 — Auteurs à écrire (séparés par « ; » dans la saisie), nettoyés ; liste vide pour les retirer.
-- `pub MetadataUpdate::clean_copyright` · L1722 — Mention de copyright, crédit, conditions d'utilisation et e-mail : une seule ligne, espaces de début et de fin retirés ; chaîne vide pour r…
-- `pub MetadataUpdate::clean_credit` · L1726
-- `pub MetadataUpdate::clean_usage_terms` · L1730
-- `pub MetadataUpdate::clean_author_email` · L1734
-- `MetadataUpdate::adds_rights` · L1739 — Vrai si l'écriture ajoute au moins une valeur d'auteur ou de droits (sinon elle ne fait que retirer).
-- `pub keyword_leaves` · L1748 — Noms à plat des mots-clés (dernier niveau de chaque chemin), sans doublon (casse ignorée) : dc:subject, IPTC, `XPKeywords`.
-- `pub update_xmp_regions` · L1773 — Remplace les zones de visage du paquet XMP : les structures MWG (`<préfixe>:Regions`) et Microsoft (`<préfixe>:RegionInfo`) existantes sont
-- `pub read_face_regions` · L1821 — Zones de visage d'un fichier telles qu'il les contient (paquet intégré, sinon sidecar), quel que soit le réglage de lecture des visages :
-- `pub read_face_regions_without_sidecar` · L1830 — Face regions stored inside the image file itself, ignoring any `.xmp` sidecar (used for sidecar conflict detection).
-- `pub rotate_xmp_regions` · L1837 — Resized copies with pixel rotation (resize.rs): only face regions in the XMP packet are rotated to match the output image
-- *struct* `PhotoshopResource` · L1854
-- `parse_photoshop_resources` · L1857 — Ressources « 8BIM » d'un segment Photoshop (contenu après l'en-tête), plus les octets éventuels qui les suivent, conservés tels quels.
-- `pub truncate_utf8` · L1878
-- `pub image_gone` · L1885
-- *struct* `pub SidecarTarget` · L1890 — Sidecar an image's metadata is written to (see `sidecar_target`).
-- `pub sidecar_target` · L1904 — XMP sidecar of an image: `photo.ext.xmp` if it exists; otherwise `photo.xmp` (compatible name: Lightroom, digiKam option) if it exists and
-- `find_case_insensitive_file` · L1927
-- `pub sidecar_target_from_dir_entries` · L1941 — Resolves the write target on case-sensitive filesystems using the single `read_dir` already needed to check siblings.
-- `is_sidecar_writer_photo` · L1975
-- `pub has_same_stem_sibling` · L1982 — True if another file of the folder with the same name without extension (case ignored), not a `.xmp`, shares `photo.xmp` with the image.
-- `shares_sidecar_with_sidecar_writer` · L1988 — Same as `has_same_stem_sibling`, restricted to catalogued images that write to a sidecar (anything but JPEG).
-- `same_stem_siblings` · L1993
-- `pub read_sidecar` · L2005 — Content of the sidecar an image reads: `photo.ext.xmp` if it exists, else `photo.xmp`. Never both merged: once an image has its own
-- `pub active_sidecar` · L2011 — The sidecar an image reads, if it exists: `photo.ext.xmp`, else `photo.xmp` (the same choice as `read_sidecar`, which reads it). Its
-- `pub sidecar_candidates` · L2019 — Sidecars XMP possibles d'une image, par ordre de priorité : `photo.ext.xmp`, puis `photo.xmp` (nom compatible digiKam). Seul endroit
-- *struct* `pub SidecarConflict` · L2025 — Sidecar `.xmp` that still supplies an old value when a JPEG/HEIC file is modified or erased in-place.
-- `pub detect_sidecar_conflict` · L2034 — Returns a `SidecarConflict` when `path` is written in-file (JPEG/HEIC), has an active `.xmp` sidecar,
-- `pub write_metadata` · L2045 — Writes `update` (keywords, title, description, rights, regions, GPS) to the file or its sidecar via `ExifTool`.
-- `pub text_mismatch` · L2051 — Vérification après écriture du titre et de la description : chaque source écrite doit contenir la valeur demandée (coupée à la longueur
-- `rights_mismatch` · L2084 — Vérification après écriture de l'auteur et des droits : mêmes sources que pour le titre (XMP toujours, IPTC pour un JPEG, EXIF pour un JPEG…
-- *struct* `pub MetadataEntry` · L2129
-- *struct* `pub MetadataDetails` · L2135
-- `detail_entry` · L2144
-- `read_exif_entries` · L2154
-- `read_xmp_packet` · L2170 — Paquet XMP du fichier : celui intégré au JPEG, sinon le sidecar (`photo.jpg.xmp` ou `photo.xmp`).
-- `pub xml_tag_end` · L2176 — Fin (position du `>`) de la balise XML qui commence en `start`, en ignorant les `>` des valeurs entre guillemets.
-- `xml_attributes` · L2189
-- `list_xmp_properties` · L2206 — Liste à plat les propriétés d'un paquet XMP : attributs de `rdf:Description` et éléments simples ;
-- `iptc_dataset_name` · L2264
-- `collect_iptc_datasets` · L2278 — Jeux de données IPTC (enregistrement 2) d'un bloc IPTC ; les valeurs répétées d'un même champ (mots-clés) sont regroupées.
-- `read_iptc_entries` · L2307
-- `pub jpeg_has_legacy_non_utf8_iptc` · L2324 — Returns true if `path` is a JPEG whose IPTC block contains non-UTF-8 (e.g. Latin-1) record-2 values
-- `pub read_metadata_details` · L2364 — Tout ce que la fenêtre « Infos » affiche : fichier, EXIF, XMP et IPTC. Les clés `file` sont traduites côté interface.
+- `pub JpegSegment::content` · L102
+- *struct* `pub JpegSegments` · L107 — Segments de l'en-tête d'un JPEG, jusqu'au début des données image (SOS) ou à la fin du fichier (EOI). Les octets de remplissage 0xFF et
+- `pub jpeg_segments` · L113
+- `JpegSegments::next` · L121
+- `JpegSegments::stop` · L148 — Termine le parcours (les appels suivants ne renvoient plus rien).
+- `pub read_embedded_jpeg_xmp` · L155
+- `read_embedded_xmp` · L160 — Embedded XMP packet of a file: APP1 segment of a JPEG, or XMP item of a HEIC / HEIF.
+- `xmp_orientation` · L167 — XMP `tiff:Orientation` (1 to 8) of a packet, None if absent or invalid.
+- `pub read_xmp_orientation` · L172 — XMP `tiff:Orientation` of an image: its own packet for a JPEG (where the writers put it), else its sidecar (see orientation.rs).
+- *struct* `JpegFields` · L183 — Fields extracted from JPEG header segments in a single streamed pass: embedded XMP packet,
+- `text_from_bytes` · L195 — Text of a binary field: UTF-8 if valid, otherwise Latin-1 (legacy JPEG comments).
+- `read_prefixed_payload` · L206 — Reads the bytes following `expected` within a `payload_len`-byte segment, or skips the payload on mismatch.
+- `scan_jpeg_headers` · L219 — Streams JPEG header segments up to SOS (0xDA) or EOI (0xD9), skipping unused payloads via
+- `for_each_iptc_dataset` · L268 — Iterates over valid IPTC (0x1C) datasets in `iptc`, yielding `(record, dataset, value)`.
+- `parse_jpeg_iptc` · L289 — Parses Photoshop 8BIM IPTC record-2 datasets into `fields`.
+- *struct* `ParsedXmp` · L309 — Contenu XMP utile d'un fichier (paquet intégré, puis sidecar pour ce qui manque).
+- `parse_xmp_sources` · L336
+- `pub valid_gps` · L419 — Coordonnées utilisables : nombres finis dans les bornes, et pas exactement (0, 0), valeur écrite par des appareils sans position.
+- `pub flash_fired` · L430 — Le flash s'est-il déclenché ? (bit 0 du tag Flash : 0x19, 0x05, 0x01… oui ; 0x00, 0x10, 0x18, 0x20… non)
+- `xmp_flash_fired` · L435 — Valeur XMP exif:Fired (« True » / « False », attribut ou élément de la structure exif:Flash).
+- `exif_gps_coordinate` · L445 — Coordonnée EXIF : degrés, minutes, secondes (trois rationnels) et référence (N/S ou E/W), en degrés décimaux signés.
+- `exif_gps` · L457
+- `pub parse_xmp_gps_coordinate` · L464 — Coordonnée XMP : « DDD,MM,SSk » ou « DDD,MM.mmk » (k = N, S, E ou W, forme de la norme XMP), ou nombre décimal signé (écrit par certains ou…
+- `xmp_gps` · L478
+- *struct* `pub TextSources` · L515 — Valeur de chaque source, dans l'ordre de `TITLE_SOURCE_IDS` et `DESCRIPTION_SOURCE_IDS` (None : absente ou vide).
+- *struct* `pub Rights` · L544 — Auteurs et droits retenus à la lecture (colonnes `author`, `copyright`, `credit`, `usage_terms` et `author_email` de la base). Plusieurs au…
+- *struct* `pub RightsSources` · L554 — Valeur de chaque source des champs d'auteur et de droits, dans l'ordre des `*_SOURCE_IDS` (None : absente ou vide).
+- *struct* `pub ContactInfo` · L565 — Structure XMP `Iptc4xmpCore:CreatorContactInfo` (coordonnées du créateur). L'interface n'en modifie que l'e-mail, mais toute la structure e…
+- `pub split_authors` · L579 — Auteurs d'une saisie : séparés par « ; », espaces de début et de fin retirés, entrées vides écartées.
+- `xmp_creators` · L584 — Auteurs de `dc:creator` (liste ordonnée `rdf:Seq`, ou texte simple écrit par certains outils), sous la forme « A; B ».
+- `xmp_struct_body` · L595 — Contenu de la première propriété XMP de nom local `local_name` écrite en élément (préfixe quelconque, casse ignorée) ; None si absente ou v…
+- `xml_local_value` · L623 — Valeur du champ de nom local `local_name` dans le contenu d'une structure XMP, écrit en attribut (`pfx:Nom="…"`) ou en élément
+- `parse_contact_info` · L663 — Structure `Iptc4xmpCore:CreatorContactInfo` d'un paquet XMP (champs en éléments ou en attributs d'un `rdf:Description` imbriqué).
+- `pub order_indices` · L679 — Indices de `order` dans `ids` : chaque identifiant doit y figurer une fois.
+- `pub set_read_priority` · L694 — Règle l'ordre de priorité à la lecture d'un type de métadonnée (`kind` : « keywords », « title », « description », « rating », « color »,
+- `resolve_text` · L718 — Première source non vide dans l'ordre de priorité.
+- `pub clean_text` · L724 — Texte nettoyé : fins de ligne unifiées (`\n`), caractères nuls et espaces de début et de fin retirés ; None s'il ne reste rien
+- `pub clean_title` · L731 — Titre : une seule ligne.
+- `pub clean_exif_description` · L738
+- `xmp_text` · L744 — Propriété texte d'un paquet XMP (`qualified_name`, ex. « dc:title ») : attribut, élément simple, ou liste de langues (`rdf:Alt`, valeur
+- `exif_xp_text` · L783 — Champ EXIF « XP » de Windows (`XPTitle`, `XPComment`, `XPKeywords`) : UTF-16 little-endian terminé par un zéro, en type Byte ou Undefined.
+- `exif_user_comment` · L794 — EXIF `UserComment` : 8 octets de jeu de caractères (« ASCII », « UNICODE » = UTF-16 dans l'ordre d'octets du fichier, zéros = non précisé)
+- `pub normalize_color_flag` · L816 — Convertit une valeur xmp:Label en clé de couleur (« none » si vide ou non reconnue, ex. « Approved »).
+- `pub label_for_color_flag` · L832 — Valeur à écrire dans xmp:Label pour une couleur : `Ok(None)` pour « none » (le label est retiré).
+- `stars_from_percent` · L841 — Note en étoiles d'un pourcentage Microsoft (1, 25, 50, 75, 99 pour 1 à 5 étoiles ; valeurs intermédiaires arrondies à l'étoile la plus proc…
+- `color_from_number` · L853 — Couleur d'un numéro digiKam `ColorLabel` ou Photoshop Urgency (même table qu'à l'écriture, voir `color_to_urgency_and_digikam`) ; 0 = aucun…
+- `xmp_ratings` · L870 — Notes XMP d'un paquet, dans l'ordre de `RATING_SOURCE_IDS` : xmp:Rating (préfixe ancien « xap » accepté), MicrosoftPhoto:Rating (pourcentag…
+- `xmp_colors` · L881 — Couleurs XMP d'un paquet, dans l'ordre de `COLOR_SOURCE_IDS` : xmp:Label (nom de couleur ; un libellé qui n'est pas une couleur est ignoré),
+- `pick_from_digikam` · L891 — Fanion d'un numéro digiKam `PickLabel` : 0 aucun, 1 rejeté, 2 en attente, 3 accepté.
+- `pick_from_xmpdm` · L902 — Fanion d'un numéro xmpDM:pick (Lightroom) : -1 rejeté, 0 aucun, 1 retenu.
+- `xmp_picks` · L913 — Fanions pick d'un paquet XMP, dans l'ordre de `PICK_SOURCE_IDS` : digiKam:PickLabel, xmpDM:pick, xmpDM:good (booléen : true = retenu,
+- `pub read_marking` · L931 — Rating, color and pick of a file, read as `read_exif` reads them (same sources, same merge, same read orders), without the rest:
+- `pub read_marking_without_sidecar` · L935
+- `read_marking_with` · L939
+- `pub marking_mismatch` · L969 — Check after a marking write: the file, read back as the interface reads it (read orders included), must show each requested value
+- `pub normalize_pick_flag` · L984
+- `parse_xmp_subjects` · L995 — Mots-clés à plat d'un paquet XMP (dc:subject).
+- `xmp_list_items` · L1019 — Éléments `rdf:li` de la première propriété XMP de nom local `local_name` (ex. « `TagsList` »), quel que soit le préfixe de namespace utilisé
+- `hierarchy_paths` · L1061 — Chemins hiérarchiques d'une propriété XMP : chaque entrée (« A/B/C » ou « A|B|C ») devient la liste de ses niveaux.
+- `parse_hierarchical_keywords` · L1089 — Mots-clés hiérarchiques d'un paquet XMP : le premier schéma qui contient des données, dans l'ordre de priorité réglé (par défaut digiKam,
+- `pub decode_xml_entities` · L1102 — Décode les entités XML (`&lt;`, `&amp;`, `&#39;`…) en une seule passe : `&amp;lt;` donne `&lt;`, jamais `<`.
+- `acdsee_category_paths` · L1128 — Catégories `ACDSee` : la propriété `acdsee:categories` contient, en texte, un arbre XML (échappé dans le paquet) :
+- `pub acdsee_categories_value` · L1176 — Valeur de `acdsee:categories` (arbre XML en texte, voir `acdsee_category_paths`) pour les mots-clés actifs `paths` : chemins fusionnés en u…
+- `add_hierarchical_leaves` · L1209 — Ajoute aux mots-clés à plat (`meta.keywords`) le nom des mots-clés hiérarchiques actifs, pour que le filtre et le panneau Info
+- `xml_unescape` · L1222 — Decodes XML entities from an XMP value. Delegates to `decode_xml_entities` so numeric references such as `&#39;`
+- `read_image_dimensions` · L1228 — Lit les dimensions réelles dans l'en-tête du fichier (JPEG : marqueur SOF, PNG : IHDR).
+- `video_date_taken` · L1248 — Date de la vidéo : celle du sidecar XMP (exif:DateTimeOriginal, xmp:CreateDate ou photoshop:DateCreated) si elle y figure,
+- `apply_parsed_xmp` · L1264 — Remplit les champs XMP de `meta` (sources XMP de la note, de la couleur, du titre et de la description ; mots-clés).
+- `resolve_values` · L1284 — Note, couleur, fanion, titre, description et coordonnées GPS retenus : la première source présente dans l'ordre de priorité réglé.
+- `lock_read` · L1306
+- `read_video_metadata` · L1312 — Métadonnées d'une vidéo : note, couleur et mots-clés du sidecar XMP (`video.mp4.xmp` ou `video.xmp`) et date. Le fichier vidéo lui-même
+- `keep` · L1323 — Remplace `slot` par `value` quand celle-ci existe (une source qui ne connaît pas la valeur ne doit pas effacer celle d'une autre).
+- `pub read_exif` · L1327
+- `pub read_exif_without_sidecar` · L1331
+- `read_exif_with` · L1335
+- `pub color_to_urgency_and_digikam` · L1471 — Conversion des flags couleur standard vers digikam et photoshop (numériques)
+- `remove_xmp_attribute` · L1487 — Helper pour supprimer un attribut XMP existant (ex: photoshop:Urgency ou digikam:ColorLabel)
+- *struct* `pub XmpEdit` · L1517 — Marquage demandé : seules les valeurs fournies sont modifiées.
+- `pub XmpEdit::adds_values` · L1528 — Vrai si la modification écrit une valeur (et pas seulement un retrait) : seule elle justifie de créer un paquet XMP ou un sidecar.
+- `pub pick_values` · L1537 — Valeurs écrites pour un fanion pick : (digiKam:PickLabel, xmpDM:pick, xmpDM:good). `good` est un booléen : sans fanion (ou « en attente »,
+- `remove_xmp_element` · L1547 — Retire une propriété XMP exprimée en élément (`<nom>…</nom>` ou `<nom/>`) ; la forme attribut est traitée par `remove_xmp_attribute`.
+- `pub strip_xmp_marks` · L1570 — Retire d'un paquet XMP tous les marquages (note, couleur, fanions pick / rejet), quelle que soit la forme (attribut ou élément) :
+- `pub write_xmp_metadata` · L1584 — Writes rating, color label and/or pick flag via `ExifTool` (see `XmpEdit`).
+- `xml_escape_text` · L1588
+- `remove_xmp_list_property` · L1594 — Retire tous les éléments XMP de nom local `local_name` (casse ignorée, préfixe quelconque, ou seulement `only_prefix` s'il est donné),
+- `insert_description_children` · L1627 — Insère `children` à la fin du premier `rdf:Description` (rouvert s'il est auto-fermant), en déclarant les namespaces manquants sur cet élém…
+- `matching_description_end` · L1662 — Finds the closing `</rdf:Description>` matching an already-opened `<rdf:Description>`, skipping nested `<rdf:Description>` elements.
+- *struct* `pub MetadataUpdate` · L1693 — Modifications de métadonnées à écrire dans un fichier : un champ `None` est laissé tel quel. Titre ou description vide : retiré de toutes
+- *struct* `pub RegionWrite` · L1713 — Zone de visage à écrire : coin haut-gauche et taille normalisés, repère de l'image STOCKÉE (avant orientation EXIF), nom (None : sans nom).
+- *struct* `pub RegionsUpdate` · L1723 — Zones de visage d'un fichier et dimensions de l'image stockée (`AppliedToDimensions` de MWG ; 0 : inconnues, non écrites).
+- `pub MetadataUpdate::clean_title` · L1731 — Titre à écrire, nettoyé (une ligne) ; chaîne vide pour le retirer.
+- `pub MetadataUpdate::clean_description` · L1736 — Description à écrire, nettoyée ; chaîne vide pour la retirer.
+- `pub MetadataUpdate::adds_values` · L1741 — Vrai si l'écriture ajoute au moins une valeur (sinon elle ne fait que retirer : un sidecar absent n'est pas créé).
+- `pub MetadataUpdate::author_list` · L1751 — Auteurs à écrire (séparés par « ; » dans la saisie), nettoyés ; liste vide pour les retirer.
+- `pub MetadataUpdate::clean_copyright` · L1756 — Mention de copyright, crédit, conditions d'utilisation et e-mail : une seule ligne, espaces de début et de fin retirés ; chaîne vide pour r…
+- `pub MetadataUpdate::clean_credit` · L1760
+- `pub MetadataUpdate::clean_usage_terms` · L1764
+- `pub MetadataUpdate::clean_author_email` · L1768
+- `MetadataUpdate::adds_rights` · L1773 — Vrai si l'écriture ajoute au moins une valeur d'auteur ou de droits (sinon elle ne fait que retirer).
+- `pub keyword_leaves` · L1782 — Noms à plat des mots-clés (dernier niveau de chaque chemin), sans doublon (casse ignorée) : dc:subject, IPTC, `XPKeywords`.
+- `pub update_xmp_regions` · L1807 — Remplace les zones de visage du paquet XMP : les structures MWG (`<préfixe>:Regions`) et Microsoft (`<préfixe>:RegionInfo`) existantes sont
+- `pub read_face_regions` · L1855 — Zones de visage d'un fichier telles qu'il les contient (paquet intégré, sinon sidecar), quel que soit le réglage de lecture des visages :
+- `pub read_face_regions_without_sidecar` · L1864 — Face regions stored inside the image file itself, ignoring any `.xmp` sidecar (used for sidecar conflict detection).
+- `pub rotate_xmp_regions` · L1871 — Resized copies with pixel rotation (resize.rs): only face regions in the XMP packet are rotated to match the output image
+- *struct* `PhotoshopResource` · L1888
+- `parse_photoshop_resources` · L1891 — Ressources « 8BIM » d'un segment Photoshop (contenu après l'en-tête), plus les octets éventuels qui les suivent, conservés tels quels.
+- `pub truncate_utf8` · L1912
+- `pub image_gone` · L1919
+- *struct* `pub SidecarTarget` · L1924 — Sidecar an image's metadata is written to (see `sidecar_target`).
+- `pub sidecar_target` · L1938 — XMP sidecar of an image: `photo.ext.xmp` if it exists; otherwise `photo.xmp` (compatible name: Lightroom, digiKam option) if it exists and
+- `find_case_insensitive_file` · L1961
+- `pub sidecar_target_from_dir_entries` · L1975 — Resolves the write target on case-sensitive filesystems using the single `read_dir` already needed to check siblings.
+- `is_sidecar_writer_photo` · L2009
+- `pub has_same_stem_sibling` · L2016 — True if another file of the folder with the same name without extension (case ignored), not a `.xmp`, shares `photo.xmp` with the image.
+- `shares_sidecar_with_sidecar_writer` · L2022 — Same as `has_same_stem_sibling`, restricted to catalogued images that write to a sidecar (anything but JPEG).
+- `same_stem_siblings` · L2027
+- `pub read_sidecar` · L2039 — Content of the sidecar an image reads: `photo.ext.xmp` if it exists, else `photo.xmp`. Never both merged: once an image has its own
+- `pub active_sidecar` · L2045 — The sidecar an image reads, if it exists: `photo.ext.xmp`, else `photo.xmp` (the same choice as `read_sidecar`, which reads it). Its
+- `pub sidecar_candidates` · L2053 — Sidecars XMP possibles d'une image, par ordre de priorité : `photo.ext.xmp`, puis `photo.xmp` (nom compatible digiKam). Seul endroit
+- *struct* `pub SidecarConflict` · L2059 — Sidecar `.xmp` that still supplies an old value when a JPEG/HEIC file is modified or erased in-place.
+- `pub detect_sidecar_conflict` · L2068 — Returns a `SidecarConflict` when `path` is written in-file (JPEG/HEIC), has an active `.xmp` sidecar,
+- `pub write_metadata` · L2079 — Writes `update` (keywords, title, description, rights, regions, GPS) to the file or its sidecar via `ExifTool`.
+- `pub text_mismatch` · L2085 — Vérification après écriture du titre et de la description : chaque source écrite doit contenir la valeur demandée (coupée à la longueur
+- `rights_mismatch` · L2118 — Vérification après écriture de l'auteur et des droits : mêmes sources que pour le titre (XMP toujours, IPTC pour un JPEG, EXIF pour un JPEG…
+- *struct* `pub MetadataEntry` · L2163
+- *struct* `pub MetadataDetails` · L2169
+- `detail_entry` · L2178
+- `read_exif_entries` · L2188
+- `read_xmp_packet` · L2204 — Paquet XMP du fichier : celui intégré au JPEG, sinon le sidecar (`photo.jpg.xmp` ou `photo.xmp`).
+- `pub xml_tag_end` · L2210 — Fin (position du `>`) de la balise XML qui commence en `start`, en ignorant les `>` des valeurs entre guillemets.
+- `xml_attributes` · L2223
+- `list_xmp_properties` · L2240 — Liste à plat les propriétés d'un paquet XMP : attributs de `rdf:Description` et éléments simples ;
+- `iptc_dataset_name` · L2298
+- `collect_iptc_datasets` · L2312 — Collects IPTC record-2 datasets from a block, grouping repeated values (e.g. keywords).
+- `read_iptc_entries` · L2324
+- `pub jpeg_has_legacy_non_utf8_iptc` · L2341 — Returns true if `path` is a JPEG whose IPTC block contains non-UTF-8 (e.g. Latin-1) record-2 values
+- `pub read_metadata_details` · L2381 — Tout ce que la fenêtre « Infos » affiche : fichier, EXIF, XMP et IPTC. Les clés `file` sont traduites côté interface.
 
 ## exiftool.rs (80)
 

@@ -1,6 +1,6 @@
 use std::fs;
 use std::path::Path;
-use std::io::Read;
+use std::io::{BufReader, Read};
 use exif::{Context, In, Tag, Value};
 
 #[derive(Default)]
@@ -83,12 +83,13 @@ fn xmp_value(xml: &str, names: &[&str]) -> Option<String> {
     None
 }
 
-const JPEG_XMP_HEADER: &[u8] = b"http://ns.adobe.com/xap/1.0/\0";
+const JPEG_XMP_HEADER: &[u8; 29] = b"http://ns.adobe.com/xap/1.0/\0";
 
 /// Segment de l'en-tête d'un JPEG : position dans le fichier, marqueur et début du contenu (après les deux octets de longueur).
 #[derive(Clone, Copy)]
 pub(crate) struct JpegSegment {
-    /// Début du segment, octets de remplissage 0xFF compris.
+    /// Segment start offset, including leading 0xFF fill bytes (used by tests).
+    #[cfg_attr(not(test), allow(dead_code))]
     pub start: usize,
     /// Fin du segment (exclue).
     pub end: usize,
@@ -151,24 +152,13 @@ impl JpegSegments<'_> {
     }
 }
 
-/// Segment APP1 du paquet XMP d'un JPEG : (début du segment, fin, début du paquet).
-fn find_jpeg_xmp_segment(data: &[u8]) -> Option<(usize, usize, usize)> {
-    jpeg_segments(data)
-        .find(|segment| segment.marker == 0xe1 && segment.content(data).starts_with(JPEG_XMP_HEADER))
-        .map(|segment| (segment.start, segment.end, segment.payload + JPEG_XMP_HEADER.len()))
-}
-
 pub(crate) fn read_embedded_jpeg_xmp(path: &Path) -> Option<String> {
-    let file = fs::File::open(path).ok()?;
-    let mut data = Vec::new();
-    file.take(4 * 1024 * 1024).read_to_end(&mut data).ok()?;
-    let (_, segment_end, packet_start) = find_jpeg_xmp_segment(&data)?;
-    std::str::from_utf8(&data[packet_start..segment_end]).ok().map(str::to_string)
+    scan_jpeg_headers(path, true).xmp
 }
 
-/// Paquet XMP intégré au fichier : segment APP1 d'un JPEG, ou item XMP d'un HEIC / HEIF.
+/// Embedded XMP packet of a file: APP1 segment of a JPEG, or XMP item of a HEIC / HEIF.
 fn read_embedded_xmp(path: &Path) -> Option<String> {
-    // Vidéo : pas de paquet XMP intégré lu (inutile et coûteux sur un gros fichier), seul le sidecar compte.
+    // Video: never read an embedded XMP packet (costly on large files); only the sidecar counts.
     if crate::video::is_video_path(path) { return None; }
     if crate::heif::is_heif_path(path) { crate::heif::read_xmp(path) } else { read_embedded_jpeg_xmp(path) }
 }
@@ -186,20 +176,22 @@ pub(crate) fn read_xmp_orientation(path: &Path) -> Option<u32> {
     read_sidecar(path).as_deref().and_then(xmp_orientation)
 }
 
-/// Champs lus dans les segments d'un JPEG : IPTC (mots-clés 2:25, titre `ObjectName` 2:05, description Caption 2:120) et commentaire JPEG (COM).
+/// Fields extracted from JPEG header segments in a single streamed pass: embedded XMP packet,
+/// IPTC (keywords 2:25, ObjectName 2:05, Caption 2:120, By-line 2:80, Copyright 2:116, Credit 2:110),
+/// and JPEG comment (COM).
 #[derive(Default)]
 struct JpegFields {
+    xmp: Option<String>,
     keywords: Vec<String>,
     object_name: Option<String>,
     caption: Option<String>,
     comment: Option<String>,
-    /// IPTC By-line (2:80, répétable), `CopyrightNotice` (2:116) et Credit (2:110).
     by_lines: Vec<String>,
     copyright: Option<String>,
     credit: Option<String>,
 }
 
-/// Texte d'un champ binaire : UTF-8 s'il est valide, sinon Latin-1 (anciens commentaires JPEG).
+/// Text of a binary field: UTF-8 if valid, otherwise Latin-1 (legacy JPEG comments).
 fn text_from_bytes(bytes: &[u8]) -> String {
     match std::str::from_utf8(bytes) {
         Ok(text) => text.to_string(),
@@ -207,55 +199,109 @@ fn text_from_bytes(bytes: &[u8]) -> String {
     }
 }
 
-fn read_jpeg_fields(path: &Path) -> JpegFields {
+const MAX_JPEG_HEADER_BYTES: usize = 16 * 1024 * 1024;
+const MAX_JPEG_SEGMENTS: usize = 4096;
+
+/// Reads the bytes following `expected` within a `payload_len`-byte segment, or skips the payload on mismatch.
+fn read_prefixed_payload<const N: usize>(reader: &mut BufReader<fs::File>, payload_len: usize, expected: &[u8; N]) -> std::io::Result<Option<Vec<u8>>> {
+    if payload_len < N { reader.seek_relative(payload_len as i64)?; return Ok(None); }
+    let mut prefix = [0u8; N];
+    reader.read_exact(&mut prefix)?;
+    let rest = payload_len - N;
+    if &prefix != expected { reader.seek_relative(rest as i64)?; return Ok(None); }
+    let mut data = vec![0u8; rest];
+    reader.read_exact(&mut data)?;
+    Ok(Some(data))
+}
+
+/// Streams JPEG header segments up to SOS (0xDA) or EOI (0xD9), skipping unused payloads via
+/// `seek_relative`. Returns immediately after checking the 2-byte SOI (`FF D8`) on non-JPEG files.
+fn scan_jpeg_headers(path: &Path, xmp_only: bool) -> JpegFields {
     let mut fields = JpegFields::default();
-    let Ok(file) = fs::File::open(path) else { return fields; };
-    let mut bytes = Vec::new();
-    if file.take(16 * 1024 * 1024).read_to_end(&mut bytes).is_err() { return fields; }
-    for segment in jpeg_segments(&bytes) {
-        let marker = segment.marker;
-        let data = segment.content(&bytes);
-        if marker == 0xfe && fields.comment.is_none() {
-            fields.comment = clean_text(&text_from_bytes(data));
+    let Ok(mut file) = fs::File::open(path) else { return fields; };
+    let mut header = [0u8; 2];
+    if file.read_exact(&mut header).is_err() || header != [0xff, 0xd8] { return fields; }
+    let mut reader = BufReader::new(file);
+    let (mut bytes_seen, mut segments, mut xmp_seen) = (2usize, 0usize, false);
+    while segments < MAX_JPEG_SEGMENTS && bytes_seen < MAX_JPEG_HEADER_BYTES {
+        let mut byte = [0u8; 1];
+        if reader.read_exact(&mut byte).is_err() || byte[0] != 0xff { break; }
+        bytes_seen += 1;
+        while byte[0] == 0xff {
+            if bytes_seen >= MAX_JPEG_HEADER_BYTES || reader.read_exact(&mut byte).is_err() { return fields; }
+            bytes_seen += 1;
         }
-        if marker == 0xed && data.starts_with(PHOTOSHOP_HEADER) {
-            let (resources, _) = parse_photoshop_resources(&data[PHOTOSHOP_HEADER.len()..]);
-            for iptc in resources.iter().filter(|resource| resource.id == IPTC_RESOURCE_ID).map(|resource| resource.data.as_slice()) {
-                let mut q = 0;
-                while q + 5 <= iptc.len() {
-                    if iptc[q] != 0x1c { q += 1; continue; }
-                    let record = iptc[q + 1]; let dataset = iptc[q + 2];
-                    let mut value_len = u16::from_be_bytes([iptc[q + 3], iptc[q + 4]]) as usize;
-                    let mut header = 5;
-                    if value_len & 0x8000 != 0 {
-                        let n = value_len & 0x7fff;
-                        if n == 0 || n > 4 || q + 5 + n > iptc.len() { break; }
-                        value_len = 0;
-                        for byte in &iptc[q + 5..q + 5 + n] { value_len = (value_len << 8) | *byte as usize; }
-                        header += n;
-                    }
-                    if q + header + value_len > iptc.len() { break; }
-                    let value = &iptc[q + header..q + header + value_len];
-                    if record == 2 && dataset == 25 {
-                        let word = String::from_utf8_lossy(value).trim().to_string();
-                        if !word.is_empty() && !fields.keywords.contains(&word) { fields.keywords.push(word); }
-                    } else if record == 2 && dataset == 5 && fields.object_name.is_none() {
-                        fields.object_name = clean_text(&String::from_utf8_lossy(value));
-                    } else if record == 2 && dataset == 120 && fields.caption.is_none() {
-                        fields.caption = clean_text(&String::from_utf8_lossy(value));
-                    } else if record == 2 && dataset == 80 {
-                        if let Some(name) = clean_title(&String::from_utf8_lossy(value)) { fields.by_lines.push(name); }
-                    } else if record == 2 && dataset == 116 && fields.copyright.is_none() {
-                        fields.copyright = clean_title(&String::from_utf8_lossy(value));
-                    } else if record == 2 && dataset == 110 && fields.credit.is_none() {
-                        fields.credit = clean_title(&String::from_utf8_lossy(value));
-                    }
-                    q += header + value_len;
+        let marker = byte[0];
+        if marker == 0xda || marker == 0xd9 { break; }
+        segments += 1;
+        if marker == 0x01 || (0xd0..=0xd7).contains(&marker) { continue; }
+        if reader.read_exact(&mut header).is_err() { break; }
+        let length = u16::from_be_bytes(header) as usize;
+        if length < 2 || bytes_seen.saturating_add(length) > MAX_JPEG_HEADER_BYTES { break; }
+        bytes_seen += length;
+        let payload_len = length - 2;
+        match marker {
+            0xe1 if !xmp_seen => {
+                let Ok(matched) = read_prefixed_payload(&mut reader, payload_len, JPEG_XMP_HEADER) else { break; };
+                if let Some(packet) = matched {
+                    xmp_seen = true;
+                    fields.xmp = String::from_utf8(packet).ok();
+                    if xmp_only { break; }
                 }
             }
+            0xfe if !xmp_only && fields.comment.is_none() => {
+                let mut data = vec![0u8; payload_len];
+                if reader.read_exact(&mut data).is_err() { break; }
+                fields.comment = clean_text(&text_from_bytes(&data));
+            }
+            0xed if !xmp_only => {
+                let Ok(matched) = read_prefixed_payload(&mut reader, payload_len, PHOTOSHOP_HEADER) else { break; };
+                if let Some(data) = matched { parse_jpeg_iptc(&data, &mut fields); }
+            }
+            _ => if reader.seek_relative(payload_len as i64).is_err() { break; },
         }
     }
     fields
+}
+
+/// Iterates over valid IPTC (0x1C) datasets in `iptc`, yielding `(record, dataset, value)`.
+fn for_each_iptc_dataset(iptc: &[u8], mut visit: impl FnMut(u8, u8, &[u8])) {
+    let mut q = 0;
+    while q + 5 <= iptc.len() {
+        if iptc[q] != 0x1c { q += 1; continue; }
+        let (record, dataset) = (iptc[q + 1], iptc[q + 2]);
+        let mut value_len = u16::from_be_bytes([iptc[q + 3], iptc[q + 4]]) as usize;
+        let mut header = 5;
+        if value_len & 0x8000 != 0 {
+            let n = value_len & 0x7fff;
+            if n == 0 || n > 4 || q + 5 + n > iptc.len() { break; }
+            value_len = 0;
+            for byte in &iptc[q + 5..q + 5 + n] { value_len = (value_len << 8) | *byte as usize; }
+            header += n;
+        }
+        if q + header + value_len > iptc.len() { break; }
+        visit(record, dataset, &iptc[q + header..q + header + value_len]);
+        q += header + value_len;
+    }
+}
+
+/// Parses Photoshop 8BIM IPTC record-2 datasets into `fields`.
+fn parse_jpeg_iptc(payload: &[u8], fields: &mut JpegFields) {
+    let (resources, _) = parse_photoshop_resources(payload);
+    for iptc in resources.iter().filter(|resource| resource.id == IPTC_RESOURCE_ID).map(|resource| resource.data.as_slice()) {
+        for_each_iptc_dataset(iptc, |record, dataset, value| match (record, dataset) {
+            (2, 25) => {
+                let word = String::from_utf8_lossy(value).trim().to_string();
+                if !word.is_empty() && !fields.keywords.contains(&word) { fields.keywords.push(word); }
+            }
+            (2, 5) if fields.object_name.is_none() => fields.object_name = clean_text(&String::from_utf8_lossy(value)),
+            (2, 120) if fields.caption.is_none() => fields.caption = clean_text(&String::from_utf8_lossy(value)),
+            (2, 80) => if let Some(name) = clean_title(&String::from_utf8_lossy(value)) { fields.by_lines.push(name); },
+            (2, 116) if fields.copyright.is_none() => fields.copyright = clean_title(&String::from_utf8_lossy(value)),
+            (2, 110) if fields.credit.is_none() => fields.credit = clean_title(&String::from_utf8_lossy(value)),
+            _ => {}
+        });
+    }
 }
 
 /// Contenu XMP utile d'un fichier (paquet intégré, puis sidecar pour ce qui manque).
@@ -287,13 +333,7 @@ struct ParsedXmp {
     contact: Option<ContactInfo>,
 }
 
-fn parse_xmp(path: &Path) -> ParsedXmp {
-    parse_xmp_with(path, true)
-}
-
-fn parse_xmp_with(path: &Path, include_sidecar: bool) -> ParsedXmp {
-    // Only the sidecar in use (see read_sidecar): `photo.jpg.xmp`, else the compatible name `photo.xmp`.
-    let sources = if include_sidecar { read_sidecar(path) } else { None };
+fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> ParsedXmp {
     let mut keywords = Vec::new();
     let mut hierarchical: Vec<Vec<String>> = Vec::new();
     let mut ratings: [Option<i32>; 3] = Default::default();
@@ -340,14 +380,14 @@ fn parse_xmp_with(path: &Path, include_sidecar: bool) -> ParsedXmp {
         if rights.usage_terms[0].is_none() { rights.usage_terms[0] = xmp_text(xml, "xmpRights:UsageTerms"); }
         if contact.is_none() { contact = parse_contact_info(xml); }
     };
-    // Le fichier image fait foi quand il contient un paquet XMP.
-    if let Some(embedded) = read_embedded_xmp(path) {
+    // The embedded packet takes precedence when present; the sidecar fills in missing fields.
+    if let Some(embedded) = embedded {
         keywords = parse_xmp_subjects(&embedded);
         hierarchical = parse_hierarchical_keywords(&embedded);
         if read_faces { face_regions = crate::faces::parse_regions(&embedded); }
         read_sources(&embedded);
     }
-    if let Some(text) = sources {
+    if let Some(text) = sidecar {
         if keywords.is_empty() { keywords = parse_xmp_subjects(&text); }
         if hierarchical.is_empty() { hierarchical = parse_hierarchical_keywords(&text); }
         if read_faces && face_regions.is_empty() { face_regions = crate::faces::parse_regions(&text); }
@@ -883,11 +923,9 @@ fn xmp_picks(xml: &str) -> [Option<&'static str>; 3] {
     ]
 }
 
-/// Valeur normalisée d'un fanion pick demandé par l'interface (« none », « pending », « picked » ou « rejected »).
 /// Rating, color and pick of a file, read as `read_exif` reads them (same sources, same merge, same read orders), without the rest:
-/// used to check a marking write at a negligible cost. `read_exif` costs ~10 ms on a JPEG (4 MB read for the XMP, IPTC, EXIF) and ~30 ms on
-/// a TIFF-based RAW (whole file read by the EXIF reader), as much as the write itself.
-/// - XMP: the packet of a JPEG (first 64 KB: APP1 segments come first) or of a HEIC, then the sidecar for the sources still missing;
+/// used to check a marking write at a negligible cost.
+/// - XMP: the streamed APP1 packet of a JPEG or XMP item of a HEIC, then the sidecar for the sources still missing;
 /// - EXIF `Rating` / `RatingPercent` (Windows): JPEG only, and only if the internal writer does not ignore EXIF. In a RAW they are never
 ///   written (`ExifTool` writes to the sidecar): not read, so a RAW whose EXIF rating comes first in the read order is not checked on that source.
 pub fn read_marking(path: &Path) -> ExifMetadata {
@@ -903,7 +941,7 @@ fn read_marking_with(path: &Path, include_sidecar: bool) -> ExifMetadata {
     let extension = path.extension().and_then(|value| value.to_str()).unwrap_or_default().to_ascii_lowercase();
     let jpeg = matches!(extension.as_str(), "jpg" | "jpeg");
     let embedded = if jpeg {
-        read_jpeg_xmp_prefix(path, 64 * 1024).or_else(|| read_embedded_jpeg_xmp(path))
+        read_embedded_jpeg_xmp(path)
     } else if crate::heif::is_heif_path(path) {
         crate::heif::read_xmp(path)
     } else {
@@ -924,15 +962,6 @@ fn read_marking_with(path: &Path, include_sidecar: bool) -> ExifMetadata {
     }
     resolve_values(&mut meta);
     meta
-}
-
-/// XMP packet of a JPEG if it lies within its first `limit` bytes (None otherwise: the caller reads further).
-fn read_jpeg_xmp_prefix(path: &Path, limit: u64) -> Option<String> {
-    let file = fs::File::open(path).ok()?;
-    let mut data = Vec::new();
-    file.take(limit).read_to_end(&mut data).ok()?;
-    let (_, segment_end, packet_start) = find_jpeg_xmp_segment(&data)?;
-    std::str::from_utf8(&data[packet_start..segment_end]).ok().map(str::to_string)
 }
 
 /// Check after a marking write: the file, read back as the interface reads it (read orders included), must show each requested value
@@ -1282,7 +1311,7 @@ fn lock_read<T>(lock: &std::sync::RwLock<T>) -> std::sync::RwLockReadGuard<'_, T
 /// n'est pas lu : ni EXIF, ni IPTC, ni dimensions (l'interface apprend le ratio depuis la miniature).
 fn read_video_metadata(path: &Path) -> ExifMetadata {
     let mut meta = ExifMetadata::default();
-    apply_parsed_xmp(&mut meta, parse_xmp(path));
+    apply_parsed_xmp(&mut meta, parse_xmp_sources(None, read_sidecar(path)));
     add_hierarchical_leaves(&mut meta);
     resolve_values(&mut meta);
     meta.date_taken = video_date_taken(path);
@@ -1308,12 +1337,17 @@ fn read_exif_with(path: &Path, include_sidecar: bool) -> ExifMetadata {
         return if include_sidecar { read_video_metadata(path) } else { ExifMetadata::default() };
     }
     let mut meta = ExifMetadata::default();
-    let parsed = parse_xmp_with(path, include_sidecar);
+    let (embedded_xmp, jpeg) = if crate::heif::is_heif_path(path) {
+        (crate::heif::read_xmp(path), JpegFields::default())
+    } else {
+        let mut jpeg = scan_jpeg_headers(path, false);
+        (jpeg.xmp.take(), jpeg)
+    };
+    let parsed = parse_xmp_sources(embedded_xmp, include_sidecar.then(|| read_sidecar(path)).flatten());
     let xmp_orientation = parsed.orientation;
     apply_parsed_xmp(&mut meta, parsed);
     let mut exif_orientation: Option<u32> = None;
     let mut keywords: Vec<String> = meta.keywords.split(", ").filter(|s| !s.is_empty()).map(str::to_string).collect();
-    let jpeg = read_jpeg_fields(path);
     for word in jpeg.keywords { if !keywords.contains(&word) { keywords.push(word); } }
     meta.keywords = keywords.join(", ");
     meta.text_sources.title[2] = jpeg.object_name;
@@ -1847,8 +1881,8 @@ pub(crate) fn rotate_xmp_regions(xml: &str, orientation: u32, width: i64, height
     update_xmp_regions(xml, &RegionsUpdate { regions: rotated, width, height })
 }
 
-// « Photoshop 3.0 » suivi d'un octet nul.
-const PHOTOSHOP_HEADER: &[u8] = &[80, 104, 111, 116, 111, 115, 104, 111, 112, 32, 51, 46, 48, 0];
+// "Photoshop 3.0" followed by a NUL byte.
+const PHOTOSHOP_HEADER: &[u8; 14] = b"Photoshop 3.0\0";
 const IPTC_RESOURCE_ID: u16 = 0x0404;
 
 struct PhotoshopResource { id: u16, data: Vec<u8> }
@@ -2274,34 +2308,17 @@ fn iptc_dataset_name(dataset: u8) -> String {
     name.to_string()
 }
 
-/// Jeux de données IPTC (enregistrement 2) d'un bloc IPTC ; les valeurs répétées d'un même champ (mots-clés) sont regroupées.
+/// Collects IPTC record-2 datasets from a block, grouping repeated values (e.g. keywords).
 fn collect_iptc_datasets(iptc: &[u8], grouped: &mut Vec<(u8, Vec<String>)>) {
-    let mut q = 0;
-    while q + 5 <= iptc.len() {
-        if iptc[q] != 0x1c { q += 1; continue; }
-        let record = iptc[q + 1];
-        let dataset = iptc[q + 2];
-        let mut value_len = u16::from_be_bytes([iptc[q + 3], iptc[q + 4]]) as usize;
-        let mut header = 5;
-        if value_len & 0x8000 != 0 {
-            let n = value_len & 0x7fff;
-            if n == 0 || n > 4 || q + 5 + n > iptc.len() { break; }
-            value_len = 0;
-            for byte in &iptc[q + 5..q + 5 + n] { value_len = (value_len << 8) | *byte as usize; }
-            header += n;
+    for_each_iptc_dataset(iptc, |record, dataset, raw| {
+        if record != 2 { return; }
+        let value = String::from_utf8_lossy(raw).trim().to_string();
+        if value.is_empty() { return; }
+        match grouped.iter_mut().find(|item| item.0 == dataset) {
+            Some(item) => if !item.1.contains(&value) { item.1.push(value); },
+            None => grouped.push((dataset, vec![value])),
         }
-        if q + header + value_len > iptc.len() { break; }
-        if record == 2 {
-            let value = String::from_utf8_lossy(&iptc[q + header..q + header + value_len]).trim().to_string();
-            if !value.is_empty() {
-                match grouped.iter_mut().find(|item| item.0 == dataset) {
-                    Some(item) => { if !item.1.contains(&value) { item.1.push(value); } }
-                    None => grouped.push((dataset, vec![value])),
-                }
-            }
-        }
-        q += header + value_len;
-    }
+    });
 }
 
 fn read_iptc_entries(path: &Path) -> Vec<MetadataEntry> {

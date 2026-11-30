@@ -419,3 +419,149 @@ fn metadata_details_reports_active_sidecar_only_when_present() {
     let sidecar_entry = with_sidecar.file.iter().find(|entry| entry.key == "sidecar").expect("sidecar entry expected");
     assert_eq!(sidecar_entry.value, "plain.jpg.xmp");
 }
+
+// --- Streamed JPEG header scanning ---
+
+fn jpeg_segment_bytes(marker: u8, payload: &[u8]) -> Vec<u8> {
+    let mut out = vec![0xff, marker];
+    out.extend_from_slice(&((payload.len() + 2) as u16).to_be_bytes());
+    out.extend_from_slice(payload);
+    out
+}
+
+/// Builds a Photoshop 3.0 APP13 payload containing one 8BIM IPTC resource (0x0404) with the given record-2 datasets.
+fn iptc_app13_payload(datasets: &[(u8, &[u8])]) -> Vec<u8> {
+    let mut iptc = Vec::new();
+    for &(dataset, value) in datasets {
+        iptc.extend_from_slice(&[0x1c, 2, dataset]);
+        iptc.extend_from_slice(&(value.len() as u16).to_be_bytes());
+        iptc.extend_from_slice(value);
+    }
+    let mut payload = PHOTOSHOP_HEADER.to_vec();
+    payload.extend_from_slice(b"8BIM");
+    payload.extend_from_slice(&IPTC_RESOURCE_ID.to_be_bytes());
+    payload.extend_from_slice(&[0, 0]); // empty Pascal name, padded to even length
+    payload.extend_from_slice(&(iptc.len() as u32).to_be_bytes());
+    payload.extend_from_slice(&iptc);
+    if iptc.len() % 2 == 1 { payload.push(0); }
+    payload
+}
+
+#[test]
+fn streamed_jpeg_headers_read_xmp_iptc_and_com_before_sos() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = jpeg_bytes(16, 16);
+    let mut jpeg = vec![0xff, 0xd8];
+    // EXIF APP1 padded past the default BufReader buffer to exercise prefix-mismatch seek_relative.
+    let mut exif_payload = exif_segment_with_flash(0x01);
+    exif_payload.resize(10_000, 0);
+    jpeg.extend_from_slice(&jpeg_segment_bytes(0xe1, &exif_payload));
+    // Large ICC APP2 segment skipped via seek_relative.
+    let mut icc = b"ICC_PROFILE\0".to_vec();
+    icc.resize(16_000, 0x2a);
+    jpeg.extend_from_slice(&jpeg_segment_bytes(0xe2, &icc));
+    // 0xFF fill bytes and standalone markers (TEM 0x01, RST0 0xD0) before XMP.
+    jpeg.extend_from_slice(&[0xff, 0xff, 0x01, 0xff, 0xd0, 0xff, 0xff]);
+    let xmp = concat!(
+        r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">"#,
+        r#"<rdf:Description xmp:Rating="4" tiff:Orientation="6">"#,
+        r#"<dc:title><rdf:Alt><rdf:li xml:lang="x-default">Sommet</rdf:li></rdf:Alt></dc:title>"#,
+        r#"<dc:subject><rdf:Bag><rdf:li>Montagne</rdf:li></rdf:Bag></dc:subject>"#,
+        r#"</rdf:Description></rdf:RDF></x:xmpmeta>"#,
+    );
+    let mut xmp_payload = JPEG_XMP_HEADER.to_vec();
+    xmp_payload.extend_from_slice(xmp.as_bytes());
+    jpeg.extend_from_slice(&jpeg_segment_bytes(0xe1, &xmp_payload));
+    // IPTC APP13 and COM segments before SOS.
+    let iptc_payload = iptc_app13_payload(&[
+        (25, b"Neige"), (5, b"Titre IPTC"), (120, b"Legende IPTC"),
+        (80, b"Alice"), (116, b"Copyright Alice"), (110, b"Studio"),
+    ]);
+    jpeg.extend_from_slice(&jpeg_segment_bytes(0xed, &iptc_payload));
+    jpeg.extend_from_slice(&jpeg_segment_bytes(0xfe, b"Commentaire JPEG"));
+    // Append original frames (DQT, SOF, DHT, SOS, entropy data, EOI) + large decoy tail after SOS.
+    jpeg.extend_from_slice(&base[2..]);
+    let mut decoy_xmp = JPEG_XMP_HEADER.to_vec();
+    decoy_xmp.extend_from_slice(br#"<x:xmpmeta><rdf:Description xmp:Rating="1"/></x:xmpmeta>"#);
+    jpeg.extend_from_slice(&jpeg_segment_bytes(0xe1, &decoy_xmp));
+    jpeg.extend_from_slice(&vec![0x55; 256 * 1024]);
+
+    let path = write_sample(dir.path(), "streamed.jpg", &jpeg);
+    let embedded = read_embedded_jpeg_xmp(&path).expect("embedded XMP expected");
+    assert!(embedded.contains("Sommet") && !embedded.contains(r#"xmp:Rating="1""#));
+    assert_eq!(read_xmp_orientation(&path), Some(6));
+    assert_eq!(read_marking(&path).rating, 4);
+
+    let meta = read_exif(&path);
+    assert_eq!(meta.rating, 4);
+    assert_eq!(meta.flash, Some(true));
+    assert!(meta.keywords.contains("Montagne") && meta.keywords.contains("Neige"), "{}", meta.keywords);
+    assert_eq!(meta.text_sources.title[2].as_deref(), Some("Titre IPTC"));
+    assert_eq!(meta.text_sources.description[4].as_deref(), Some("Commentaire JPEG"));
+    assert_eq!(meta.text_sources.description[8].as_deref(), Some("Legende IPTC"));
+    assert_eq!(meta.rights_sources.author[2].as_deref(), Some("Alice"));
+    assert_eq!(meta.rights_sources.copyright[2].as_deref(), Some("Copyright Alice"));
+    assert_eq!(meta.rights_sources.credit[1].as_deref(), Some("Studio"));
+}
+
+#[test]
+fn non_jpeg_files_skip_jpeg_header_scan_at_soi() {
+    let dir = tempfile::tempdir().unwrap();
+    let fake_jpeg = with_xmp(&jpeg_bytes(8, 8), r#"<x:xmpmeta><rdf:Description xmp:Rating="5"/></x:xmpmeta>"#);
+    let mut raw = b"II*\0\x08\0\0\0padding-before-embedded-preview".to_vec();
+    raw.extend_from_slice(&fake_jpeg);
+    let mut png = png_bytes(8, 8);
+    png.extend_from_slice(&fake_jpeg);
+
+    for (name, bytes) in [("raw.cr2", raw.as_slice()), ("misnamed.jpg", raw.as_slice()), ("image.png", png.as_slice())] {
+        let path = write_sample(dir.path(), name, bytes);
+        assert_eq!(read_embedded_jpeg_xmp(&path), None, "{name}");
+        let scanned = scan_jpeg_headers(&path, false);
+        assert!(scanned.xmp.is_none() && scanned.comment.is_none() && scanned.keywords.is_empty(), "{name}");
+        assert_eq!(read_exif(&path).rating, 0, "{name}");
+        assert_eq!(read_marking(&path).rating, 0, "{name}");
+    }
+}
+
+#[test]
+fn truncated_or_malformed_jpegs_fail_cleanly_without_panicking() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut trunc_xmp = vec![0xff, 0xd8, 0xff, 0xe1, 0x02, 0x00]; // declares 512 bytes, truncated right after header
+    trunc_xmp.extend_from_slice(JPEG_XMP_HEADER);
+    trunc_xmp.extend_from_slice(b"<x:xmpmeta");
+
+    let mut only_fill = vec![0xff, 0xd8];
+    only_fill.resize(1024, 0xff);
+
+    let cases: &[(&str, &[u8])] = &[
+        ("empty.jpg", b""),
+        ("one_byte.jpg", b"\xff"),
+        ("bare_soi.jpg", b"\xff\xd8"),
+        ("soi_ff.jpg", b"\xff\xd8\xff"),
+        ("bad_marker.jpg", b"\xff\xd8\x00\x10garbage"),
+        ("len_zero.jpg", b"\xff\xd8\xff\xe1\x00\x00payload"),
+        ("len_one.jpg", b"\xff\xd8\xff\xe1\x00\x01payload"),
+        ("trunc_len.jpg", b"\xff\xd8\xff\xe1\x00"),
+        ("trunc_com.jpg", b"\xff\xd8\xff\xfe\x01\x00short"),
+        ("trunc_xmp.jpg", &trunc_xmp),
+        ("only_fill.jpg", &only_fill),
+    ];
+    for &(name, bytes) in cases {
+        let path = write_sample(dir.path(), name, bytes);
+        assert_eq!(read_embedded_jpeg_xmp(&path), None, "{name}");
+        let scanned = scan_jpeg_headers(&path, false);
+        assert!(scanned.xmp.is_none() && scanned.comment.is_none(), "{name}");
+        assert_eq!(read_marking(&path).rating, 0, "{name}");
+        assert_eq!(read_exif(&path).rating, 0, "{name}");
+    }
+
+    // A valid XMP segment before a truncated trailing segment is still returned cleanly.
+    let mut valid_then_trunc = vec![0xff, 0xd8];
+    let mut xmp_payload = JPEG_XMP_HEADER.to_vec();
+    xmp_payload.extend_from_slice(br#"<x:xmpmeta><rdf:Description xmp:Rating="3"/></x:xmpmeta>"#);
+    valid_then_trunc.extend_from_slice(&jpeg_segment_bytes(0xe1, &xmp_payload));
+    valid_then_trunc.extend_from_slice(&[0xff, 0xe2, 0xff, 0xff, 0x01, 0x02]); // truncated APP2
+    let path = write_sample(dir.path(), "valid_then_trunc.jpg", &valid_then_trunc);
+    assert_eq!(read_marking(&path).rating, 3);
+    assert_eq!(read_exif(&path).rating, 3);
+}

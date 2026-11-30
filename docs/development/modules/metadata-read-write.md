@@ -1,4 +1,4 @@
-<!-- verified: 79587c7 | sources: src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/rights.rs, src/metadata-writes.js, src/metadata-settings.js, src/marking-settings.js, src/order-list.js, src/description-panel.js, src/rights-presets.js, src/info-author.js -->
+<!-- verified: e250236 | sources: src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/rights.rs, src/metadata-writes.js, src/metadata-settings.js, src/marking-settings.js, src/order-list.js, src/description-panel.js, src/rights-presets.js, src/info-author.js -->
 # Metadata reading and writing (EXIF / IPTC / XMP, ExifTool, sidecars)
 
 ## Purpose
@@ -22,14 +22,14 @@ Reads the metadata of a photo (camera data, rating, colour, pick, title, descrip
 
 ### Reading a file (`exif::read_exif`)
 Called by `library_sync::read_photo` for every scan and sync. Videos go to `read_video_metadata` (sidecar only, no file read).
-1. `parse_xmp` reads the XMP: the embedded packet (JPEG APP1 via `read_embedded_xmp`, with `HasExtendedXMP` fallback; HEIC via `heif::read_xmp`) and the sidecar chosen by `read_sidecar` (UTF-8 with Latin-1 fallback, never both merged for the same image). For rating, colour, pick, title and description, each source missing in the embedded packet is looked up in the sidecar; face regions come from the embedded packet, else from the sidecar.
-2. `read_jpeg_fields` reads IPTC (keywords, ObjectName, Caption) and the JPEG comment. Legacy non-UTF-8 (Latin-1) IPTC blocks without `1:90` UTF-8 escape are detected by `jpeg_has_legacy_non_utf8_iptc` so writes recode them cleanly.
+1. For non-HEIF images, `scan_jpeg_headers` opens the file once, checks the 2-byte JPEG SOI (`FF D8`), and streams header segments up to SOS/EOI (skipping unused payloads via `seek_relative`) to collect the embedded XMP APP1 packet, IPTC (keywords, ObjectName, Caption, By-line, Copyright, Credit) and the JPEG comment (COM). Non-JPEG files return immediately after the 2-byte check; HEIC files read XMP via `heif::read_xmp`. Legacy non-UTF-8 (Latin-1) IPTC blocks without `1:90` UTF-8 escape are detected by `jpeg_has_legacy_non_utf8_iptc` so writes recode them cleanly.
+2. `parse_xmp_sources` parses the embedded XMP packet and the sidecar chosen by `read_sidecar` (UTF-8 with Latin-1 fallback, never both merged for the same image). For rating, colour, pick, title and description, each source missing in the embedded packet is looked up in the sidecar; face regions come from the embedded packet, else from the sidecar.
 3. For every EXIF source returned by `thumbnails::read_exif_sources` (several for CR3 / RAF): camera data (date, aperture, ISO, lens, size, flash), GPS, orientation, and the Windows fields XPKeywords, XPTitle, XPComment, Rating, RatingPercent, ImageDescription, UserComment. A source that lacks a value never erases the one found by another (`keep`).
 4. Flat keywords are merged without duplicates (XMP `dc:subject`, IPTC, XPKeywords), then `add_hierarchical_leaves`. XMP XML entities, including numeric references such as `&#39;` used for apostrophes by ExifTool, are decoded before values are compared or stored.
 5. `resolve_values` picks, for rating, colour, pick, title, description and GPS, the first source with data in the user's order. `ExifMetadata` keeps every source value (`rating_sources`, `text_sources`…) so that write checks can look at one source.
 6. Orientation is resolved with `orientation::resolve` (see `thumbnails-and-previews.md`); HEIC dimensions and orientation come from the container.
 
-`read_marking` is the cheap version for rating / colour / pick only (the XMP in the first 64 KB of a JPEG, else the whole embedded packet; HEIC through the same `heif::read_xmp` as `read_exif`; plus the sidecar): it is the read-back used to verify a marking write.
+`read_marking` is the cheap version for rating / colour / pick only (the streamed APP1 XMP packet of a JPEG via `read_embedded_jpeg_xmp`; HEIC through the same `heif::read_xmp` as `read_exif`; plus the sidecar): it is the read-back used to verify a marking write.
 
 ### Read priorities
 Six sources lists are in `exif.rs` as `*_SOURCE_IDS` constants with a matching `*_PRIORITY` static: `RATING`, `COLOR`, `PICK`, `TITLE`, `DESCRIPTION`, `GPS`, plus `HIERARCHY_IDS` (5 keyword formats, `HIERARCHY_PRIORITY`) and `faces::REGION_PRIORITY`. The frontend keeps each order in localStorage (`keywordFormatOrder`, `titleFormatOrder`, `descriptionFormatOrder`… one key per kind, listed in `READ_ORDERS` of `metadata-settings.js`; `resolveOrder` in `order-list.js` completes an old stored order with new ids) and sends it with `set_metadata_read_order { kind, order }` (command in `keywords.rs`, forwards to `exif::set_read_priority`; kinds `keywords`, `title`, `description`, `rating`, `color`, `pick`, `gps`, `faces`; `order` must contain each id exactly once, else `invalid_order`; unknown kind → `invalid_kind`). Orders are sent at startup (`initMetadataSettings`) and on each change; a new order only applies to files read afterwards, so the user must rescan. Value 0 is an answer; only absence falls through.
@@ -118,7 +118,7 @@ Marking (rating / colour / pick) does not use this circuit: it goes through `upd
 
 ## How to extend
 1. New written field: add it in `MetadataUpdate` / `XmpEdit` and in `exiftool::metadata_args`, then verify it in `keywords::run_write` read-back and add tests in `tests/exif.rs` / `tests/exiftool.rs` (`../recipes.md`).
-2. New readable source for an existing field: add its id to the `*_SOURCE_IDS` array (extend the `[usize; N]` statics), fill the slot in `read_exif` / `parse_xmp`, add the row to `READ_ORDERS` in `metadata-settings.js` and locale keys in `en.json` / `fr.json`.
+2. New readable source for an existing field: add its id to the `*_SOURCE_IDS` array (extend the `[usize; N]` statics), fill the slot in `read_exif` / `parse_xmp_sources`, add the row to `READ_ORDERS` in `metadata-settings.js` and locale keys in `en.json` / `fr.json`.
 3. New editor tab: `registerEditor` with `pendingItems` returning items for `apply_metadata_changes`.
 
 ## Open questions
