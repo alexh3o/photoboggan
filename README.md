@@ -42,6 +42,14 @@ Downloads are available on the [Releases page](https://github.com/alexh3o/photob
 Photoboggan can be also built from source for other platforms (MacOS, Linux).
 See [BUILDING.md](BUILDING.md) for prerequisites, platform-specific dependencies and compilation instructions.
 
+#### Contributing
+
+Contributing at the moment can be done by:
+
+- Requesting another language, which I can AI-translate for you to review and validate
+- Opening issues for bugs
+- Sharing feedback—good or bad—including confusing workflows
+
 ---
 
 ### Core Strengths
@@ -85,7 +93,7 @@ See [BUILDING.md](BUILDING.md) for prerequisites, platform-specific dependencies
   - Hashes are cached once per photo and reused after metadata-only edits. A **pre-flight estimate** warns before a long first search; precomputation can run in the background and can also ride along with content analysis or integrity checks.
   - **Find the RAW**: jump from any edited JPEG straight to its matching RAW file (by name pattern, shooting time, gear, and exposure settings).
 
-- 💾 **SD card & folder import**
+- ⬇️ **SD card & folder import**
   Plug in a card (or point at any folder) and import only what you need into a folder already tracked by photoboggan. The import view offers a source tree, type/date filters, **Since last import**, date-based or custom subfolders, collision handling, saved recipes, and chained post-import tasks (batch rename, integrity check, faces, duplicate hashes, content analysis). Source files are never modified or deleted.
 
 - 🗺️ **Privacy-first Maps & Geolocation**

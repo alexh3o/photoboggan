@@ -123,7 +123,7 @@ function applyTab() {
   keywordsTabButton.title = compareActive ? t('Keywords panel unavailable in compare mode') : `${t('Keywords')} (K)`;
   descriptionTabButton.disabled = compareActive;
   descriptionTabButton.title = compareActive ? t('Description panel unavailable in compare mode') : `${t('Title and description')} (D)`;
-  infoTabButton.title = `${t('Info')} (J)`;
+  infoTabButton.title = `${t('Info')} (I)`;
   updateTabBadges();
   if (shown === 'keywords') refreshKeywordsPanel();
 }
@@ -135,7 +135,7 @@ function setTab(name) {
   applyTab();
 }
 
-// Raccourcis J (Info), K (Mots-clés) et D (Description) : si le panneau est masqué, il s'ouvre sur cet onglet ; s'il est affiché sur un autre
+// Raccourcis I (Info), K (Mots-clés) et D (Description) : si le panneau est masqué, il s'ouvre sur cet onglet ; s'il est affiché sur un autre
 // onglet, il bascule ;
 // s'il est déjà sur cet onglet, il se masque (comme l'ancienne touche J). Le bouton Info de la barre d'outils garde son rôle : afficher ou masquer
 // le panneau, sur le dernier onglet utilisé.
