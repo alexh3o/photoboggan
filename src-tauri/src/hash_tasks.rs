@@ -174,7 +174,6 @@ struct TargetPhoto {
 }
 
 fn load_scope_photos(conn: &Connection, scope: Option<&Scope>, include_raw: bool) -> Result<Vec<(i64, String, u64, i64)>, String> {
-    let normalize = |path: &str| path.replace('\\', "/");
     let read = |stmt: &mut rusqlite::Statement, args: &[&dyn rusqlite::ToSql]| -> Result<Vec<(i64, String, u64, i64)>, String> {
         let rows = stmt
             .query_map(args, |row| {
@@ -195,15 +194,10 @@ fn load_scope_photos(conn: &Connection, scope: Option<&Scope>, include_raw: bool
             read(&mut conn.prepare(&format!("SELECT {COLS} FROM photos WHERE path IS NOT NULL")).map_err(|e| e.to_string())?, &[])?
         }
         Some(Scope::Folder { path, recursive }) => {
-            let prefix = format!("{}/", normalize(path).trim_end_matches('/'));
-            let mut stmt = conn
-                .prepare(&format!(
-                    "SELECT {COLS} FROM photos WHERE path IS NOT NULL
-                     AND substr(replace(path, char(92), '/'), 1, length(?1)) = ?1
-                     AND (?2 OR instr(substr(replace(path, char(92), '/'), length(?1) + 1), '/') = 0)"
-                ))
-                .map_err(|e| e.to_string())?;
-            read(&mut stmt, &[&prefix, recursive])?
+            let (start, end) = crate::db::folder_bounds(path);
+            let cond = crate::db::folder_range_sql("path", *recursive, 1, 2);
+            let mut stmt = conn.prepare(&format!("SELECT {COLS} FROM photos WHERE path IS NOT NULL AND {cond}")).map_err(|e| e.to_string())?;
+            read(&mut stmt, &[&start, &end])?
         }
         Some(Scope::Paths { paths }) => {
             let mut stmt = conn.prepare(&format!("SELECT {COLS} FROM photos WHERE path = ?1")).map_err(|e| e.to_string())?;

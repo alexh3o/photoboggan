@@ -46,8 +46,7 @@ pub fn init_schema(conn: &Connection) -> rusqlite::Result<()> {
             PRIMARY KEY (photo_id, keyword_id)
         );
         CREATE INDEX IF NOT EXISTS idx_photo_keywords_keyword ON photo_keywords(keyword_id);
-        -- Photos retirées du catalogue : leurs associations ne servent plus (les identifiants ne sont jamais réutilisés).
-        DELETE FROM photo_keywords WHERE photo_id NOT IN (SELECT id FROM photos);",
+        CREATE INDEX IF NOT EXISTS idx_keyword_nodes_name_key ON keyword_nodes(name_key);",
     )
 }
 

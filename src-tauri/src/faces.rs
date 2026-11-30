@@ -376,10 +376,7 @@ pub fn init_schema(conn: &Connection) -> rusqlite::Result<()> {
             height INTEGER NOT NULL DEFAULT 0,
             orientation INTEGER NOT NULL DEFAULT 1,
             needs_review INTEGER NOT NULL DEFAULT 0
-        );
-        -- Photos retirées du catalogue : leurs visages ne servent plus (les identifiants ne sont jamais réutilisés).
-        DELETE FROM faces WHERE photo_id NOT IN (SELECT id FROM photos);
-        DELETE FROM photo_face_scans WHERE photo_id NOT IN (SELECT id FROM photos);",
+        );",
     )?;
     // 5 YuNet landmarks (eyes, nose, mouth corners), 10 normalised floats in the stored image frame: alignment before SFace (batch 3).
     crate::db::add_column(conn, "faces", "landmarks BLOB")?;
@@ -399,8 +396,11 @@ pub fn init_schema(conn: &Connection) -> rusqlite::Result<()> {
             PRIMARY KEY (photo_id, keyword_id)
         );
         CREATE TABLE IF NOT EXISTS photo_face_writes (photo_id INTEGER PRIMARY KEY);
-        DELETE FROM face_keywords WHERE photo_id NOT IN (SELECT id FROM photos);
-        DELETE FROM photo_face_writes WHERE photo_id NOT IN (SELECT id FROM photos);",
+        CREATE INDEX IF NOT EXISTS idx_faces_dirty ON faces(photo_id) WHERE dirty = 1;
+        CREATE INDEX IF NOT EXISTS idx_faces_state_model ON faces(state, model_id, unknown_locked);
+        CREATE INDEX IF NOT EXISTS idx_faces_suggested_person ON faces(suggested_person_id) WHERE suggested_person_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS idx_faces_rejected_person ON faces(rejected_person_id) WHERE rejected_person_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS idx_persons_keyword_node ON persons(keyword_node_id) WHERE keyword_node_id IS NOT NULL;",
     )?;
     // Fusion de personnes (lot 5c, spec §9.5) : la personne absorbée est gardée dans le journal (nom, mot-clé lié, visage représentatif,
     // masquage) avec ses visages, pour pouvoir l'annuler. role : 'person' (visage attribué), 'suggested' (suggestion), 'rejected' (refus).

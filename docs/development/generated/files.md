@@ -61,15 +61,15 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 |---|---:|---|
 | `config.md` | 207 |  |
 | `css.md` | 717 |  |
-| `db-schema.md` | 340 |  |
+| `db-schema.md` | 348 |  |
 | `events.md` | 13 |  |
 | `files.md` | 361 |  |
 | `ipc-commands.md` | 224 |  |
 | `module-deps.md` | 132 |  |
 | `sections.md` | 506 |  |
 | `symbols-js.md` | 1908 |  |
-| `symbols-rust.md` | 1725 |  |
-| `tests.md` | 593 |  |
+| `symbols-rust.md` | 1723 |  |
+| `tests.md` | 596 |  |
 
 ## docs/development/modules
 
@@ -250,26 +250,26 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `albums.rs` | 404 | Albums virtuels : arborescence de dossiers, d'albums manuels et d'albums intelligents, qui n'existent que dans la base (table `album_nodes`). Modèle (choisi avec l'utilisateur) : - trois types de nœuds : `folder` (dossi… |
+| `albums.rs` | 398 | Albums virtuels : arborescence de dossiers, d'albums manuels et d'albums intelligents, qui n'existent que dans la base (table `album_nodes`). Modèle (choisi avec l'utilisateur) : - trois types de nœuds : `folder` (dossi… |
 | `app_log.rs` | 46 | Minimal persistent error log (`<data_dir>/logs/app.log`) for critical backend failures. Release Windows builds use `windows_subsystem = "windows"` (no stderr), so errors written here stay diagnosable. |
 | `batch_rename.rs` | 870 | Batch rename (F2 on several photos, see docs/development/modules/photo-operations.md). The interface (src/batch-rename.js) evaluates the recipe and sends, for each photo, the new name WITHOUT the extension: this module … |
-| `db.rs` | 784 |  |
-| `duplicates.rs` | 1121 | Duplicate detection, "identical images" part (command `find_duplicates`). Two images are identical when their *image data* is identical, whatever their metadata. For JPEG, PNG and WebP the hashed bytes are the ones that… |
+| `db.rs` | 789 |  |
+| `duplicates.rs` | 1113 | Duplicate detection, "identical images" part (command `find_duplicates`). Two images are identical when their *image data* is identical, whatever their metadata. For JPEG, PNG and WebP the hashed bytes are the ones that… |
 | `exif.rs` | 2413 |  |
 | `exiftool.rs` | 1384 | Metadata writing via `ExifTool` (<https://exiftool.org>). Executable, in order: user-chosen path in Settings, bundled version (`exiftool` folder in app resources, see scripts/fetch-exiftool.mjs), then `exiftool` from PA… |
-| `face_detect.rs` | 803 | Détection des visages (lot 2) : `YuNet` sur la miniature en cache de chaque photo, mesures de qualité, enregistrement en base avec fusion des visages déjà connus (spec `dev_tools/Evolutions/feat` face recognition v2.md,… |
+| `face_detect.rs` | 799 | Détection des visages (lot 2) : `YuNet` sur la miniature en cache de chaque photo, mesures de qualité, enregistrement en base avec fusion des visages déjà connus (spec `dev_tools/Evolutions/feat` face recognition v2.md,… |
 | `face_models.rs` | 173 | Files of face detection and recognition: ONNX models (`YuNet`, `SFace`) and the ONNX Runtime library of the platform. They are downloaded on demand from a photoboggan GitHub release (manifest `face_models.json`, prepare… |
 | `face_recognize.rs` | 317 | Reconnaissance des visages (lot 3) : alignement, empreinte `SFace` et attribution à une personne (spec `dev_tools/Evolutions`/ feat face recognition v2.md, §3 étapes 5 à 7 et §5.1). - Alignement : les 5 points de repère… |
 | `faces.rs` | 2049 | Visages : zones de visage lues dans les fichiers (MWG Regions, Microsoft MP, `ACDSee`), personnes et association photo ↔ visage. Modèle (choisi avec l'utilisateur, voir `dev_tools/Evolutions/feat` face recognition v2.md… |
 | `geolocation.rs` | 262 | Effacement et restauration de la géolocalisation des photos (menu contextuel) : seules écritures du GPS dans les fichiers. - Effacer : les coordonnées sont d'abord sauvegardées en base (table `erased_locations`), puis r… |
-| `hash_tasks.rs` | 919 | Background duplicate hash precomputation, pre-flight work counting, settings stats, deletion, and list-view exact hash states. Runs in the shared low-priority background lane (`semantic::background_busy`), commits in ch… |
+| `hash_tasks.rs` | 913 | Background duplicate hash precomputation, pre-flight work counting, settings stats, deletion, and list-view exact hash states. Runs in the shared low-priority background lane (`semantic::background_busy`), commits in ch… |
 | `heif.rs` | 286 | Support HEIC / HEIF (conteneur ISO BMFF : photos d'iPhone, d'Android récents, `.hif` de Canon…). - Décodage des pixels : crate `heic-rs` (Rust pur, sans bibliothèque native à distribuer). Elle applique déjà les rotation… |
 | `import_platform.rs` | 701 | Platform-specific OS layer for SD card and external folder import: removable volume enumeration, free disk space, safe ejection, storage-kind classification, and event-driven OS device watching (Windows & Linux/Unix). |
 | `import.rs` | 1954 | SD card and external folder photo import: OS media detection, two-pass source scan, RAM-only thumbnail/preview streaming, chronological durable copy reusing existing file primitives, incremental import memory, and targe… |
 | `integrity.rs` | 778 | Vérification d'intégrité d'un dossier (commande `integrity_scan`), couplée à la génération des miniatures manquantes. Pour chaque fichier : 1. Intégrité (toujours) : le fichier est décodé. JPEG, HEIC / HEIF : décodeurs … |
-| `keywords.rs` | 986 | Mots-clés hiérarchiques : arborescence (table `keyword_nodes`) et association photo ↔ mot-clé (table `photo_keywords`). Modèle (choisi avec l'utilisateur) : - un nœud de l'arbre = un nom sous un parent (`parent_id` = 0 … |
+| `keywords.rs` | 985 | Mots-clés hiérarchiques : arborescence (table `keyword_nodes`) et association photo ↔ mot-clé (table `photo_keywords`). Modèle (choisi avec l'utilisateur) : - un nœud de l'arbre = un nom sous un parent (`parent_id` = 0 … |
 | `library_sync.rs` | 431 | Synchronisation incrémentale du catalogue avec le disque : fichiers ajoutés, modifiés ou supprimés hors de l'application. Le parcours des dossiers ne lit que la taille et la date de modification (fournies par l'énumérat… |
-| `main.rs` | 3789 |  |
+| `main.rs` | 3812 |  |
 | `model_files.rs` | 177 | Generic handling of downloadable model files (face models, semantic search models, ONNX Runtime library). Each file is described by its release name (`asset`), its local name, its size and its SHA-256 (pinned in a manif… |
 | `onnx_runtime.rs` | 41 | Shared ONNX Runtime environment and session builder (face detection / recognition, semantic search). The library is loaded dynamically (`ort` with `load-dynamic`) from the file downloaded with the models: nothing is loa… |
 | `orientation.rs` | 161 | Lossless rotation: only the orientation tag changes, never the image data (no decoding, no recompression). Orientation values (EXIF 0x0112 and XMP `tiff:Orientation`, 1 to 8) describe how the stored pixels must be turne… |
@@ -283,8 +283,8 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `scan.rs` | 368 | Scan, integrity check, duplicate search orchestration, and task cancellation flags. |
 | `semantic_keywords.rs` | 408 | Keyword suggestions of the semantic search (spec `dev_tools/Evolutions/feat` semantic search `SigLIP` 2.md, §8; decisions and measures in §23). Nothing here writes a keyword: the interface turns an accepted suggestion i… |
 | `semantic_models.rs` | 339 | Files of the semantic search (`SigLIP` 2, spec `dev_tools/Evolutions/feat` semantic search `SigLIP` 2.md, §3): manifest, status, download, import from a folder, deletion. - Manifest `semantic_models.json` (prepared by s… |
-| `semantic_search.rs` | 814 | Searches of the semantic search (spec `dev_tools/Evolutions/feat` semantic search `SigLIP` 2.md, §5.2, §7, §18): in-memory index of the embeddings, text encoder, ranking, relative relevance threshold, idle release. - In… |
-| `semantic.rs` | 1255 | Semantic search with `SigLIP` 2 (spec `dev_tools/Evolutions/feat` semantic search `SigLIP` 2.md): tokenizer, image preprocessing, image and text encoders, fp16 storage of the embeddings, tables and the low-priority scan… |
+| `semantic_search.rs` | 810 | Searches of the semantic search (spec `dev_tools/Evolutions/feat` semantic search `SigLIP` 2.md, §5.2, §7, §18): in-memory index of the embeddings, text encoder, ranking, relative relevance threshold, idle release. - In… |
+| `semantic.rs` | 1251 | Semantic search with `SigLIP` 2 (spec `dev_tools/Evolutions/feat` semantic search `SigLIP` 2.md): tokenizer, image preprocessing, image and text encoders, fp16 storage of the embeddings, tables and the low-priority scan… |
 | `similar.rs` | 574 | Duplicate detection, "similar images" part (command `find_similar_images`): photos that look alike (resized, recompressed, lightly edited, and optionally rotated or mirrored), found with the perceptual hash of phash.rs.… |
 | `stats.rs` | 805 | Statistics of the catalogue for the "Collection statistics" window (stats.js). Read-only: every figure comes from the `photos`, `photo_keywords`, `keyword_nodes`, `faces`, `persons` and `photo_embeddings` tables, comput… |
 | `test_support.rs` | 160 | Aides communes aux tests (compilées uniquement par `cargo test`) : images synthétiques et recherche d'octets. Aucun test ne touche à une vraie photo : tout est fabriqué en mémoire puis écrit dans un dossier temporaire. |
@@ -299,7 +299,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `albums.rs` | 205 | Tests des albums virtuels (albums.rs) : règles de parenté, unicité des noms, déplacement sans cycle, copie, suppression en cascade. |
 | `app_log.rs` | 27 | Unit tests for persistent error logging and log rotation (app_log.rs). |
 | `batch_rename.rs` | 358 | Tests of the batch rename: planning (collisions, sidecars, lengths), execution (swaps, catalogue update) and saved recipes. Files are made in a temporary folder, no real photo is used. |
-| `db.rs` | 539 | Tests du catalogue SQLite (db.rs) : mode WAL, mise à niveau idempotente, dossiers suivis, pagination. |
+| `db.rs` | 680 | Tests du catalogue SQLite (db.rs) : mode WAL, mise à niveau idempotente, dossiers suivis, pagination. |
 | `duplicates.rs` | 521 | Tests of the identical-image search: metadata-insensitive hashing, scopes, cache and cancellation. Synthetic files in a temporary folder only. |
 | `exif_rights.rs` | 110 | Tests de l'auteur et des droits (exif.rs) : écriture XMP et IPTC d'un JPEG par le chemin interne, relecture, structure `CreatorContactInfo` conservée, langues alternatives effacées, vérification après écriture. Fichiers… |
 | `exif.rs` | 568 | Regression tests for metadata reading, normalization, priorities, and XMP helpers (exif.rs). Synthetic files in a temporary folder; `ExifTool` writes are tested in tests/exiftool.rs. |

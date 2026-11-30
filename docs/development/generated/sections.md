@@ -299,11 +299,11 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L179–L216 | 38 | Multiple-choice filter (camera, root folder, format): the suggestion list and chips of the filter panel. |
 | L217–L666 | 450 | Window |
 
-## src-tauri/src/albums.rs (404 lines)
+## src-tauri/src/albums.rs (398 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L314–L400 | 87 | COMMANDES IPC |
+| L308–L394 | 87 | COMMANDES IPC |
 
 ## src-tauri/src/batch_rename.rs (870 lines)
 
@@ -316,7 +316,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L725–L789 | 65 | Commands |
 | L790–L866 | 77 | Saved recipes |
 
-## src-tauri/src/duplicates.rs (1121 lines)
+## src-tauri/src/duplicates.rs (1113 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -325,8 +325,8 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L198–L385 | 188 | Which bytes describe the image |
 | L386–L438 | 53 | Hashing |
 | L439–L607 | 169 | Image-data hash of one file (shared with the semantic scan, semantic.rs) |
-| L608–L796 | 189 | Candidates and cache |
-| L797–L1117 | 321 | Search |
+| L608–L788 | 181 | Candidates and cache |
+| L789–L1109 | 321 | Search |
 
 ## src-tauri/src/exif.rs (2413 lines)
 
@@ -348,15 +348,15 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L309–L582 | 274 | Processus persistants |
 | L583–L1376 | 794 | Écritures (mêmes cibles que l'écriture interne d'exif.rs, plus l'EXIF des JPEG) |
 
-## src-tauri/src/face_detect.rs (803 lines)
+## src-tauri/src/face_detect.rs (799 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L40–L143 | 104 | Réglages (Paramètres > Visages), envoyés par l'interface au démarrage et à chaque changement |
 | L144–L177 | 34 | Orientation : image orientée (miniature) -> image stockée (base, fichiers) |
 | L178–L324 | 147 | Moteur : ONNX Runtime et YuNet |
-| L325–L413 | 89 | Photos à scanner |
-| L414–L799 | 386 | Scan et enregistrement |
+| L325–L409 | 85 | Photos à scanner |
+| L410–L795 | 386 | Scan et enregistrement |
 
 ## src-tauri/src/faces.rs (2049 lines)
 
@@ -373,14 +373,14 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1734–L1905 | 172 | Fusion de personnes et nettoyage (lot 5c, spec §8 et §9.5) |
 | L1906–L2041 | 136 | Zones dessinées à la main en plein écran (lot 5c, spec §9.4) |
 
-## src-tauri/src/hash_tasks.rs (919 lines)
+## src-tauri/src/hash_tasks.rs (913 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L27–L113 | 87 | Single-slot precompute guard & chunk coordination with interactive search |
-| L114–L588 | 475 | Precomputation kinds & progress/report payloads |
-| L589–L718 | 130 | Pre-flight work count (warning dialog & modal coverage indicator) |
-| L719–L919 | 201 | Settings stats, deletion, and list-view states |
+| L114–L582 | 469 | Precomputation kinds & progress/report payloads |
+| L583–L712 | 130 | Pre-flight work count (warning dialog & modal coverage indicator) |
+| L713–L913 | 201 | Settings stats, deletion, and list-view states |
 
 ## src-tauri/src/heif.rs (286 lines)
 
@@ -413,18 +413,18 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L21–L449 | 429 | Platform-specific removable drive enumeration, free space & ejection |
 | L450–L701 | 252 | OS event-driven device watcher (zero polling at rest) |
 
-## src-tauri/src/keywords.rs (986 lines)
+## src-tauri/src/keywords.rs (985 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L259–L696 | 438 | Écriture des mots-clés dans les fichiers |
-| L697–L982 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
+| L258–L695 | 438 | Écriture des mots-clés dans les fichiers |
+| L696–L981 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
 
-## src-tauri/src/main.rs (3789 lines)
+## src-tauri/src/main.rs (3812 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L2955–L3785 | 831 | Programs allowed for "Open with" |
+| L2959–L3808 | 850 | Programs allowed for "Open with" |
 
 ## src-tauri/src/phash.rs (201 lines)
 
@@ -455,7 +455,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 |---|---:|---|
 | L19–L110 | 92 | Priority: background tasks give way to every foreground task |
 
-## src-tauri/src/semantic.rs (1255 lines)
+## src-tauri/src/semantic.rs (1251 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -465,11 +465,11 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L246–L319 | 74 | Encoders |
 | L320–L329 | 10 | Priority: the scan gives way to every foreground task (§6.2) |
 | L330–L380 | 51 | Tables (§5.1) |
-| L381–L511 | 131 | Photos of a scan |
-| L512–L615 | 104 | Pixels of a photo |
-| L616–L695 | 80 | Storage |
-| L696–L1158 | 463 | Scan task (§6) |
-| L1159–L1251 | 93 | Statistics and deletion |
+| L381–L507 | 127 | Photos of a scan |
+| L508–L611 | 104 | Pixels of a photo |
+| L612–L691 | 80 | Storage |
+| L692–L1154 | 463 | Scan task (§6) |
+| L1155–L1247 | 93 | Statistics and deletion |
 
 ## src-tauri/src/semantic_keywords.rs (408 lines)
 
@@ -489,13 +489,13 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L134–L210 | 77 | Paths and status |
 | L211–L335 | 125 | Installation |
 
-## src-tauri/src/semantic_search.rs (814 lines)
+## src-tauri/src/semantic_search.rs (810 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L60–L342 | 283 | Index |
 | L343–L551 | 209 | Cache: index, idle release |
-| L552–L810 | 259 | Scope and search |
+| L552–L806 | 255 | Scope and search |
 
 ## src-tauri/src/update_check.rs (357 lines)
 

@@ -377,16 +377,12 @@ fn select_targets(conn: &Connection, photo_ids: Option<&[i64]>, folder: Option<&
         let rows = statement.query_map(params![DETECTOR_ID, ids_json], map_row).map_err(|error| error.to_string())?;
         crate::keywords::collect_rows(rows)?
     } else {
-        // Même critère que db::get_photos : chemins comparés avec des « / », sous-dossiers selon `recursive`.
+        // Same path comparison rule as `db::get_photos_filtered` (normalised `/`, subfolders when `recursive`).
         let folder = folder.ok_or("Aucune photo visée")?;
-        let prefix = format!("{}/", folder.replace('\\', "/").trim_end_matches('/'));
-        let mut statement = conn
-            .prepare(&format!(
-                "{columns} substr(replace(p.path, char(92), '/'), 1, length(?2)) = ?2
-                 AND (?3 OR instr(substr(replace(p.path, char(92), '/'), length(?2) + 1), '/') = 0)"
-            ))
-            .map_err(|error| error.to_string())?;
-        let rows = statement.query_map(params![DETECTOR_ID, prefix, recursive], map_row).map_err(|error| error.to_string())?;
+        let (start, end) = crate::db::folder_bounds(folder);
+        let cond = crate::db::folder_range_sql("p.path", recursive, 2, 3);
+        let mut statement = conn.prepare(&format!("{columns} {cond}")).map_err(|error| error.to_string())?;
+        let rows = statement.query_map(params![DETECTOR_ID, start, end], map_row).map_err(|error| error.to_string())?;
         crate::keywords::collect_rows(rows)?
     };
     let scan_raw = settings().scan_raw;

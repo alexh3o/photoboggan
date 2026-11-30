@@ -1990,14 +1990,18 @@ fn remove_missing_photos(state: State<'_, AppState>, paths: Vec<String>) -> Resu
         .map(|folder| folder.path)
         .filter(|root| tracked_root_is_reachable(root))
         .collect();
-    let mut removed = Vec::new();
-    for path in paths {
-        let missing = matches!(fs::metadata(&path), Err(error) if error.kind() == std::io::ErrorKind::NotFound);
-        if !missing || !reachable_roots.iter().any(|root| is_inside_folder(root, &path)) { continue; }
-        conn.execute("DELETE FROM photos WHERE path = ?", params![path]).map_err(|error| error.to_string())?;
-        removed.push(path);
+    let missing: Vec<String> = paths.into_iter().filter(|path| {
+        matches!(fs::metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
+            && reachable_roots.iter().any(|root| is_inside_folder(root, path))
+    }).collect();
+    if missing.is_empty() { return Ok(missing); }
+    let tx = conn.unchecked_transaction().map_err(|error| error.to_string())?;
+    {
+        let mut stmt = tx.prepare_cached("DELETE FROM photos WHERE path = ?").map_err(|error| error.to_string())?;
+        for path in &missing { stmt.execute(params![path]).map_err(|error| error.to_string())?; }
     }
-    Ok(removed)
+    tx.commit().map_err(|error| error.to_string())?;
+    Ok(missing)
 }
 
 /// Logs crash-leftover temporary items found during sync to `<storage>/logs`, once per distinct set in a session.
@@ -3224,6 +3228,25 @@ pub(crate) fn init_catalog(db_path: &str) -> Result<DbPool, String> {
     if let Err(error) = private_maps::reload_zones(&conn) { app_log::log_error("Private zones unavailable", error); }
     // Import history & removable media policies: see import.rs.
     import::init_schema(&conn).map_err(|e| format!("Import tables could not be created: {e}"))?;
+    // Clean up child rows automatically when photos leave `photos` (leaves `erased_locations_removed` in geolocation.rs intact).
+    let trigger_deletes: String = [
+        "photo_keywords", "faces", "photo_face_scans", "face_keywords", "photo_face_writes",
+        "photo_embeddings", "photo_embedding_failures", "keyword_suggestion_rejections",
+        "photo_hashes", "photo_hash_failures", "photo_phash", "photo_phash_failures", "album_photos",
+    ]
+    .iter().map(|table| format!("DELETE FROM {table} WHERE photo_id = OLD.id;")).collect::<Vec<_>>().join(" ");
+    conn.execute_batch(&format!("CREATE TRIGGER IF NOT EXISTS photos_cleanup_children AFTER DELETE ON photos BEGIN {trigger_deletes} END;"))
+        .map_err(|e| format!("Database trigger could not be created: {e}"))?;
+    if conn.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0)).unwrap_or(0) < 1 {
+        for table in ["photo_keywords", "faces", "photo_face_scans", "face_keywords", "photo_face_writes", "album_photos"] {
+            conn.execute(&format!("DELETE FROM {table} WHERE photo_id NOT IN (SELECT id FROM photos)"), [])
+                .map_err(|e| format!("Orphan cleanup failed ({table}): {e}"))?;
+        }
+        conn.execute_batch("DROP TRIGGER IF EXISTS album_photos_photo_deleted;")
+            .and_then(|()| semantic::remove_orphans(&conn))
+            .and_then(|()| conn.execute_batch("PRAGMA user_version = 1;"))
+            .map_err(|e| format!("Orphan cleanup failed: {e}"))?;
+    }
     drop(conn);
     Ok(pool)
 }

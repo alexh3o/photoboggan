@@ -7,46 +7,46 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 
 - *struct* `pub AlbumNode` · L26 — Nœud envoyé à l'interface (`parent_id` 0 = racine). `count` : nombre de photos d'un album manuel ; None pour un dossier et un album
 - `pub init_schema` · L36 — Crée les tables à l'ouverture de la base (sans toucher aux données existantes). Appelée par `db::init_db`, après la création de `photos`.
-- `name_key` · L63 — Clé de comparaison d'un nom : casse ignorée.
-- `clean_name` · L68 — Nom accepté pour un nœud (espaces de bord retirés), ou message d'erreur affiché tel quel dans la fenêtre de saisie.
-- `row_to_node` · L75
-- `node_select` · L80 — Requête des nœuds. Le compteur d'un album manuel ne compte pas les photos masquées par l'ensemble de confidentialité actif (privacy.rs).
-- `pub list_nodes` · L90 — Tous les nœuds, à plat (l'interface reconstruit l'arbre d'après `parent_id`).
-- `get_node` · L94
-- `parent_kind` · L101 — Type du parent (None : racine, qui accepte tout).
-- `can_contain` · L108 — Un nœud de type `kind` peut-il être placé sous un parent de type `parent` ? Dossier virtuel ou racine : tout. Album intelligent ou manuel :…
-- `check_parent` · L116 — Vérifie qu'un nœud de type `kind` peut vivre sous `parent_id` ; message d'erreur lisible sinon.
-- `name_taken` · L122 — Le nom est-il déjà pris sous ce parent (hors le nœud `except`) ?
-- `is_self_or_descendant` · L128 — `candidate` est-il `node_id` lui-même ou l'un de ses descendants ? (interdit de déplacer un nœud dans sa propre descendance)
-- `subtree_ids` · L139 — Identifiants du nœud et de tous ses descendants.
-- `pub create_node` · L153 — Crée un nœud sous `parent_id` ; renvoie son identifiant.
-- `pub rename_node` · L162
-- `pub delete_node` · L171 — Supprime le nœud et toute sa descendance (les photos ne sont pas touchées, seules les appartenances aux albums disparaissent).
-- `pub move_node` · L183 — Déplace le nœud sous `new_parent_id`. Un album intelligent déplacé garde ses propres filtres : seul son parent (donc ce dont il hérite) cha…
-- `copy_name` · L194 — Premier nom libre sous `parent_id` de la forme « Nom (copie) », « Nom (copie 2) »…
-- `pub copy_node` · L206 — Copie le nœud sous `new_parent_id` (récursivement pour un dossier ou un album intelligent qui a des enfants). Les filtres propres sont copi…
-- `copy_in` · L216
-- `pub set_filters` · L231 — Enregistre les filtres propres d'un album intelligent (JSON fourni par l'interface).
-- `require_manual` · L240 — Vérifie que le nœud est un album manuel (seul type qui a un contenu choisi à la main).
-- `pub add_photos_listed` · L246 — Ajoute des photos à un album manuel ; renvoie les identifiants réellement ajoutés (ceux déjà présents ou absents du catalogue sont ignorés).
-- `pub add_photos` · L264 — Comme `add_photos_listed`, mais ne renvoie que le nombre de photos ajoutées.
-- `pub remove_photos` · L269 — Retire des photos d'un album manuel (les fichiers et le catalogue ne sont pas touchés) ; renvoie le nombre de photos retirées.
-- `pub replace_photos` · L281 — Remplace tout le contenu d'un album manuel par ces photos, en une seule transaction (rien n'est perdu si l'opération échoue).
-- `pub album_photos` · L297 — Photos d'un album manuel (même colonnes que la liste d'un dossier ; l'interface applique son propre tri).
-- `pub by_id` · L310 — Index id → nœud (aide aux tests et au calcul d'ascendance).
-- `pub get_album_tree` · L318 — ==========================================
-- `pub create_album_node` · L324
-- `pub rename_album_node` · L330
-- `pub delete_album_node` · L336
-- `pub move_album_node` · L342
-- `pub copy_album_node` · L349 — `suffix` : mot traduit ajouté au nom d'une copie (« copie » / « copy »).
-- `pub set_album_filters` · L355
-- `pub memberships` · L361 — Appartenances (album, photo) de tous les albums manuels : l'interface en tire les compteurs des albums intelligents et des dossiers virtuel…
-- `pub get_album_memberships` · L372
-- `pub get_album_photos` · L378
-- `pub add_photos_to_album` · L384
-- `pub remove_photos_from_album` · L390
-- `pub replace_album_photos` · L396
+- `name_key` · L57 — Clé de comparaison d'un nom : casse ignorée.
+- `clean_name` · L62 — Nom accepté pour un nœud (espaces de bord retirés), ou message d'erreur affiché tel quel dans la fenêtre de saisie.
+- `row_to_node` · L69
+- `node_select` · L74 — Requête des nœuds. Le compteur d'un album manuel ne compte pas les photos masquées par l'ensemble de confidentialité actif (privacy.rs).
+- `pub list_nodes` · L84 — Tous les nœuds, à plat (l'interface reconstruit l'arbre d'après `parent_id`).
+- `get_node` · L88
+- `parent_kind` · L95 — Type du parent (None : racine, qui accepte tout).
+- `can_contain` · L102 — Un nœud de type `kind` peut-il être placé sous un parent de type `parent` ? Dossier virtuel ou racine : tout. Album intelligent ou manuel :…
+- `check_parent` · L110 — Vérifie qu'un nœud de type `kind` peut vivre sous `parent_id` ; message d'erreur lisible sinon.
+- `name_taken` · L116 — Le nom est-il déjà pris sous ce parent (hors le nœud `except`) ?
+- `is_self_or_descendant` · L122 — `candidate` est-il `node_id` lui-même ou l'un de ses descendants ? (interdit de déplacer un nœud dans sa propre descendance)
+- `subtree_ids` · L133 — Identifiants du nœud et de tous ses descendants.
+- `pub create_node` · L147 — Crée un nœud sous `parent_id` ; renvoie son identifiant.
+- `pub rename_node` · L156
+- `pub delete_node` · L165 — Supprime le nœud et toute sa descendance (les photos ne sont pas touchées, seules les appartenances aux albums disparaissent).
+- `pub move_node` · L177 — Déplace le nœud sous `new_parent_id`. Un album intelligent déplacé garde ses propres filtres : seul son parent (donc ce dont il hérite) cha…
+- `copy_name` · L188 — Premier nom libre sous `parent_id` de la forme « Nom (copie) », « Nom (copie 2) »…
+- `pub copy_node` · L200 — Copie le nœud sous `new_parent_id` (récursivement pour un dossier ou un album intelligent qui a des enfants). Les filtres propres sont copi…
+- `copy_in` · L210
+- `pub set_filters` · L225 — Enregistre les filtres propres d'un album intelligent (JSON fourni par l'interface).
+- `require_manual` · L234 — Vérifie que le nœud est un album manuel (seul type qui a un contenu choisi à la main).
+- `pub add_photos_listed` · L240 — Ajoute des photos à un album manuel ; renvoie les identifiants réellement ajoutés (ceux déjà présents ou absents du catalogue sont ignorés).
+- `pub add_photos` · L258 — Comme `add_photos_listed`, mais ne renvoie que le nombre de photos ajoutées.
+- `pub remove_photos` · L263 — Retire des photos d'un album manuel (les fichiers et le catalogue ne sont pas touchés) ; renvoie le nombre de photos retirées.
+- `pub replace_photos` · L275 — Remplace tout le contenu d'un album manuel par ces photos, en une seule transaction (rien n'est perdu si l'opération échoue).
+- `pub album_photos` · L291 — Photos d'un album manuel (même colonnes que la liste d'un dossier ; l'interface applique son propre tri).
+- `pub by_id` · L304 — Index id → nœud (aide aux tests et au calcul d'ascendance).
+- `pub get_album_tree` · L312 — ==========================================
+- `pub create_album_node` · L318
+- `pub rename_album_node` · L324
+- `pub delete_album_node` · L330
+- `pub move_album_node` · L336
+- `pub copy_album_node` · L343 — `suffix` : mot traduit ajouté au nom d'une copie (« copie » / « copy »).
+- `pub set_album_filters` · L349
+- `pub memberships` · L355 — Appartenances (album, photo) de tous les albums manuels : l'interface en tire les compteurs des albums intelligents et des dossiers virtuel…
+- `pub get_album_memberships` · L366
+- `pub get_album_photos` · L372
+- `pub add_photos_to_album` · L378
+- `pub remove_photos_from_album` · L384
+- `pub replace_album_photos` · L390
 
 ## app_log.rs (3)
 
@@ -105,40 +105,39 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `pub save_rename_preset` · L854
 - `pub delete_rename_preset` · L861
 
-## db.rs (30)
+## db.rs (29)
 
 - *struct* `pub Photo` · L9
 - `one` · L75
 - *struct* `pub TrackedFolder` · L78
 - `pub add_column` · L85 — Adds a column to an existing table (upgrading an older catalogue without losing data).
 - `pub init_core` · L101
-- `pub get_folders` · L195
-- `pub add_folder` · L214
-- `pub remove_folder` · L223 — Removes a tracked folder and the photos it contained in a single transaction. A photo still covered by another tracked folder
-- `pub photo_from_row` · L266 — Photo d'une ligne du catalogue. Les colonnes qui acceptent NULL (catalogues anciens) prennent une valeur par défaut : une photo n'est
-- `pub get_photos` · L313 — Page de photos, de la plus récente à la plus ancienne (à date égale, par identifiant : l'ordre reste stable d'une page à l'autre).
-- `folder_prefix` · L320
-- `folder_upper_bound` · L327 — Strict upper bound for prefix range queries on normalised paths ending with `/` (ASCII 0x2F):
-- `push_folder_condition` · L334 — Builds the SQL folder predicate and appends its bound parameters (0 when unfiltered, 2 when filtered).
-- *struct* `pub PhotoPrefilter` · L361 — Filters the backend applies BEFORE the list is cut at its limit, so a capped list holds the photos the user is looking for.
-- *struct* `pub ValueRange` · L412 — Inclusive bounds; a missing bound is open.
-- *struct* `pub FolderCriterion` · L418
-- *struct* `pub MapZone` · L424
-- `prefilter_condition` · L440 — SQL condition of a prefilter (`1` when it filters nothing). Its parameters are appended to `values`; placeholders are numbered after
-- `pub get_photos_sorted` · L579 — Page of photos in the interface sort order (`taken`, `modified` or `name`; unknown keys sort by date taken), optionally limited to a
-- *struct* `FolderQueryParts` · L583
-- `build_folder_query_parts` · L591
-- `list_query_sql` · L602
-- `count_query_sql` · L612
-- `pub get_photos_filtered` · L621 — `get_photos_sorted` restricted by a prefilter (see `PhotoPrefilter`).
-- `count_matching` · L668 — Photos matching the folder, an extra condition and a prefilter condition (with its values), counted with the same statement shape.
-- `pub count_photos` · L680 — Number of photos the same query would return without a limit: the interface tells the user when its list is capped.
-- `pub explain_folder_query` · L687
-- `pub get_photos_by_paths` · L728 — Photos of the given paths (duplicate search results), in chunks to stay under the SQLite variable limit. Unknown paths are skipped.
-- `pub get_photos_by_ids` · L743 — Catalog records of a list of photo ids (results of the content search); unknown ids are left out. Order is unspecified.
-- `pub get_folder_counts` · L760 — Nombre de photos et vidéos par dossier (niveau direct, sans les sous-dossiers), sur tout le catalogue et sans filtre.
+- `pub get_folders` · L200
+- `pub add_folder` · L219
+- `pub remove_folder` · L228 — Removes a tracked folder and the photos it contained in a single transaction. A photo still covered by another tracked folder
+- `pub photo_from_row` · L271 — Photo d'une ligne du catalogue. Les colonnes qui acceptent NULL (catalogues anciens) prennent une valeur par défaut : une photo n'est
+- `pub get_photos` · L318 — Page de photos, de la plus récente à la plus ancienne (à date égale, par identifiant : l'ordre reste stable d'une page à l'autre).
+- `pub folder_bounds` · L324 — Normalised `(start, end)` prefix bounds for range queries on `replace(path, char(92), '/')`.
+- `pub folder_range_sql` · L331 — SQL folder range predicate matching `idx_path_norm` (`replace(path, char(92), '/')`) on `path_expr` (e.g. `"path"` or `"p.path"`).
+- *struct* `pub PhotoPrefilter` · L352 — Filters the backend applies BEFORE the list is cut at its limit, so a capped list holds the photos the user is looking for.
+- *struct* `pub ValueRange` · L403 — Inclusive bounds; a missing bound is open.
+- *struct* `pub FolderCriterion` · L409
+- *struct* `pub MapZone` · L415
+- `prefilter_condition` · L431 — SQL condition of a prefilter (`1` when it filters nothing). Its parameters are appended to `values`; placeholders are numbered after
+- `pub get_photos_sorted` · L577 — Page of photos in the interface sort order (`taken`, `modified` or `name`; unknown keys sort by date taken), optionally limited to a
+- *struct* `FolderQueryParts` · L581
+- `build_folder_query_parts` · L589
+- `list_query_sql` · L607
+- `count_query_sql` · L617
+- `pub get_photos_filtered` · L626 — `get_photos_sorted` restricted by a prefilter (see `PhotoPrefilter`).
+- `count_matching` · L673 — Photos matching the folder, an extra condition and a prefilter condition (with its values), counted with the same statement shape.
+- `pub count_photos` · L685 — Number of photos the same query would return without a limit: the interface tells the user when its list is capped.
+- `pub explain_folder_query` · L692
+- `pub get_photos_by_paths` · L733 — Photos of the given paths (duplicate search results), in chunks to stay under the SQLite variable limit. Unknown paths are skipped.
+- `pub get_photos_by_ids` · L748 — Catalog records of a list of photo ids (results of the content search); unknown ids are left out. Order is unspecified.
+- `pub get_folder_counts` · L765 — Nombre de photos et vidéos par dossier (niveau direct, sans les sous-dossiers), sur tout le catalogue et sans filtre.
 
-## duplicates.rs (51)
+## duplicates.rs (50)
 
 - *enum* `pub Scope` · L57 — What to scan. Folder paths follow the catalog convention (`/` or `\`, compared after normalisation).
 - `default_true` · L63
@@ -182,15 +181,14 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `load_cache` · L639
 - `load_failure_cache` · L661
 - `save_dirty_and_failures` · L671
-- `normalize` · L711
-- *struct* `pub Candidate` · L716 — A photo of the catalog taken into a search.
-- `pub load_candidates` · L728 — Photos of the scope, then (when asked) the rest of the library. Videos are left out.
-- `pub load_candidates_filtered` · L781 — Same as `load_candidates`, optionally excluding RAW files when `include_raw` is false.
-- `pub name_candidates` · L791 — For the search by file name, which runs in the interface (the name pattern is a JavaScript regular expression): path, shooting date and
-- `regroup` · L802 — Splits each group by `key`; keeps the buckets of two or more files holding at least one scanned photo. Entries without a key are dropped.
-- `fill_hashes` · L818 — Computes the missing hashes of the files still in a group, in parallel chunks of `HASH_CHUNK_SIZE`, committing after each chunk.
-- `pub run` · L918 — Finds groups of identical images (tests and simple callers).
-- `pub run_with_options` · L923 — Finds groups of identical images with chunked commits, low-priority workers, foreground pauses, rich progress, and failure logging.
+- *struct* `pub Candidate` · L712 — A photo of the catalog taken into a search.
+- `pub load_candidates` · L724 — Photos of the scope, then (when asked) the rest of the library. Videos are left out.
+- `pub load_candidates_filtered` · L773 — Same as `load_candidates`, optionally excluding RAW files when `include_raw` is false.
+- `pub name_candidates` · L783 — For the search by file name, which runs in the interface (the name pattern is a JavaScript regular expression): path, shooting date and
+- `regroup` · L794 — Splits each group by `key`; keeps the buckets of two or more files holding at least one scanned photo. Entries without a key are dropped.
+- `fill_hashes` · L810 — Computes the missing hashes of the files still in a group, in parallel chunks of `HASH_CHUNK_SIZE`, committing after each chunk.
+- `pub run` · L910 — Finds groups of identical images (tests and simple callers).
+- `pub run_with_options` · L915 — Finds groups of identical images with chunked commits, low-priority workers, foreground pauses, rich progress, and failure logging.
 
 ## exif.rs (140)
 
@@ -438,22 +436,22 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `Target` · L331 — Photo visée par un scan : chemin, dimensions de l'image stockée (EXIF), orientation, date de modification du fichier, et « à revérifier »
 - `is_raw_path` · L341
 - `select_targets` · L349 — Photos visées : une sélection (`photo_ids`) ou un dossier (`folder`, sous-dossiers compris si `recursive`). Les vidéos sont exclues, les RAW
-- *struct* `pub ScanTargetCount` · L400
-- `pub count_face_scan_targets` · L407 — Nombre de photos visées (fenêtre de lancement) : toutes, et celles qui n'ont pas encore été scannées avec le détecteur actuel.
-- *struct* `MeasuredFace` · L419 — Visage mesuré, en coordonnées de l'image STOCKÉE, avec son empreinte (None si elle n'a pas pu être calculée).
-- *struct* `PendingFace` · L430 — Visage déjà en base sans empreinte (zone importée, visage du lot 2) : repère de l'image stockée, points de repère s'ils sont connus.
-- *struct* `Analysis` · L437 — Résultat de l'analyse d'une photo : visages détectés, et empreintes calculées pour des visages déjà en base.
-- *struct* `EmbeddingSources` · L446 — Images d'où tirer les empreintes : la miniature (orientée), et l'original décodé à la demande (repère stocké), une fois par photo.
-- `EmbeddingSources::embedding` · L455 — Empreinte d'un visage connu par ses points de repère normalisés dans le repère STOCKÉ et son plus grand côté dans la miniature.
-- `analyse` · L490 — Analyse d'une photo : miniature (générée si absente), détection, mesures, empreintes, conversion vers le repère de l'image stockée.
-- `landmarks_blob` · L540
-- `landmarks_from_blob` · L544
-- `pending_faces` · L552 — Visages sans empreinte du modèle actuel (zones importées, visages du lot 2) des photos visées, par photo.
-- `store_detections` · L587 — Enregistre les visages détectés d'une photo, fusionnés avec ceux déjà en base (spec §7.1) :
-- *struct* `pub ScanFailure` · L687
-- *struct* `pub DetectionReport` · L693
-- `load_session` · L704 — Charge un modèle ONNX (session libérée à la fin de la tâche).
-- `pub detect_faces` · L717 — Détection et reconnaissance des visages d'une sélection (`photo_ids`) ou d'un dossier (`folder`, sous-dossiers selon `recursive`) ;
+- *struct* `pub ScanTargetCount` · L396
+- `pub count_face_scan_targets` · L403 — Nombre de photos visées (fenêtre de lancement) : toutes, et celles qui n'ont pas encore été scannées avec le détecteur actuel.
+- *struct* `MeasuredFace` · L415 — Visage mesuré, en coordonnées de l'image STOCKÉE, avec son empreinte (None si elle n'a pas pu être calculée).
+- *struct* `PendingFace` · L426 — Visage déjà en base sans empreinte (zone importée, visage du lot 2) : repère de l'image stockée, points de repère s'ils sont connus.
+- *struct* `Analysis` · L433 — Résultat de l'analyse d'une photo : visages détectés, et empreintes calculées pour des visages déjà en base.
+- *struct* `EmbeddingSources` · L442 — Images d'où tirer les empreintes : la miniature (orientée), et l'original décodé à la demande (repère stocké), une fois par photo.
+- `EmbeddingSources::embedding` · L451 — Empreinte d'un visage connu par ses points de repère normalisés dans le repère STOCKÉ et son plus grand côté dans la miniature.
+- `analyse` · L486 — Analyse d'une photo : miniature (générée si absente), détection, mesures, empreintes, conversion vers le repère de l'image stockée.
+- `landmarks_blob` · L536
+- `landmarks_from_blob` · L540
+- `pending_faces` · L548 — Visages sans empreinte du modèle actuel (zones importées, visages du lot 2) des photos visées, par photo.
+- `store_detections` · L583 — Enregistre les visages détectés d'une photo, fusionnés avec ceux déjà en base (spec §7.1) :
+- *struct* `pub ScanFailure` · L683
+- *struct* `pub DetectionReport` · L689
+- `load_session` · L700 — Charge un modèle ONNX (session libérée à la fin de la tâche).
+- `pub detect_faces` · L713 — Détection et reconnaissance des visages d'une sélection (`photo_ids`) ou d'un dossier (`folder`, sous-dossiers selon `recursive`) ;
 
 ## face_models.rs (16)
 
@@ -638,25 +636,25 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `pub PrecomputeReport` · L158
 - *struct* `TargetPhoto` · L169
 - `load_scope_photos` · L176
-- `exact_uptodate_set` · L224
-- `exact_failed_set` · L239
-- `similarity_uptodate_set` · L250
-- `similarity_failed_set` · L261
-- *enum* `PhotoWorkOutcome` · L272
-- `pub run_precompute` · L290
-- `pub precompute_hashes` · L542
-- *struct* `pub WorkCount` · L595
-- `pub compute_work_count` · L605
-- `pub count_duplicate_work` · L700
-- *struct* `pub HashKindStats` · L725
-- *struct* `pub DuplicateHashStats` · L736
-- `pub compute_duplicate_hash_stats` · L743
-- `pub get_duplicate_hash_stats` · L856
-- `pub delete_all_hashes` · L861
-- `pub delete_duplicate_hashes` · L873
-- *struct* `pub ExactHashStates` · L881
-- `pub exact_hash_states` · L887
-- `pub get_exact_hash_states` · L915
+- `exact_uptodate_set` · L218
+- `exact_failed_set` · L233
+- `similarity_uptodate_set` · L244
+- `similarity_failed_set` · L255
+- *enum* `PhotoWorkOutcome` · L266
+- `pub run_precompute` · L284
+- `pub precompute_hashes` · L536
+- *struct* `pub WorkCount` · L589
+- `pub compute_work_count` · L599
+- `pub count_duplicate_work` · L694
+- *struct* `pub HashKindStats` · L719
+- *struct* `pub DuplicateHashStats` · L730
+- `pub compute_duplicate_hash_stats` · L737
+- `pub get_duplicate_hash_stats` · L850
+- `pub delete_all_hashes` · L855
+- `pub delete_duplicate_hashes` · L867
+- *struct* `pub ExactHashStates` · L875
+- `pub exact_hash_states` · L881
+- `pub get_exact_hash_states` · L909
 
 ## heif.rs (26)
 
@@ -830,48 +828,48 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 
 - *struct* `pub KeywordNode` · L26 — Nœud de l'arbre envoyé à l'interface (`parent_id` 0 = premier niveau).
 - `pub init_schema` · L34 — Crée les tables à l'ouverture de la base (sans toucher aux données existantes). Appelée par `db::init_db`, après la création de `photos`.
-- `pub name_key` · L55 — Clé de comparaison d'un nom : casse ignorée (« Paris » et « paris » sont le même mot-clé sous un même parent).
-- `pub ensure_node` · L60 — Identifiant du nœud `name` sous `parent_id`, créé s'il n'existe pas encore.
-- `pub store_photo_keywords` · L70 — Standalone transactional wrapper around `store_photo_keywords_in`, used by tests.
-- `pub store_photo_keywords_by_id` · L88 — Stores hierarchical keywords for one photo by `photo_id`, reusing a caller-owned `(parent_id, name_key) -> node_id` cache.
-- `pub store_photo_keywords_in` · L106 — Body of `store_photo_keywords`, without a transaction: the caller provides its own (see `run_write`) and calls
-- `photo_keyword_ids` · L119 — Mots-clés actifs d'une photo (identifiants triés), tels qu'enregistrés en base.
-- `pub collect_rows` · L126 — Lignes d'une requête, en erreur dès que l'une d'elles est illisible : jamais de résultat partiel présenté comme complet.
-- `pub get_keyword_tree` · L132 — Arborescence complète des mots-clés (tous les nœuds, à plat : l'interface reconstruit l'arbre d'après `parent_id`).
-- *struct* `pub KeywordFilterTree` · L146 — Tree nodes and active keyword ids (carried by at least one visible photo) for the sidebar keyword filter.
-- `pub keyword_filter_tree_in` · L151
-- `pub get_keyword_filter_tree` · L179 — Returns the keyword tree and the ids of keywords directly carried by at least one visible photo.
-- `pub keyword_descendant_photos_in` · L187 — For each requested keyword name, returns the ids of visible photos carrying at least one strict descendant
-- `pub get_keyword_descendant_photos` · L219 — Returns visible photo ids matching strict descendants for each keyword name (used by the `~` keyword filter mode).
-- `pub get_photo_keyword_ids` · L227 — Mots-clés actifs de chaque photo d'une sélection, sous forme de paires (identifiant de la photo, identifiant du mot-clé).
-- `pub get_keyword_usage` · L243 — Nombre de photos de la photothèque portant chaque mot-clé (fréquence d'usage : tri de l'autocomplétion).
-- *struct* `pub KeywordWriteItem` · L266 — Métadonnées à écrire dans une photo, chacune facultative (absente = laissée telle quelle) : l'ensemble final des mots-clés actifs
-- *struct* `pub KeywordWritten` · L296
-- *struct* `pub KeywordFailure` · L317
-- *struct* `pub KeywordWriteResult` · L326
-- `node_path` · L338 — Chemin complet (du premier niveau au mot-clé) d'un nœud de l'arbre.
-- `regions_mismatch_with` · L352 — Zones de visage relues après écriture : même nombre et mêmes noms (casse ignorée) que celles écrites, sinon message d'erreur.
-- `verify_written_metadata` · L365 — Verifies that the read-back metadata matches the requested update.
-- `normalized_paths` · L385
-- `push_failure_with_conflict` · L394 — Enregistre l'échec d'une photo : renvoyé à l'interface et tracé dans les logs.
-- `push_failure` · L405
-- *struct* `pub WriteEnv` · L411 — What a batch write needs from the application, given by the commands (`WriteEnv::of`) so that the write logic (`run_write`, `run_rename`,
-- `WriteEnv::of` · L421
-- `run_write` · L433
-- `pub apply_metadata_changes` · L683 — Écrit dans les fichiers, en une seule écriture par fichier, ce que chaque élément demande : l'ensemble final de ses mots-clés, son titre,
-- `validate_name` · L705 — Nom nettoyé (espaces de début et de fin retirés) ; `invalid_name` s'il est vide ou contient un caractère refusé.
-- `pub create_keyword` · L714 — Crée un mot-clé sous `parent_id` (0 = premier niveau). Erreurs : `invalid_name`, `unknown_parent`, `duplicate` (un frère de même nom existe…
-- `subtree_ids` · L737 — Le mot-clé et tous ses descendants.
-- *struct* `pub KeywordDeleteInfo` · L754
-- `pub get_keyword_delete_info` · L763 — Ce que supprimer un mot-clé (et son sous-arbre) entraînerait : de quoi remplir la fenêtre de confirmation.
-- `photos_carrying` · L782 — Photos du catalogue qui portent au moins un des mots-clés `ids`, chacune avec l'ensemble de ses mots-clés actifs moins ceux de `dropped`
-- `restore_person_links` · L811 — Relie de nouveau les personnes déliées par une suppression qui n'a pas abouti (le mot-clé reste dans l'arbre). Au mieux : un échec est trac…
-- `pub delete_subtree` · L826 — Retire de l'arbre le mot-clé et ses descendants, avec leurs associations (une seule transaction).
-- `run_delete` · L841
-- `pub delete_keyword` · L897 — Supprime un mot-clé et son sous-arbre : il est retiré des fichiers de toutes les photos qui le portent, puis de l'arbre.
-- `run_rename` · L911
-- `pub rename_keyword` · L959 — Renomme un mot-clé dans l'arbre et réécrit les fichiers des photos qui le portent, lui ou l'un de ses descendants (même mécanisme que l'app…
-- `pub set_metadata_read_order` · L979 — Sets the reading priority of one metadata kind (`kind`: "keywords", "title", "description", "rating", "color", "pick", "gps", "faces",
+- `pub name_key` · L54 — Clé de comparaison d'un nom : casse ignorée (« Paris » et « paris » sont le même mot-clé sous un même parent).
+- `pub ensure_node` · L59 — Identifiant du nœud `name` sous `parent_id`, créé s'il n'existe pas encore.
+- `pub store_photo_keywords` · L69 — Standalone transactional wrapper around `store_photo_keywords_in`, used by tests.
+- `pub store_photo_keywords_by_id` · L87 — Stores hierarchical keywords for one photo by `photo_id`, reusing a caller-owned `(parent_id, name_key) -> node_id` cache.
+- `pub store_photo_keywords_in` · L105 — Body of `store_photo_keywords`, without a transaction: the caller provides its own (see `run_write`) and calls
+- `photo_keyword_ids` · L118 — Mots-clés actifs d'une photo (identifiants triés), tels qu'enregistrés en base.
+- `pub collect_rows` · L125 — Lignes d'une requête, en erreur dès que l'une d'elles est illisible : jamais de résultat partiel présenté comme complet.
+- `pub get_keyword_tree` · L131 — Arborescence complète des mots-clés (tous les nœuds, à plat : l'interface reconstruit l'arbre d'après `parent_id`).
+- *struct* `pub KeywordFilterTree` · L145 — Tree nodes and active keyword ids (carried by at least one visible photo) for the sidebar keyword filter.
+- `pub keyword_filter_tree_in` · L150
+- `pub get_keyword_filter_tree` · L178 — Returns the keyword tree and the ids of keywords directly carried by at least one visible photo.
+- `pub keyword_descendant_photos_in` · L186 — For each requested keyword name, returns the ids of visible photos carrying at least one strict descendant
+- `pub get_keyword_descendant_photos` · L218 — Returns visible photo ids matching strict descendants for each keyword name (used by the `~` keyword filter mode).
+- `pub get_photo_keyword_ids` · L226 — Mots-clés actifs de chaque photo d'une sélection, sous forme de paires (identifiant de la photo, identifiant du mot-clé).
+- `pub get_keyword_usage` · L242 — Nombre de photos de la photothèque portant chaque mot-clé (fréquence d'usage : tri de l'autocomplétion).
+- *struct* `pub KeywordWriteItem` · L265 — Métadonnées à écrire dans une photo, chacune facultative (absente = laissée telle quelle) : l'ensemble final des mots-clés actifs
+- *struct* `pub KeywordWritten` · L295
+- *struct* `pub KeywordFailure` · L316
+- *struct* `pub KeywordWriteResult` · L325
+- `node_path` · L337 — Chemin complet (du premier niveau au mot-clé) d'un nœud de l'arbre.
+- `regions_mismatch_with` · L351 — Zones de visage relues après écriture : même nombre et mêmes noms (casse ignorée) que celles écrites, sinon message d'erreur.
+- `verify_written_metadata` · L364 — Verifies that the read-back metadata matches the requested update.
+- `normalized_paths` · L384
+- `push_failure_with_conflict` · L393 — Enregistre l'échec d'une photo : renvoyé à l'interface et tracé dans les logs.
+- `push_failure` · L404
+- *struct* `pub WriteEnv` · L410 — What a batch write needs from the application, given by the commands (`WriteEnv::of`) so that the write logic (`run_write`, `run_rename`,
+- `WriteEnv::of` · L420
+- `run_write` · L432
+- `pub apply_metadata_changes` · L682 — Écrit dans les fichiers, en une seule écriture par fichier, ce que chaque élément demande : l'ensemble final de ses mots-clés, son titre,
+- `validate_name` · L704 — Nom nettoyé (espaces de début et de fin retirés) ; `invalid_name` s'il est vide ou contient un caractère refusé.
+- `pub create_keyword` · L713 — Crée un mot-clé sous `parent_id` (0 = premier niveau). Erreurs : `invalid_name`, `unknown_parent`, `duplicate` (un frère de même nom existe…
+- `subtree_ids` · L736 — Le mot-clé et tous ses descendants.
+- *struct* `pub KeywordDeleteInfo` · L753
+- `pub get_keyword_delete_info` · L762 — Ce que supprimer un mot-clé (et son sous-arbre) entraînerait : de quoi remplir la fenêtre de confirmation.
+- `photos_carrying` · L781 — Photos du catalogue qui portent au moins un des mots-clés `ids`, chacune avec l'ensemble de ses mots-clés actifs moins ceux de `dropped`
+- `restore_person_links` · L810 — Relie de nouveau les personnes déliées par une suppression qui n'a pas abouti (le mot-clé reste dans l'arbre). Au mieux : un échec est trac…
+- `pub delete_subtree` · L825 — Retire de l'arbre le mot-clé et ses descendants, avec leurs associations (une seule transaction).
+- `run_delete` · L840
+- `pub delete_keyword` · L896 — Supprime un mot-clé et son sous-arbre : il est retiré des fichiers de toutes les photos qui le portent, puis de l'arbre.
+- `run_rename` · L910
+- `pub rename_keyword` · L958 — Renomme un mot-clé dans l'arbre et réécrit les fichiers des photos qui le portent, lui ou l'un de ses descendants (même mécanisme que l'app…
+- `pub set_metadata_read_order` · L978 — Sets the reading priority of one metadata kind (`kind`: "keywords", "title", "description", "rating", "color", "pick", "gps", "faces",
 
 ## library_sync.rs (21)
 
@@ -1010,86 +1008,86 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `tracked_root_is_reachable` · L1969 — Un dossier suivi est « joignable » s'il existe, ou si son dossier parent existe (dossier supprimé ou renommé hors de l'application).
 - `pub is_inside_folder` · L1974
 - `remove_missing_photos` · L1985 — Synchronisation « paresseuse » avec le disque : l'interface signale les photos qu'elle n'arrive pas à afficher
-- `log_temp_leftovers` · L2004 — Logs crash-leftover temporary items found during sync to `<storage>/logs`, once per distinct set in a session.
-- `check_external_modifications` · L2035 — Checks whether any undo target file or its active sidecar was modified externally since the original action.
-- `sync_library` · L2045 — `excluded`: folders of paused scans, left for the scan to read when it is resumed.
-- `sidecar_already_taken` · L2067 — Réserve dans le dossier de destination le premier nom libre (« photo.jpg », puis « photo (1).jpg », « photo (2).jpg »…) en y créant un fich…
-- *struct* `pub Reserved` · L2074 — Name reserved by `reserve_destination`, and the sidecar that made the first choices unusable (to report: the photo gets another name).
-- `pub Reserved::sidecar_rename` · L2080
-- `pub reserve_destination` · L2089
-- `pub copy_sidecar_with` · L2127 — Copie aussi le sidecar XMP (`photo.jpg.xmp` ou `photo.xmp`) : note, couleur et mots-clés des formats autres que JPEG y sont stockés.
-- `pub copy_sidecar` · L2164
-- `pub lowercase_segments` · L2168
-- `set_verify_cross_drive_moves` · L2176
-- `pub flush_to_disk` · L2181 — Asks the system to write `path` physically to its disk (data and size), not just to its write cache.
-- `pub sync_parent_dir` · L2212 — Linux / macOS: a new or renamed file is durable only once its directory entry is, so the folder is flushed too (best effort: some file
-- `source_snapshot` · L2221
-- `copy_durably_with` · L2228 — Copies `source` to `target` (which must be a disposable temporary path), verifies that `source` kept the same
-- `copy_durably` · L2263 — `fs::copy`, then verifies source stability and flushes the copy to disk: once this returns, the copy is coherent and survives a power cut.
-- `file_sha256` · L2268 — Somme SHA-256 d'un fichier, lue par blocs (jamais le fichier entier en mémoire).
-- `pub files_have_same_hash` · L2282
-- `pub remove_copied_target` · L2293 — Déplace un fichier : renommage, ou copie puis suppression de l'original quand le renommage est impossible (autre disque, par exemple).
-- `temp_sibling_path` · L2306
-- `pub copy_atomically_to_reserved_verified` · L2318 — Copies `source` to a unique temporary file in `reserved_target`'s folder, flushes it to disk,
-- `pub copy_atomically_to_reserved` · L2339 — Copies `source` to a unique temporary file in `reserved_target`'s folder, flushes it to disk,
-- `rename_with_retry` · L2344 — Retries a rollback rename briefly in case an antivirus or indexer transiently holds a handle.
-- `pub replace_file_via_backup_with_rename` · L2360
-- `pub replace_file_via_backup` · L2437 — Replaces an existing `target` with `temp` in three reversible steps so the original is never lost on failure
-- `pub replace_file_via_trash_with` · L2445
-- `pub replace_file_via_trash` · L2460 — Replaces an existing `target` with `temp` by sending the previous file to the OS trash.
-- `move_file_via_copy` · L2464
-- `move_file` · L2502
-- `move_sidecar` · L2515 — XMP sidecar of a moved photo: `photo.jpg.xmp` is always moved with it. A compatible `photo.xmp` is moved when no sibling
-- *struct* `StagedSidecar` · L2536
-- `stage_sidecar_for_move` · L2543 — Phase 1 of a photo move: copies the source sidecar atomically to its reserved destination
-- `move_photo_with_sidecar_using` · L2573 — Moves a photo together with its sidecar in two phases: stage sidecar -> move photo -> remove source sidecar (if unshared).
-- *struct* `FileTaskProgress` · L2607 — Suivi d'une tâche de fichiers (déplacement, copie) lancée depuis la file de l'interface : publie l'avancement dans « scan-progress » (pondé…
-- `FileTaskProgress::new` · L2616
-- `FileTaskProgress::cancelled` · L2623
-- `FileTaskProgress::advance` · L2628 — À appeler après chaque fichier traité (réussi ou non) avec sa taille.
-- `FileTaskProgress::drop` · L2638
-- `carry_cache_file` · L2645 — Reporte un fichier du cache (miniature, aperçu RAW) sous son nouveau nom après un déplacement de la photo. Sans nouveau nom, ou si le renom…
-- `move_photos` · L2660 — Déplace des photos du catalogue vers un dossier de l'arborescence (suivi ou sous-dossier d'un dossier suivi), par glisser-déposer.
-- `pub find_copy_conflicts` · L2757 — Fichiers à copier dont le nom existe déjà dans `destination` (le fichier de la destination et celui à copier sont décrits pour la question …
-- `pub copy_replacing_verified_with` · L2784 — Copy that replaces an existing file: written under a temporary name in the destination folder, flushed to the disk,
-- `pub copy_replacing_verified` · L2816
-- `copy_replacing_with` · L2831
-- `pub copy_replacing` · L2839
-- `copy_photos_with_progress` · L2847 — Copie des fichiers originaux (pas des miniatures) dans un dossier. Un fichier déjà présent n'est écrasé que si l'utilisateur l'a demandé :
-- `copy_conflicts` · L2909 — Question « le fichier existe déjà » avant une copie vers un dossier choisi dans la boîte de dialogue de l'OS : liste des fichiers en confli…
-- `copy_photos` · L2914
-- `tracked_copy_conflicts` · L2923 — Même question pour une copie par glisser-déposer (dossier suivi ou sous-dossier).
-- `copy_photos_to_tracked_folder` · L2933 — Copie par glisser-déposer (Ctrl) vers un dossier de l'arborescence : même copie que « Copier vers… » (écrasement seulement sur choix de l'u…
-- `resize_photo` · L2946 — Redimensionne une photo selon les options de la fenêtre « Redimensionner… » (voir resize.rs) : un appel par photo, l'interface pilote le lot
-- `same_program` · L2965
-- `is_allowed_program` · L2969
-- `allow_programs` · L2973
-- `pick_program` · L2986 — OS dialog to choose a program, opened by the backend: the chosen program is allowed for `open_with`. None if the user cancels.
-- `register_existing_programs` · L3000 — Programs already in the Settings before this check existed: allowed once, at the first start that has no list yet; ignored afterwards.
-- `open_with` · L3006 — Ouvre les fichiers avec un programme externe (liste des Paramètres ou programme choisi dans la boîte de dialogue de l'OS).
-- `reveal_in_file_manager` · L3020 — Affiche le fichier dans le gestionnaire de fichiers par défaut de l'OS : dossier ouvert avec le fichier sélectionné
-- `pub write_timestamped_log` · L3027 — Writes `text` to a new file of `logs_dir` (created if needed) named `<prefix>_<date>_<time>.log` after `now`; `-2`, `-3`... are added if the
-- *struct* `pub SidecarRename` · L3049 — Photo moved or copied under another name because a sidecar not its own was already at the destination (see `reserve_destination`).
-- `pub log_sidecar_renames` · L3056 — Log of the renames of one move or copy, in `<storage>/logs`. Returns its path (None if nothing to log, or with the error traced).
-- *struct* `WriteRecoveryReport` · L3077 — Recoveries after failed `ExifTool` writes (see `exiftool::recover_after_failure`), reported once a write operation is over.
-- `log_write_recoveries` · L3084 — Writes every recovery not yet reported to one timestamped file of `<storage folder>/logs`. None when there was nothing to report.
-- `take_write_recoveries` · L3099 — Called by the interface after each metadata write operation: all recoveries since the last call, in a single log file and a single dialog.
-- `open_video_externally` · L3106 — Ouvre une vidéo du catalogue dans le lecteur multimédia par défaut de l'OS (plugin opener déjà intégré) : l'application n'embarque aucun le…
-- `copy_files_to_clipboard` · L3127
-- `read_clipboard_text` · L3152 — Texte du presse-papiers, pour « Coller » dans le menu des champs de saisie (le navigateur intégré demanderait une autorisation pour le lire…
-- `write_clipboard_text` · L3163 — Copie un texte dans le presse-papiers (coordonnées du groupe Lieu) : l'écriture par le navigateur intégré peut être refusée.
-- `clipboard_entry` · L3175 — Format attendu par clipboard-rs pour set_files : sous Windows, les chemins tels quels (la crate construit elle-même la liste CF_HDROP ;
-- `clipboard_entry` · L3180
-- `file_uri` · L3186 — URI « file:/// » avec caractères spéciaux encodés en %XX (ex. /home/x/a b.jpg -> file:///home/x/a%20b.jpg).
-- `pub init_catalog` · L3201 — Opens the core SQLite pool (`db::init_core`) and initializes every feature module's schema.
-- `main` · L3231
-- `move_file_or_copy` · L3589 — Fonctions de déplacmeents des fichiers de base
-- `copy_dir_recursive` · L3610 — `durable`: each copy is flushed to the disk (see `copy_durably`), for data that cannot be rebuilt once the old location is removed.
-- `remove_storage` · L3628 — Supprime les fichiers et dossiers de données d'un dossier de stockage (au mieux : un échec est tracé, rien n'est jamais bloquant).
-- `copy_storage` · L3645 — Copie (sans rien supprimer à la source) la base et les dossiers de données vers `to`. La base est copiée pendant qu'une transaction d'écrit…
-- *struct* `StorageLocationInfo` · L3673
-- `get_storage_location` · L3680
-- `change_storage_location` · L3690
+- `log_temp_leftovers` · L2008 — Logs crash-leftover temporary items found during sync to `<storage>/logs`, once per distinct set in a session.
+- `check_external_modifications` · L2039 — Checks whether any undo target file or its active sidecar was modified externally since the original action.
+- `sync_library` · L2049 — `excluded`: folders of paused scans, left for the scan to read when it is resumed.
+- `sidecar_already_taken` · L2071 — Réserve dans le dossier de destination le premier nom libre (« photo.jpg », puis « photo (1).jpg », « photo (2).jpg »…) en y créant un fich…
+- *struct* `pub Reserved` · L2078 — Name reserved by `reserve_destination`, and the sidecar that made the first choices unusable (to report: the photo gets another name).
+- `pub Reserved::sidecar_rename` · L2084
+- `pub reserve_destination` · L2093
+- `pub copy_sidecar_with` · L2131 — Copie aussi le sidecar XMP (`photo.jpg.xmp` ou `photo.xmp`) : note, couleur et mots-clés des formats autres que JPEG y sont stockés.
+- `pub copy_sidecar` · L2168
+- `pub lowercase_segments` · L2172
+- `set_verify_cross_drive_moves` · L2180
+- `pub flush_to_disk` · L2185 — Asks the system to write `path` physically to its disk (data and size), not just to its write cache.
+- `pub sync_parent_dir` · L2216 — Linux / macOS: a new or renamed file is durable only once its directory entry is, so the folder is flushed too (best effort: some file
+- `source_snapshot` · L2225
+- `copy_durably_with` · L2232 — Copies `source` to `target` (which must be a disposable temporary path), verifies that `source` kept the same
+- `copy_durably` · L2267 — `fs::copy`, then verifies source stability and flushes the copy to disk: once this returns, the copy is coherent and survives a power cut.
+- `file_sha256` · L2272 — Somme SHA-256 d'un fichier, lue par blocs (jamais le fichier entier en mémoire).
+- `pub files_have_same_hash` · L2286
+- `pub remove_copied_target` · L2297 — Déplace un fichier : renommage, ou copie puis suppression de l'original quand le renommage est impossible (autre disque, par exemple).
+- `temp_sibling_path` · L2310
+- `pub copy_atomically_to_reserved_verified` · L2322 — Copies `source` to a unique temporary file in `reserved_target`'s folder, flushes it to disk,
+- `pub copy_atomically_to_reserved` · L2343 — Copies `source` to a unique temporary file in `reserved_target`'s folder, flushes it to disk,
+- `rename_with_retry` · L2348 — Retries a rollback rename briefly in case an antivirus or indexer transiently holds a handle.
+- `pub replace_file_via_backup_with_rename` · L2364
+- `pub replace_file_via_backup` · L2441 — Replaces an existing `target` with `temp` in three reversible steps so the original is never lost on failure
+- `pub replace_file_via_trash_with` · L2449
+- `pub replace_file_via_trash` · L2464 — Replaces an existing `target` with `temp` by sending the previous file to the OS trash.
+- `move_file_via_copy` · L2468
+- `move_file` · L2506
+- `move_sidecar` · L2519 — XMP sidecar of a moved photo: `photo.jpg.xmp` is always moved with it. A compatible `photo.xmp` is moved when no sibling
+- *struct* `StagedSidecar` · L2540
+- `stage_sidecar_for_move` · L2547 — Phase 1 of a photo move: copies the source sidecar atomically to its reserved destination
+- `move_photo_with_sidecar_using` · L2577 — Moves a photo together with its sidecar in two phases: stage sidecar -> move photo -> remove source sidecar (if unshared).
+- *struct* `FileTaskProgress` · L2611 — Suivi d'une tâche de fichiers (déplacement, copie) lancée depuis la file de l'interface : publie l'avancement dans « scan-progress » (pondé…
+- `FileTaskProgress::new` · L2620
+- `FileTaskProgress::cancelled` · L2627
+- `FileTaskProgress::advance` · L2632 — À appeler après chaque fichier traité (réussi ou non) avec sa taille.
+- `FileTaskProgress::drop` · L2642
+- `carry_cache_file` · L2649 — Reporte un fichier du cache (miniature, aperçu RAW) sous son nouveau nom après un déplacement de la photo. Sans nouveau nom, ou si le renom…
+- `move_photos` · L2664 — Déplace des photos du catalogue vers un dossier de l'arborescence (suivi ou sous-dossier d'un dossier suivi), par glisser-déposer.
+- `pub find_copy_conflicts` · L2761 — Fichiers à copier dont le nom existe déjà dans `destination` (le fichier de la destination et celui à copier sont décrits pour la question …
+- `pub copy_replacing_verified_with` · L2788 — Copy that replaces an existing file: written under a temporary name in the destination folder, flushed to the disk,
+- `pub copy_replacing_verified` · L2820
+- `copy_replacing_with` · L2835
+- `pub copy_replacing` · L2843
+- `copy_photos_with_progress` · L2851 — Copie des fichiers originaux (pas des miniatures) dans un dossier. Un fichier déjà présent n'est écrasé que si l'utilisateur l'a demandé :
+- `copy_conflicts` · L2913 — Question « le fichier existe déjà » avant une copie vers un dossier choisi dans la boîte de dialogue de l'OS : liste des fichiers en confli…
+- `copy_photos` · L2918
+- `tracked_copy_conflicts` · L2927 — Même question pour une copie par glisser-déposer (dossier suivi ou sous-dossier).
+- `copy_photos_to_tracked_folder` · L2937 — Copie par glisser-déposer (Ctrl) vers un dossier de l'arborescence : même copie que « Copier vers… » (écrasement seulement sur choix de l'u…
+- `resize_photo` · L2950 — Redimensionne une photo selon les options de la fenêtre « Redimensionner… » (voir resize.rs) : un appel par photo, l'interface pilote le lot
+- `same_program` · L2969
+- `is_allowed_program` · L2973
+- `allow_programs` · L2977
+- `pick_program` · L2990 — OS dialog to choose a program, opened by the backend: the chosen program is allowed for `open_with`. None if the user cancels.
+- `register_existing_programs` · L3004 — Programs already in the Settings before this check existed: allowed once, at the first start that has no list yet; ignored afterwards.
+- `open_with` · L3010 — Ouvre les fichiers avec un programme externe (liste des Paramètres ou programme choisi dans la boîte de dialogue de l'OS).
+- `reveal_in_file_manager` · L3024 — Affiche le fichier dans le gestionnaire de fichiers par défaut de l'OS : dossier ouvert avec le fichier sélectionné
+- `pub write_timestamped_log` · L3031 — Writes `text` to a new file of `logs_dir` (created if needed) named `<prefix>_<date>_<time>.log` after `now`; `-2`, `-3`... are added if the
+- *struct* `pub SidecarRename` · L3053 — Photo moved or copied under another name because a sidecar not its own was already at the destination (see `reserve_destination`).
+- `pub log_sidecar_renames` · L3060 — Log of the renames of one move or copy, in `<storage>/logs`. Returns its path (None if nothing to log, or with the error traced).
+- *struct* `WriteRecoveryReport` · L3081 — Recoveries after failed `ExifTool` writes (see `exiftool::recover_after_failure`), reported once a write operation is over.
+- `log_write_recoveries` · L3088 — Writes every recovery not yet reported to one timestamped file of `<storage folder>/logs`. None when there was nothing to report.
+- `take_write_recoveries` · L3103 — Called by the interface after each metadata write operation: all recoveries since the last call, in a single log file and a single dialog.
+- `open_video_externally` · L3110 — Ouvre une vidéo du catalogue dans le lecteur multimédia par défaut de l'OS (plugin opener déjà intégré) : l'application n'embarque aucun le…
+- `copy_files_to_clipboard` · L3131
+- `read_clipboard_text` · L3156 — Texte du presse-papiers, pour « Coller » dans le menu des champs de saisie (le navigateur intégré demanderait une autorisation pour le lire…
+- `write_clipboard_text` · L3167 — Copie un texte dans le presse-papiers (coordonnées du groupe Lieu) : l'écriture par le navigateur intégré peut être refusée.
+- `clipboard_entry` · L3179 — Format attendu par clipboard-rs pour set_files : sous Windows, les chemins tels quels (la crate construit elle-même la liste CF_HDROP ;
+- `clipboard_entry` · L3184
+- `file_uri` · L3190 — URI « file:/// » avec caractères spéciaux encodés en %XX (ex. /home/x/a b.jpg -> file:///home/x/a%20b.jpg).
+- `pub init_catalog` · L3205 — Opens the core SQLite pool (`db::init_core`) and initializes every feature module's schema.
+- `main` · L3254
+- `move_file_or_copy` · L3612 — Fonctions de déplacmeents des fichiers de base
+- `copy_dir_recursive` · L3633 — `durable`: each copy is flushed to the disk (see `copy_durably`), for data that cannot be rebuilt once the old location is removed.
+- `remove_storage` · L3651 — Supprime les fichiers et dossiers de données d'un dossier de stockage (au mieux : un échec est tracé, rien n'est jamais bloquant).
+- `copy_storage` · L3668 — Copie (sans rien supprimer à la source) la base et les dossiers de données vers `to`. La base est copiée pendant qu'une transaction d'écrit…
+- *struct* `StorageLocationInfo` · L3696
+- `get_storage_location` · L3703
+- `change_storage_location` · L3713
 
 ## model_files.rs (11)
 
@@ -1371,49 +1369,49 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `pub TextEncoder` · L291 — Text encoder (`input_ids` i64 [N, length] → `pooler_output` f32 [N, dim]) with its tokenizer.
 - `pub TextEncoder::load` · L299 — Loads the tokenizer (~1.3 s) and the text model (~1 s) at the same time, each on its own thread (§15.2). Call it off the main thread.
 - `pub TextEncoder::embed` · L309 — Embeddings of already normalised texts (`normalise_query`).
-- `pub init_schema` · L336 — Creates the tables (empty until a scan runs) and removes the rows of photos that left the catalogue and the rejections of deleted
+- `pub init_schema` · L335 — Creates the tables (empty until a scan runs). Called by `init_catalog` after the photo and keyword tables.
 - `pub remove_orphans` · L372 — Rows whose photo left the catalogue (photo ids are never reused) or whose keyword was deleted.
 - *enum* `pub Standing` · L387 — Where a photo stands for the active model.
 - *struct* `pub ImageKey` · L400 — What identifies the displayed pixels of a file (§6.4): its image-data hash (duplicates.rs, metadata left out) and, for the formats whose
 - *struct* `pub Target` · L405
 - `pub select_targets` · L420 — Photos of a scope: a selection (`photo_ids`), a folder (`folder`, subfolders included if `recursive`), or the whole library (neither).
-- `pub load_stored_keys` · L464 — Sets `stored_key` on targets whose row of `model_id` (embedding or failure) carries an image key of the current hash version. Rows
-- `current_key` · L499 — Image key of a file as it is now (§6.4). The image-data hash comes from `photo_hashes` when the cached row has the file's current size
-- `renders_thumbnail` · L529 — Formats whose thumbnail the backend renders itself (`thumbnails::render_thumbnail`): the only ones the scan writes to the cache. PNG,
-- *enum* `pub Outcome` · L534 — Result of the analysis of one photo.
-- `load_pixels` · L550 — RGB pixels of the photo as displayed: the cached thumbnail (oriented) when it exists, otherwise a reduced decode of the file in memory.
-- `prepare` · L596 — Input tensor of one photo, or why there is none. When `compute_phash` is true, also computes the perceptual hash on the already-decoded
-- `pub store_batch` · L623 — Stores the results of one batch in a single transaction (never one per photo, so grid queries are not starved). An embedding replaces
-- `pub store_batch_with_hashes` · L630 — `store_batch`, plus the image-data hashes (`photo_hashes`) and similarity hashes (`photo_phash`) computed during the scan, in the same
-- `pub store_batch_with_all_hashes` · L639
-- `current_scan` · L709
-- *struct* `ScanSlot` · L714 — The single scan slot: clears `CURRENT_SCAN` when dropped, whatever the way the scan ends (error, panic).
-- `ScanSlot::take` · L718 — Takes the slot, or None when a scan is running.
-- `ScanSlot::drop` · L727
-- `pub cancel_running_scan` · L733 — Asks the running scan (if any) to stop, without waiting.
-- `pub stop_scan_and_wait` · L738 — Stops the running scan and waits until it has released the model and stopped writing (at most one batch: a few seconds).
-- `pub on_disabled` · L749 — Called when the feature is disabled: the scan stops and releases its model; the search index and text encoder are released.
-- *struct* `pub ScanProgress` · L757 — Progress of a semantic scan, sent in "scan-progress" like the other queue tasks (`taskId`, `percent`), with the details of this task.
-- *struct* `pub ScanFailure` · L770
-- *struct* `pub ScanReport` · L777
-- *struct* `ScanJob` · L794 — Scan settings, resolved before the worker starts.
-- `pub wait_while_busy` · L812 — Waits while `busy()` is true (500 ms steps); `on_pause` is called once when the pause starts. Returns false when a stop was requested.
-- `wait_for_foreground` · L826 — Waits while foreground or interactive hash work runs (500 ms steps); `on_pause` is called once when the pause starts.
-- *struct* `Prepared` · L831 — One photo prepared by the decoder thread.
-- *struct* `PreparedBatch` · L845 — One batch from the decoder, with what it cost (for the per-batch trace).
-- *struct* `DecodeJob` · L856 — What the decoder needs to know about one pending photo.
-- `prepare_job` · L864 — Decoder side of one photo (§6.4): image key first; same key as the stored row → refreshed without decoding the pixels; otherwise the
-- `guard_panic` · L890 — Runs the decoder work of one photo, turning a panic (a decoder crate failing on a damaged file) into a failure of that photo, so the
-- `run_scan` · L904 — The scan itself, on the dedicated worker thread. `emit` publishes the progress.
-- `scan_pending` · L923 — Analyses the pending photos with the model files `paths` (separate from `run_scan` so that the parity tests can give their own files).
-- `pub semantic_scan` · L1107 — Content analysis of a selection (`photo_ids`), a folder (`folder`, subfolders if `recursive`) or the whole library (neither): computes
-- *struct* `pub Stats` · L1165
-- `pub stats` · L1182 — Counts of a scope (`folder` / `photo_ids` / whole library, as for the scan) and storage used.
-- `pub get_semantic_stats` · L1200 — "x of y photos analysed" and storage (Settings; "not analysed yet" line of the searches).
-- `pub analysed_photo_ids` · L1207 — Ids of the photos with an up-to-date embedding of `model_id` (same rule as `Standing::Analysed`), for the "Content analysis" filter.
-- `pub get_analysed_photo_ids` · L1221 — Photos already analysed (filter "Analysed / Not analysed" of "More filters"): the interface keeps the ids and filters the loaded list.
-- `pub delete_data` · L1228 — Deletes every embedding, failure and dismissed suggestion (all models), in one transaction.
-- `pub delete_semantic_data` · L1241 — "Delete analysis data" (with confirmation in the interface): stops a running scan first, then empties the tables and releases what
+- `pub load_stored_keys` · L460 — Sets `stored_key` on targets whose row of `model_id` (embedding or failure) carries an image key of the current hash version. Rows
+- `current_key` · L495 — Image key of a file as it is now (§6.4). The image-data hash comes from `photo_hashes` when the cached row has the file's current size
+- `renders_thumbnail` · L525 — Formats whose thumbnail the backend renders itself (`thumbnails::render_thumbnail`): the only ones the scan writes to the cache. PNG,
+- *enum* `pub Outcome` · L530 — Result of the analysis of one photo.
+- `load_pixels` · L546 — RGB pixels of the photo as displayed: the cached thumbnail (oriented) when it exists, otherwise a reduced decode of the file in memory.
+- `prepare` · L592 — Input tensor of one photo, or why there is none. When `compute_phash` is true, also computes the perceptual hash on the already-decoded
+- `pub store_batch` · L619 — Stores the results of one batch in a single transaction (never one per photo, so grid queries are not starved). An embedding replaces
+- `pub store_batch_with_hashes` · L626 — `store_batch`, plus the image-data hashes (`photo_hashes`) and similarity hashes (`photo_phash`) computed during the scan, in the same
+- `pub store_batch_with_all_hashes` · L635
+- `current_scan` · L705
+- *struct* `ScanSlot` · L710 — The single scan slot: clears `CURRENT_SCAN` when dropped, whatever the way the scan ends (error, panic).
+- `ScanSlot::take` · L714 — Takes the slot, or None when a scan is running.
+- `ScanSlot::drop` · L723
+- `pub cancel_running_scan` · L729 — Asks the running scan (if any) to stop, without waiting.
+- `pub stop_scan_and_wait` · L734 — Stops the running scan and waits until it has released the model and stopped writing (at most one batch: a few seconds).
+- `pub on_disabled` · L745 — Called when the feature is disabled: the scan stops and releases its model; the search index and text encoder are released.
+- *struct* `pub ScanProgress` · L753 — Progress of a semantic scan, sent in "scan-progress" like the other queue tasks (`taskId`, `percent`), with the details of this task.
+- *struct* `pub ScanFailure` · L766
+- *struct* `pub ScanReport` · L773
+- *struct* `ScanJob` · L790 — Scan settings, resolved before the worker starts.
+- `pub wait_while_busy` · L808 — Waits while `busy()` is true (500 ms steps); `on_pause` is called once when the pause starts. Returns false when a stop was requested.
+- `wait_for_foreground` · L822 — Waits while foreground or interactive hash work runs (500 ms steps); `on_pause` is called once when the pause starts.
+- *struct* `Prepared` · L827 — One photo prepared by the decoder thread.
+- *struct* `PreparedBatch` · L841 — One batch from the decoder, with what it cost (for the per-batch trace).
+- *struct* `DecodeJob` · L852 — What the decoder needs to know about one pending photo.
+- `prepare_job` · L860 — Decoder side of one photo (§6.4): image key first; same key as the stored row → refreshed without decoding the pixels; otherwise the
+- `guard_panic` · L886 — Runs the decoder work of one photo, turning a panic (a decoder crate failing on a damaged file) into a failure of that photo, so the
+- `run_scan` · L900 — The scan itself, on the dedicated worker thread. `emit` publishes the progress.
+- `scan_pending` · L919 — Analyses the pending photos with the model files `paths` (separate from `run_scan` so that the parity tests can give their own files).
+- `pub semantic_scan` · L1103 — Content analysis of a selection (`photo_ids`), a folder (`folder`, subfolders if `recursive`) or the whole library (neither): computes
+- *struct* `pub Stats` · L1161
+- `pub stats` · L1178 — Counts of a scope (`folder` / `photo_ids` / whole library, as for the scan) and storage used.
+- `pub get_semantic_stats` · L1196 — "x of y photos analysed" and storage (Settings; "not analysed yet" line of the searches).
+- `pub analysed_photo_ids` · L1203 — Ids of the photos with an up-to-date embedding of `model_id` (same rule as `Standing::Analysed`), for the "Content analysis" filter.
+- `pub get_analysed_photo_ids` · L1217 — Photos already analysed (filter "Analysed / Not analysed" of "More filters"): the interface keeps the ids and filters the loaded list.
+- `pub delete_data` · L1224 — Deletes every embedding, failure and dismissed suggestion (all models), in one transaction.
+- `pub delete_semantic_data` · L1237 — "Delete analysis data" (with confirmation in the interface): stops a running scan first, then empties the tables and releases what
 
 ## semantic_keywords.rs (21)
 
@@ -1520,14 +1518,14 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `pub SearchResults` · L571 — What a search returns (§18).
 - *struct* `ScopePhoto` · L585 — A photo of the scope of a search.
 - `scope_photos` · L594 — Photos of a scope, with the rules of `semantic::select_targets` (selection, or folder compared with "/" with or without its
-- `current_failures` · L622 — Recorded failures of the model, with the file version that failed (a small table: read whole).
-- *enum* `pub Query` · L630 — The query of a search.
-- `pub search` · L643 — A search on the database `conn`, with the index of `cache` (built by this call when needed). `gate` is checked before the index is
-- `pub search_excluding` · L658 — `search`, with the photos of `exclude` left out of the results (keyword candidates: photos already tagged, or whose suggestion was
-- `pub semantic_search_text` · L706 — Free-text search (§7.1): photos of `scope` whose content best matches `query`, with their probability. The first query loads the text
-- `pub semantic_search_image` · L741 — "Find similar content" (§7.2): photos of `scope` whose content is closest to the photo `photoId` (left out of the results).
-- `pub keyword_photo_ids` · L767 — Photos of `scope` that carry a keyword named `query` (whole name, case ignored, at any level of the tree), by increasing id. The toolbar
-- `pub semantic_keyword_photos` · L801 — Photos of `scope` carrying the keyword typed in the toolbar box (see `keyword_photo_ids`). Needs no model: it only reads the keyword tables.
+- `current_failures` · L618 — Recorded failures of the model, with the file version that failed (a small table: read whole).
+- *enum* `pub Query` · L626 — The query of a search.
+- `pub search` · L639 — A search on the database `conn`, with the index of `cache` (built by this call when needed). `gate` is checked before the index is
+- `pub search_excluding` · L654 — `search`, with the photos of `exclude` left out of the results (keyword candidates: photos already tagged, or whose suggestion was
+- `pub semantic_search_text` · L702 — Free-text search (§7.1): photos of `scope` whose content best matches `query`, with their probability. The first query loads the text
+- `pub semantic_search_image` · L737 — "Find similar content" (§7.2): photos of `scope` whose content is closest to the photo `photoId` (left out of the results).
+- `pub keyword_photo_ids` · L763 — Photos of `scope` that carry a keyword named `query` (whole name, case ignored, at any level of the tree), by increasing id. The toolbar
+- `pub semantic_keyword_photos` · L797 — Photos of `scope` carrying the keyword typed in the toolbar box (see `keyword_photo_ids`). Needs no model: it only reads the keyword tables.
 
 ## similar.rs (25)
 

@@ -1,4 +1,4 @@
-<!-- verified: 633063d | sources: src-tauri/src/albums.rs, src/albums-panel.js, src/main.js, src/sidebar-search.js -->
+<!-- verified: 2bf5d73 | sources: src-tauri/src/albums.rs, src/albums-panel.js, src/main.js, src/sidebar-search.js -->
 # Albums (virtual folders, manual albums, smart albums)
 
 ## Purpose
@@ -19,7 +19,7 @@ Albums organise photos **without touching the files**: virtual folders to group 
 - Rules (`can_contain`): root and virtual folders accept anything; manual and smart albums accept only **smart** children: under a smart album its criteria add to the parent's, under a **manual** album it filters that album's content. Two siblings never differ only by case (`name_key` = trimmed lowercase); names are 1–120 characters.
 - `move_node` forbids moving into oneself or a descendant (`is_self_or_descendant`) and name clashes; a moved smart album keeps its own filters (only what it inherits changes). `copy_node` copies recursively in one transaction (filters and manual content included); only the root of the copy is renamed `Name (copy)`, `(copy 2)`… with the translated `suffix` given by the UI. `delete_node` removes the node, its whole subtree and the memberships; photos are untouched.
 - `set_filters` accepts only smart albums and only valid JSON; its content (the filter-state object) is defined by the frontend (`filters-and-search.md`, "Filter state object") and never contains photo ids.
-- Cleanup: an SQL trigger `album_photos_photo_deleted` (created in `init_schema`) removes memberships when a photo leaves the catalogue, wherever in the code that happens; `init_schema` also purges orphan memberships at startup. Photos are **upserted** by path (`ON CONFLICT(path) DO UPDATE` in `main.rs`), so a rescan keeps their ids and their albums.
+- Cleanup: the `photos_cleanup_children` SQL trigger (`main::init_catalog`) removes memberships when a photo leaves the catalogue, wherever in the code that happens; `init_catalog` also runs a one-time orphan purge at `user_version < 1`. Photos are **upserted** by path (`ON CONFLICT(path) DO UPDATE` in `main.rs`), so a rescan keeps their ids and their albums.
 - **Privacy filtering**: `node_select` (manual album photo counts), `album_photos` (photos of a manual album), and `memberships` (`(album_id, photo_id)` pairs for smart album and virtual folder counts) all filter with `privacy::visible_condition("")` so hidden photos never appear in album counts or manual album listings.
 
 ### Frontend flows
@@ -35,7 +35,7 @@ Albums organise photos **without touching the files**: virtual folders to group 
 ## Contracts
 - IPC commands: `get_album_tree`, `create_album_node`, `rename_album_node`, `delete_album_node`, `move_album_node`, `copy_album_node`, `set_album_filters`, `get_album_memberships`, `get_album_photos`, `add_photos_to_album`, `remove_photos_from_album`, `replace_album_photos` (`../generated/ipc-commands.md`). Backend error strings are English sentences (`"An item with this name already exists here"`…) that the UI translates with `t(...)` where a key exists.
 - Events: none.
-- Database: `album_nodes`, `album_photos`, trigger `album_photos_photo_deleted`, index `idx_album_photos_photo` (`../generated/db-schema.md`).
+- Database: `album_nodes`, `album_photos`, index `idx_album_photos_photo` (`../generated/db-schema.md`).
 - Settings: `albumsExpanded`, `albumsCollapsed`, `albumOverwriteWarning` (localStorage). The text of the quick search is not remembered.
 
 ## Dependencies

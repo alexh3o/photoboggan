@@ -708,10 +708,6 @@ fn save_dirty_and_failures(
     tx.commit().map_err(|e| e.to_string())
 }
 
-fn normalize(path: &str) -> String {
-    path.replace('\\', "/")
-}
-
 /// A photo of the catalog taken into a search.
 pub(crate) struct Candidate {
     pub id: i64,
@@ -738,14 +734,10 @@ pub(crate) fn load_candidates(conn: &Connection, scope: &Scope, compare_with_lib
     let mut candidates = match scope {
         Scope::All => read(&mut conn.prepare(&format!("SELECT {COLUMNS} FROM photos")).map_err(|e| e.to_string())?, &[])?,
         Scope::Folder { path, recursive } => {
-            let prefix = format!("{}/", normalize(path).trim_end_matches('/'));
-            let mut stmt = conn
-                .prepare(&format!(
-                    "SELECT {COLUMNS} FROM photos WHERE substr(replace(path, char(92), '/'), 1, length(?1)) = ?1
-                     AND (?2 OR instr(substr(replace(path, char(92), '/'), length(?1) + 1), '/') = 0)"
-                ))
-                .map_err(|e| e.to_string())?;
-            read(&mut stmt, &[&prefix, recursive])?
+            let (start, end) = crate::db::folder_bounds(path);
+            let cond = crate::db::folder_range_sql("path", *recursive, 1, 2);
+            let mut stmt = conn.prepare(&format!("SELECT {COLUMNS} FROM photos WHERE {cond}")).map_err(|e| e.to_string())?;
+            read(&mut stmt, &[&start, &end])?
         }
         Scope::Paths { paths } => {
             let mut stmt = conn.prepare(&format!("SELECT {COLUMNS} FROM photos WHERE path = ?1")).map_err(|e| e.to_string())?;

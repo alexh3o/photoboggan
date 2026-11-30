@@ -331,8 +331,7 @@ const PAUSE_STEP: Duration = Duration::from_millis(500);
 // Tables (§5.1)
 // ---------------------------------------------------------------------------
 
-/// Creates the tables (empty until a scan runs) and removes the rows of photos that left the catalogue and the rejections of deleted
-/// keywords. Called by `db::init_db`, after the photo and keyword tables.
+/// Creates the tables (empty until a scan runs). Called by `init_catalog` after the photo and keyword tables.
 pub fn init_schema(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS photo_embeddings (
@@ -355,7 +354,8 @@ pub fn init_schema(conn: &Connection) -> rusqlite::Result<()> {
             photo_id INTEGER NOT NULL,
             keyword_id INTEGER NOT NULL,
             PRIMARY KEY (photo_id, keyword_id)
-        );",
+        );
+        CREATE INDEX IF NOT EXISTS idx_kw_rejections_keyword ON keyword_suggestion_rejections(keyword_id);",
     )?;
     // Phase 3c (§6.4): image key of the file version a row was computed from, so a file whose metadata alone changed is refreshed instead
     // of analysed again. `data_hash`: image-data hash of duplicates.rs (16 bytes), `hash_version`: its `LAYOUT_VERSION`, `orientation`: EXIF
@@ -365,7 +365,7 @@ pub fn init_schema(conn: &Connection) -> rusqlite::Result<()> {
         crate::db::add_column(conn, table, "hash_version INTEGER")?;
         crate::db::add_column(conn, table, "orientation INTEGER")?;
     }
-    remove_orphans(conn)
+    Ok(())
 }
 
 /// Rows whose photo left the catalogue (photo ids are never reused) or whose keyword was deleted.
@@ -442,14 +442,10 @@ pub fn select_targets(conn: &Connection, model_id: &str, photo_ids: Option<&[i64
         let rows = statement.query_map(params![model_id, ids_json], map_row).map_err(|error| error.to_string())?;
         crate::keywords::collect_rows(rows)?
     } else if let Some(folder) = folder {
-        let prefix = format!("{}/", folder.replace('\\', "/").trim_end_matches('/'));
-        let mut statement = conn
-            .prepare(&format!(
-                "{columns} AND substr(replace(p.path, char(92), '/'), 1, length(?2)) = ?2
-                 AND (?3 OR instr(substr(replace(p.path, char(92), '/'), length(?2) + 1), '/') = 0)"
-            ))
-            .map_err(|error| error.to_string())?;
-        let rows = statement.query_map(params![model_id, prefix, recursive], map_row).map_err(|error| error.to_string())?;
+        let (start, end) = crate::db::folder_bounds(folder);
+        let cond = crate::db::folder_range_sql("p.path", recursive, 2, 3);
+        let mut statement = conn.prepare(&format!("{columns} AND {cond}")).map_err(|error| error.to_string())?;
+        let rows = statement.query_map(params![model_id, start, end], map_row).map_err(|error| error.to_string())?;
         crate::keywords::collect_rows(rows)?
     } else {
         let mut statement = conn.prepare(columns).map_err(|error| error.to_string())?;

@@ -49,13 +49,7 @@ pub fn init_schema(conn: &Connection) -> rusqlite::Result<()> {
             photo_id INTEGER NOT NULL,
             PRIMARY KEY (album_id, photo_id)
         );
-        CREATE INDEX IF NOT EXISTS idx_album_photos_photo ON album_photos(photo_id);
-        -- Une photo retirée du catalogue quitte tous les albums.
-        CREATE TRIGGER IF NOT EXISTS album_photos_photo_deleted AFTER DELETE ON photos
-        BEGIN
-            DELETE FROM album_photos WHERE photo_id = OLD.id;
-        END;
-        DELETE FROM album_photos WHERE photo_id NOT IN (SELECT id FROM photos);",
+        CREATE INDEX IF NOT EXISTS idx_album_photos_photo ON album_photos(photo_id);",
     )
 }
 

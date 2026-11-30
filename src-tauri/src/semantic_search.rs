@@ -602,14 +602,10 @@ fn scope_photos(conn: &Connection, scope: &SearchScope) -> Result<Vec<ScopePhoto
         let rows = statement.query_map(params![ids_json], map_row).map_err(|error| error.to_string())?;
         crate::keywords::collect_rows(rows)
     } else if let Some(folder) = &scope.folder {
-        let prefix = format!("{}/", folder.replace('\\', "/").trim_end_matches('/'));
-        let mut statement = conn
-            .prepare(&format!(
-                "{columns} AND substr(replace(path, char(92), '/'), 1, length(?1)) = ?1
-                 AND (?2 OR instr(substr(replace(path, char(92), '/'), length(?1) + 1), '/') = 0)"
-            ))
-            .map_err(|error| error.to_string())?;
-        let rows = statement.query_map(params![prefix, scope.recursive], map_row).map_err(|error| error.to_string())?;
+        let (start, end) = crate::db::folder_bounds(folder);
+        let cond = crate::db::folder_range_sql("path", scope.recursive, 1, 2);
+        let mut statement = conn.prepare(&format!("{columns} AND {cond}")).map_err(|error| error.to_string())?;
+        let rows = statement.query_map(params![start, end], map_row).map_err(|error| error.to_string())?;
         crate::keywords::collect_rows(rows)
     } else {
         let mut statement = conn.prepare(columns).map_err(|error| error.to_string())?;

@@ -323,15 +323,23 @@ Extracted from the `CREATE TABLE` / `CREATE INDEX` / `ALTER TABLE … ADD COLUMN
 - `idx_date` on `photos(date_taken)` · db.rs
 - `idx_rating` on `photos(rating)` · db.rs
 - `idx_flag` on `photos(color_flag)` · db.rs
-- `idx_path` on `photos(path)` · db.rs
 - `idx_path_norm` on `photos(replace(path, char(92)` · db.rs
+- `idx_photos_gps` on `photos(gps_lat, gps_lon)` · db.rs
+- `idx_photos_scanned_at` on `photos(scanned_at)` · db.rs
 - `idx_faces_photo` on `faces(photo_id)` · faces.rs
 - `idx_faces_person` on `faces(person_id)` · faces.rs
+- `idx_faces_dirty` on `faces(photo_id)` · faces.rs
+- `idx_faces_state_model` on `faces(state, model_id, unknown_locked)` · faces.rs
+- `idx_faces_suggested_person` on `faces(suggested_person_id)` · faces.rs
+- `idx_faces_rejected_person` on `faces(rejected_person_id)` · faces.rs
+- `idx_persons_keyword_node` on `persons(keyword_node_id)` · faces.rs
 - `idx_import_history_media` on `import_history(media_id)` · import.rs
 - `idx_import_history_imported_at` on `import_history(imported_at)` · import.rs
 - `idx_photo_keywords_keyword` on `photo_keywords(keyword_id)` · keywords.rs
+- `idx_keyword_nodes_name_key` on `keyword_nodes(name_key)` · keywords.rs
 - `idx_photos_author` on `photos(author)` · rights.rs
 - `idx_photo_embeddings_model` on `photo_embeddings(model_id)` · semantic.rs
+- `idx_kw_rejections_keyword` on `keyword_suggestion_rejections(keyword_id)` · semantic.rs
 
 
 ## Column migrations (ALTER TABLE)

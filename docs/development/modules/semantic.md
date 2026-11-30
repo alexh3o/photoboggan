@@ -1,4 +1,4 @@
-<!-- verified: 633063d | sources: src-tauri/src/semantic.rs, src-tauri/src/semantic_models.rs, src-tauri/src/semantic_search.rs, src-tauri/src/semantic_keywords.rs, src/semantic.js, src/semantic-results.js, src/semantic-settings.js, src/semantic-tagging.js, src/semantic-keywords.js, src/semantic-exclusions.js, src/main.js, src/task-queue.js -->
+<!-- verified: 2bf5d73 | sources: src-tauri/src/semantic.rs, src-tauri/src/semantic_models.rs, src-tauri/src/semantic_search.rs, src-tauri/src/semantic_keywords.rs, src/semantic.js, src/semantic-results.js, src/semantic-settings.js, src/semantic-tagging.js, src/semantic-keywords.js, src/semantic-exclusions.js, src/main.js, src/task-queue.js -->
 # Semantic search and automatic keywords
 
 ## Purpose
@@ -38,7 +38,7 @@ Optional "content search" (Settings > Search, off by default): a local SigLIP 2 
 ## Contracts
 - IPC commands: `set_semantic_enabled`, `get_semantic_model_status`, `download_semantic_model`, `import_semantic_model`, `delete_semantic_model`, `semantic_scan`, `get_semantic_stats`, `get_analysed_photo_ids`, `delete_semantic_data`, `semantic_search_text`, `semantic_search_image`, `semantic_keyword_photos`, `semantic_keyword_candidates`, `semantic_photo_suggestions`, `reject_keyword_suggestion` (`generated/ipc-commands.md`).
 - Events: `scan-progress` (scan and download).
-- Database: `photo_embeddings` (vec fp16, `model_id`, size, mtime, `data_hash`, `hash_version`, `orientation`), `photo_embedding_failures`, `keyword_suggestion_rejections`; orphans purged by `remove_orphans` (`generated/db-schema.md`).
+- Database: `photo_embeddings` (vec fp16, `model_id`, size, mtime, `data_hash`, `hash_version`, `orientation`), `photo_embedding_failures`, `keyword_suggestion_rejections` (with `idx_kw_rejections_keyword`); orphans purged by `remove_orphans` at `user_version < 1` and during `semantic::run_scan`, and deleted photos cleaned by `photos_cleanup_children` (`generated/db-schema.md`).
 - Settings: `semanticSearch`, `semanticScanRaw`, `semanticWriteThumbnails`, `semanticScanThreads`, `semanticRelevance`, `semanticInKeywordSearch`, `semanticKeywordsInSearch`, `semanticKeywordSort`, `semanticShowScore`, `semanticScope`, `semanticExcludedKeywords`, `keywordSuggestionsOpen` (`generated/config.md`). Error keys: `semantic_disabled`, `semantic_scan_running`, `semantic_model_missing`, `semantic_unsupported_platform`, `semantic_photo_not_analysed`, `semantic_empty_query`, `unknown_keyword`, `internet_disabled`.
 
 ## Dependencies

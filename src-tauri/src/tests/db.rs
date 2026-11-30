@@ -536,3 +536,144 @@ fn pool_connections_configure_busy_timeout_and_cache_size() {
     assert_eq!(busy_timeout, 5000);
     assert_eq!(cache_size, -16000);
 }
+
+fn explain_sql(conn: &rusqlite::Connection, sql: &str, args: &[&dyn rusqlite::ToSql]) -> String {
+    let mut stmt = conn.prepare(&format!("EXPLAIN QUERY PLAN {sql}")).unwrap();
+    let rows = stmt.query_map(args, |row| row.get::<_, String>(3)).unwrap();
+    rows.map(Result::unwrap).collect::<Vec<_>>().join(" | ")
+}
+
+#[test]
+fn query_plans_use_targeted_indexes() {
+    let (_dir, pool) = temp_catalog();
+    let conn = pool.get().unwrap();
+    for idx in 0..200 {
+        let id = insert_photo(&conn, &format!("C:/P/p{idx}.jpg"));
+        conn.execute("UPDATE photos SET rating = ?1, color_flag = ?2 WHERE id = ?3", rusqlite::params![idx % 6, if idx % 10 == 0 { "red" } else { "none" }, id])
+            .unwrap();
+    }
+
+    // `folder_range_sql` with table alias `p.path` uses `idx_path_norm` in both recursive and flat modes.
+    let (start, end) = folder_bounds("C:/P");
+    for recursive in [false, true] {
+        let cond = folder_range_sql("p.path", recursive, 1, 2);
+        let plan = explain_sql(&conn, &format!("SELECT p.id FROM photos p WHERE p.path IS NOT NULL AND {cond}"), &[&start, &end]);
+        assert!(plan.contains("idx_path_norm"), "expected idx_path_norm for aliased query (recursive={recursive}), got: {plan}");
+    }
+
+    // Positive rating and non-"none" color_flag prefilters use `idx_rating` and `idx_flag`.
+    for (label, filter, expected_idx) in [
+        ("rating_eq", PhotoPrefilter { rating_eq: Some(3), ..Default::default() }, "idx_rating"),
+        ("rating_min", PhotoPrefilter { rating_min: Some(4), ..Default::default() }, "idx_rating"),
+        ("colors", PhotoPrefilter { colors: vec!["red".into()], ..Default::default() }, "idx_flag"),
+    ] {
+        let mut values = Vec::new();
+        let cond = prefilter_condition(&filter, 0, &mut values);
+        let refs: Vec<&dyn rusqlite::ToSql> = values.iter().map(|v| v as &dyn rusqlite::ToSql).collect();
+        let plan = explain_sql(&conn, &format!("SELECT COUNT(*) FROM photos WHERE {cond}"), &refs);
+        assert!(plan.contains(expected_idx), "expected {expected_idx} for {label}, got: {plan}");
+    }
+
+    // `pending_face_writes` query uses partial index `idx_faces_dirty`.
+    let dirty_plan = explain_sql(
+        &conn,
+        "SELECT p.id, p.path FROM photos p WHERE p.id IN (SELECT photo_id FROM faces WHERE dirty = 1 UNION SELECT photo_id FROM photo_face_writes) ORDER BY p.path",
+        &[],
+    );
+    assert!(dirty_plan.contains("idx_faces_dirty"), "expected idx_faces_dirty, got: {dirty_plan}");
+
+    // `idx_path` duplicate index must no longer exist.
+    let has_idx_path: bool = conn
+        .query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_path')", [], |row| row.get(0))
+        .unwrap();
+    assert!(!has_idx_path);
+}
+
+#[test]
+fn photos_cleanup_children_trigger_deletes_rows_for_removed_photo_only() {
+    let (_dir, pool) = temp_catalog();
+    let conn = pool.get().unwrap();
+    let kept = insert_photo(&conn, "C:/P/kept.jpg");
+    let gone = insert_photo(&conn, "C:/P/gone.jpg");
+    let kw = crate::keywords::ensure_node(&conn, 0, "Tag").unwrap();
+
+    for photo_id in [kept, gone] {
+        conn.execute("INSERT INTO photo_keywords (photo_id, keyword_id) VALUES (?1, ?2)", rusqlite::params![photo_id, kw]).unwrap();
+        conn.execute("INSERT INTO faces (photo_id, x, y, w, h, origin, state) VALUES (?1, 0.1, 0.1, 0.2, 0.2, 'detected', 'unknown')", [photo_id]).unwrap();
+        conn.execute("INSERT INTO photo_face_scans (photo_id, detector_id, scanned_at) VALUES (?1, 'yunet', 1)", [photo_id]).unwrap();
+        conn.execute("INSERT INTO face_keywords (photo_id, keyword_id) VALUES (?1, ?2)", rusqlite::params![photo_id, kw]).unwrap();
+        conn.execute("INSERT INTO photo_face_writes (photo_id) VALUES (?1)", [photo_id]).unwrap();
+        conn.execute("INSERT INTO photo_embeddings (photo_id, model_id, file_size, file_mtime, vec) VALUES (?1, 'm', 1, 1, X'00')", [photo_id]).unwrap();
+        conn.execute("INSERT INTO photo_embedding_failures (photo_id, model_id, file_size, file_mtime, reason) VALUES (?1, 'm', 1, 1, 'err')", [photo_id]).unwrap();
+        conn.execute("INSERT INTO keyword_suggestion_rejections (photo_id, keyword_id) VALUES (?1, ?2)", rusqlite::params![photo_id, kw]).unwrap();
+        conn.execute("INSERT INTO photo_hashes (photo_id, mode, version, size, modified, data_len, tolerant) VALUES (?1, 1, 1, 10, 1, 10, 1)", [photo_id]).unwrap();
+        conn.execute("INSERT INTO photo_hash_failures (photo_id, mode, version, size, modified, reason) VALUES (?1, 1, 1, 10, 1, 'err')", [photo_id]).unwrap();
+        conn.execute("INSERT INTO photo_phash (photo_id, size, modified, algo, flat, hashes) VALUES (?1, 10, 1, 1, 0, X'00')", [photo_id]).unwrap();
+        conn.execute("INSERT INTO photo_phash_failures (photo_id, size, modified, algo, reason) VALUES (?1, 10, 1, 1, 'err')", [photo_id]).unwrap();
+        conn.execute("INSERT INTO album_photos (album_id, photo_id) VALUES (1, ?1)", [photo_id]).unwrap();
+        conn.execute("INSERT INTO erased_locations (photo_id, lat, lon, erased_at) VALUES (?1, 48.8, 2.3, 1)", [photo_id]).unwrap();
+    }
+
+    conn.execute("DELETE FROM photos WHERE id = ?1", [gone]).unwrap();
+
+    for table in [
+        "photo_keywords", "faces", "photo_face_scans", "face_keywords", "photo_face_writes",
+        "photo_embeddings", "photo_embedding_failures", "keyword_suggestion_rejections",
+        "photo_hashes", "photo_hash_failures", "photo_phash", "photo_phash_failures",
+        "album_photos", "erased_locations",
+    ] {
+        assert_eq!(count(&conn, &format!("SELECT COUNT(*) FROM {table} WHERE photo_id = {gone}")), 0, "{table} should be empty for deleted photo");
+        assert_eq!(count(&conn, &format!("SELECT COUNT(*) FROM {table} WHERE photo_id = {kept}")), 1, "{table} should keep other photo's row");
+    }
+}
+
+#[test]
+fn orphan_cleanup_runs_once_when_user_version_is_zero() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("legacy.db").to_string_lossy().to_string();
+    {
+        let pool = crate::init_catalog(&file).unwrap();
+        let conn = pool.get().unwrap();
+        let kw = crate::keywords::ensure_node(&conn, 0, "Keep").unwrap();
+        let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0)).unwrap();
+        assert_eq!(version, 1);
+
+        // Simulate a legacy catalogue at user_version = 0 with orphaned child rows.
+        conn.execute_batch(
+            "PRAGMA user_version = 0;
+             INSERT INTO photo_keywords (photo_id, keyword_id) VALUES (999999, 1);
+             INSERT INTO faces (photo_id, x, y, w, h, origin, state) VALUES (999999, 0.1, 0.1, 0.2, 0.2, 'detected', 'unknown');
+             INSERT INTO photo_face_scans (photo_id, detector_id, scanned_at) VALUES (999999, 'yunet', 1);
+             INSERT INTO face_keywords (photo_id, keyword_id) VALUES (999999, 1);
+             INSERT INTO photo_face_writes (photo_id) VALUES (999999);
+             INSERT INTO photo_embeddings (photo_id, model_id, file_size, file_mtime, vec) VALUES (999999, 'm', 1, 1, X'00');
+             INSERT INTO photo_embedding_failures (photo_id, model_id, file_size, file_mtime, reason) VALUES (999999, 'm', 1, 1, 'err');
+             INSERT INTO keyword_suggestion_rejections (photo_id, keyword_id) VALUES (999999, 1);
+             INSERT INTO album_photos (album_id, photo_id) VALUES (1, 999999);",
+        )
+        .unwrap();
+        // Also insert a rejection pointing to an existing photo but a deleted keyword.
+        let kept = insert_photo(&conn, "C:/P/kept.jpg");
+        conn.execute("INSERT INTO keyword_suggestion_rejections (photo_id, keyword_id) VALUES (?1, ?2)", rusqlite::params![kept, kw + 100]).unwrap();
+    }
+
+    // Reopen: user_version 0 -> 1 cleans all orphans once.
+    {
+        let pool = crate::init_catalog(&file).unwrap();
+        let conn = pool.get().unwrap();
+        let version: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0)).unwrap();
+        assert_eq!(version, 1);
+        for table in [
+            "photo_keywords", "faces", "photo_face_scans", "face_keywords", "photo_face_writes",
+            "photo_embeddings", "photo_embedding_failures", "keyword_suggestion_rejections", "album_photos",
+        ] {
+            assert_eq!(count(&conn, &format!("SELECT COUNT(*) FROM {table}")), 0, "{table} orphans should be cleaned at user_version 0 -> 1");
+        }
+        // Insert an orphan while user_version = 1; reopening must NOT run DELETE NOT IN again.
+        conn.execute("INSERT INTO photo_keywords (photo_id, keyword_id) VALUES (888888, 1)", []).unwrap();
+    }
+
+    let pool = crate::init_catalog(&file).unwrap();
+    let conn = pool.get().unwrap();
+    assert_eq!(count(&conn, "SELECT COUNT(*) FROM photo_keywords WHERE photo_id = 888888"), 1);
+}

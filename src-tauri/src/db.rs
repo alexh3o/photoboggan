@@ -182,12 +182,17 @@ pub fn init_core(db_path: &str) -> Result<DbPool, String> {
     add_photo_col("usage_terms TEXT NOT NULL DEFAULT ''")?;
     add_photo_col("author_email TEXT NOT NULL DEFAULT ''")?;
 
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_date ON photos(date_taken)", []).map_err(|e| format!("Database index could not be created: {e}"))?;
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_rating ON photos(rating)", []).map_err(|e| format!("Database index could not be created: {e}"))?;
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_flag ON photos(color_flag)", []).map_err(|e| format!("Database index could not be created: {e}"))?;
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_path ON photos(path)", []).map_err(|e| format!("Database index could not be created: {e}"))?;
-    // Expression index matching `NORM_PATH` / `push_folder_condition` so folder prefix queries do an index range scan instead of a full table scan.
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_path_norm ON photos(replace(path, char(92), '/'))", []).map_err(|e| format!("Database index could not be created: {e}"))?;
+    conn.execute_batch(
+        "CREATE INDEX IF NOT EXISTS idx_date ON photos(date_taken);
+         CREATE INDEX IF NOT EXISTS idx_rating ON photos(rating);
+         CREATE INDEX IF NOT EXISTS idx_flag ON photos(color_flag);
+         DROP INDEX IF EXISTS idx_path;
+         -- Expression index matching `folder_range_sql` so folder prefix queries do an index range scan instead of a full table scan.
+         CREATE INDEX IF NOT EXISTS idx_path_norm ON photos(replace(path, char(92), '/'));
+         CREATE INDEX IF NOT EXISTS idx_photos_gps ON photos(gps_lat, gps_lon) WHERE gps_lat IS NOT NULL AND gps_lon IS NOT NULL;
+         CREATE INDEX IF NOT EXISTS idx_photos_scanned_at ON photos(scanned_at) WHERE scanned_at > 0;",
+    )
+    .map_err(|e| format!("Database index could not be created: {e}"))?;
 
     Ok(pool)
 }
@@ -314,35 +319,21 @@ pub fn get_photos(pool: &DbPool, offset: i32, limit: i32, folder_filter: Option<
     get_photos_sorted(pool, offset, limit, folder_filter, recursive, "taken", false)
 }
 
-/// Normalised path expression shared by `idx_path_norm` and `push_folder_condition`: both must stay identical for SQLite to match the index.
-const NORM_PATH: &str = "replace(path, char(92), '/')";
-
-fn folder_prefix(folder: Option<&str>) -> String {
-    folder.map(|folder| format!("{}/", folder.replace('\\', "/").trim_end_matches('/'))).unwrap_or_default()
+/// Normalised `(start, end)` prefix bounds for range queries on `replace(path, char(92), '/')`.
+/// `start` ends with `/` (ASCII 0x2F); `end` replaces it with `0` (ASCII 0x30) to exclude sibling folders (`C:/Photo2/...`).
+pub(crate) fn folder_bounds(folder: &str) -> (String, String) {
+    let norm = folder.replace('\\', "/");
+    let stem = norm.trim_end_matches('/');
+    (format!("{stem}/"), format!("{stem}0"))
 }
 
-/// Strict upper bound for prefix range queries on normalised paths ending with `/` (ASCII 0x2F):
-/// replacing the trailing `/` with `0` (ASCII 0x30) matches every path starting with `prefix`
-/// while excluding sibling folders with a longer name (`C:/Photo2/...`) and `C:/Photo` itself.
-fn folder_upper_bound(prefix: &str) -> String {
-    let stem = prefix.strip_suffix('/').unwrap_or(prefix);
-    format!("{stem}0")
-}
-
-/// Builds the SQL folder predicate and appends its bound parameters (0 when unfiltered, 2 when filtered).
-/// Avoids `?1 = '' OR (...)` so SQLite can perform an index range scan on `idx_path_norm`.
-fn push_folder_condition(prefix: &str, recursive: bool, values: &mut Vec<rusqlite::types::Value>) -> String {
-    if prefix.is_empty() {
-        return "1".into();
-    }
-    values.push(prefix.to_string().into());
-    let start = values.len();
-    values.push(folder_upper_bound(prefix).into());
-    let end = values.len();
+/// SQL folder range predicate matching `idx_path_norm` (`replace(path, char(92), '/')`) on `path_expr` (e.g. `"path"` or `"p.path"`).
+pub(crate) fn folder_range_sql(path_expr: &str, recursive: bool, start_param: usize, end_param: usize) -> String {
+    let norm = format!("replace({path_expr}, char(92), '/')");
     if recursive {
-        format!("({NORM_PATH} >= ?{start} AND {NORM_PATH} < ?{end})")
+        format!("({norm} >= ?{start_param} AND {norm} < ?{end_param})")
     } else {
-        format!("({NORM_PATH} >= ?{start} AND {NORM_PATH} < ?{end} AND instr(substr({NORM_PATH}, length(?{start}) + 1), '/') = 0)")
+        format!("({norm} >= ?{start_param} AND {norm} < ?{end_param} AND instr(substr({norm}, length(?{start_param}) + 1), '/') = 0)")
     }
 }
 
@@ -447,17 +438,24 @@ fn prefilter_condition(filter: &PhotoPrefilter, first: usize, values: &mut Vec<r
     if filter.unrated {
         parts.push("COALESCE(rating, 0) = 0".into());
     } else if let Some(stars) = filter.rating_eq {
-        parts.push(format!("COALESCE(rating, 0) = {}", push(Value::Integer(stars.into()), values)));
+        let col = if stars > 0 { "rating" } else { "COALESCE(rating, 0)" };
+        parts.push(format!("{col} = {}", push(Value::Integer(stars.into()), values)));
     } else if let Some(stars) = filter.rating_min {
-        parts.push(format!("COALESCE(rating, 0) >= {}", push(Value::Integer(stars.into()), values)));
+        let col = if stars > 0 { "rating" } else { "COALESCE(rating, 0)" };
+        parts.push(format!("{col} >= {}", push(Value::Integer(stars.into()), values)));
     }
     // Labels as the interface reads them: an empty or missing value is "none".
-    for (column, accepted) in [("color_flag", &filter.colors), ("pick_flag", &filter.picks)] {
+    // When "none" is absent from `colors`, a direct column match lets SQLite use `idx_flag`.
+    for (column, accepted, use_index) in [
+        ("color_flag", &filter.colors, !filter.colors.iter().any(|v| v == "none")),
+        ("pick_flag", &filter.picks, false),
+    ] {
         if accepted.is_empty() {
             continue;
         }
         let marks: Vec<String> = accepted.iter().map(|value| push(Value::Text(value.clone()), values)).collect();
-        parts.push(format!("COALESCE(NULLIF({column}, ''), 'none') IN ({})", marks.join(", ")));
+        let expr = if use_index { column.to_string() } else { format!("COALESCE(NULLIF({column}, ''), 'none')") };
+        parts.push(format!("{expr} IN ({})", marks.join(", ")));
     }
     for keyword in filter.keywords.iter().filter(|keyword| !keyword.is_empty()) {
         parts.push(format!("instr(COALESCE(keywords, ''), {}) > 0", push(Value::Text(keyword.clone()), values)));
@@ -581,7 +579,7 @@ pub fn get_photos_sorted(pool: &DbPool, offset: i32, limit: i32, folder_filter: 
 }
 
 struct FolderQueryParts {
-    prefix: String,
+    has_folder: bool,
     folder_sql: String,
     prefix_values: Vec<rusqlite::types::Value>,
     filter_sql: String,
@@ -589,14 +587,21 @@ struct FolderQueryParts {
 }
 
 fn build_folder_query_parts(folder_filter: Option<&str>, recursive: bool, filter: &PhotoPrefilter) -> FolderQueryParts {
-    let prefix = folder_prefix(folder_filter);
     let mut prefix_values = Vec::new();
-    let folder_sql = push_folder_condition(&prefix, recursive, &mut prefix_values);
+    let folder_sql = match folder_filter {
+        Some(folder) => {
+            let (start, end) = folder_bounds(folder);
+            prefix_values.push(start.into());
+            prefix_values.push(end.into());
+            folder_range_sql("path", recursive, 1, 2)
+        }
+        None => "1".into(),
+    };
     let mut filter_values = Vec::new();
     let prefilter_sql = prefilter_condition(filter, prefix_values.len(), &mut filter_values);
     // Photos hidden by the active privacy set never leave the catalogue (privacy.rs); `1` when no set is active.
     let filter_sql = format!("({prefilter_sql}) AND ({})", crate::privacy::visible_condition(""));
-    FolderQueryParts { prefix, folder_sql, prefix_values, filter_sql, filter_values }
+    FolderQueryParts { has_folder: folder_filter.is_some(), folder_sql, prefix_values, filter_sql, filter_values }
 }
 
 fn list_query_sql(parts: &FolderQueryParts, condition: &str, order: &str) -> (String, usize, usize) {
@@ -636,7 +641,7 @@ pub fn get_photos_filtered(pool: &DbPool, offset: i32, limit: i32, folder_filter
         "modified" => page("1", &format!("{EFFECTIVE_MODIFIED} <= 0, {EFFECTIVE_MODIFIED} {direction}, id {direction}"), limit, offset),
         "name" => page("1", &format!("filename COLLATE NOCASE {direction}, path {direction}, id {direction}"), limit, offset),
         _ => {
-            if !parts.prefix.is_empty() {
+            if parts.has_folder {
                 // Folder view: keep SQLite on `idx_path_norm` and fetch dated + undated photos in a single query instead of scanning `idx_date`.
                 return page(
                     "1",
@@ -704,7 +709,7 @@ pub(crate) fn explain_folder_query(
         let (condition, order) = match sort_key {
             "modified" => ("1", format!("{EFFECTIVE_MODIFIED} <= 0, {EFFECTIVE_MODIFIED} {direction}, id {direction}")),
             "name" => ("1", format!("filename COLLATE NOCASE {direction}, path {direction}, id {direction}")),
-            _ if !parts.prefix.is_empty() => (
+            _ if parts.has_folder => (
                 "1",
                 format!("CASE WHEN {DATED} THEN 0 ELSE 1 END, CASE WHEN {DATED} THEN date_taken END {direction}, id {direction}"),
             ),
