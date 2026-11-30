@@ -62,6 +62,7 @@ const GROUPS = [
   { title: 'Panels (show / hide)', rows: [
     { a: 'Library panel', k: [['N']] },
     { a: 'Preview', k: [['P']] },
+    { a: 'Map panel', k: [['M']] },
     { a: 'List panel', k: [['L']] },
     { a: 'Info panel', k: [['I']] },
     { a: 'Keywords panel', k: [['K']] },

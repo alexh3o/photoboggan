@@ -3432,6 +3432,7 @@ function refreshRotatedPhotos(turned, quarterTurns, reordered = false) {
 // K      : Keywords panel
 // Ctrl+K : Keywords panel: all keywords / keywords of the selection
 // L      : List panel
+// M      : Map panel
 // N      : panneau Bibliothèque
 // P      : Preview panel
 // R      : Rating bar in fullscreen
@@ -3659,9 +3660,9 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat) toggleTopBar();
     return;
   }
-  // Bascule des panneaux et modes :
-  // X : mode Comparer | P : aperçu | N : panneau Filtres (gauche) | I : panneau Info (droite)
-  // Inactif en plein écran ou lorsqu'une fenêtre modale est ouverte.
+  // Panel and mode toggles:
+  // X: compare mode | P: preview | N: library panel (left) | L: list panel | M: map panel (same as clicking the toolbar button)
+  // Inactive in fullscreen or while a modal window is open.
   // I / K / D : panneau de droite, onglet Info, Mots-clés ou Description (voir keywords-panel.js). Inactif en plein écran (où D affiche les
   // informations de la photo, ci-dessus) ou lorsqu'une fenêtre modale est ouverte.
   const sideTabByKey = { i: 'info', k: 'keywords', d: 'description' };
@@ -3676,6 +3677,7 @@ window.addEventListener('keydown', (e) => {
     p: 'btn-toggle-preview',
     n: 'btn-toggle-sidebar',
     l: 'btn-toggle-list',
+    m: 'btn-toggle-map',
   };
   const targetToggleBtnId = panelToggleButtons[e.key.toLowerCase()];
   if (targetToggleBtnId && !e.ctrlKey && !e.metaKey && !e.altKey && !isFullscreenOpen() && !document.querySelector('.modal:not(.hidden)')) {

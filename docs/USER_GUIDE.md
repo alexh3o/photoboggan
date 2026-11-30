@@ -594,7 +594,7 @@ Display & appearance options (theme, text size, font, layout) are in **Display**
 Many shortcuts are available to quickly adjust the interface and to rate/sort photos.
 Press `G` for the full searchable in-app guide. Notable ones:
 
-- UI toggles: `N`: Library/Navigation panel; `P`: preview panel; `M`: Map mode; `P`: preview panel; `L` list panel;  `I`, `D`, `K`: Info,  Description, keywords panels; `T`: toolbar auto-hide; `F11` toggles immersive mode.
+- UI toggles: `N`: Library/Navigation panel; `P`: preview panel; `M`: Map mode; `L` list panel;  `I`, `D`, `K`: Info,  Description, keywords panels; `T`: toolbar auto-hide; `F11` toggles immersive mode.
 - `X` compare mode, `V` face frames, `D` info overlay (when in fullscreen) and `R` rating bar in fullscreen.
 - `Alt`+`PageUp` / `Alt`+`PageDown` change page in very large views; hold `Z` for instant 1:1 zoom under the cursor.
 - `F10` slideshow; `F2` rename; `S` resize; `C` copy to…; `E` show in file explorer; `O` open with.

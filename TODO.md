@@ -30,7 +30,7 @@
 - [x] *fix* `metadata`: allow changing selection silently if selection's pending changes are being written
 - [x] *fix* `resize`: resize function didn't work since internal writer removal
 - [x] *fix* `linux_tests`: fix windows_shell_path for cross-platform tests
-- [ ] *refactor* `toasts`: place toasts on preview or grid instead instead of right panel to be more visible and less annoying
+- [x] *refactor* `toasts`: place toasts on preview or grid instead instead of right panel to be more visible and less annoying
 - [ ] *refactor* `metadata`: round shutter speeds that are given with decimals (ex: "1/188.67924528301887 s")
 - [ ] *feat* `UI`: drag and drop in people's view
 - [x] *refactor* `import`: have import preview panel synchronized with main view preview; remove button
@@ -44,7 +44,7 @@
 - [x] *style* `import`: put selected files qty and destination free space just above "import" button
 - [x] *style* `import`: match section title styles with main view
 - [x] *style* `tooltip`: improve tooltips design
-- [ ] *feat* `controls`: shorcut M for map panel
+- [x] *feat* `controls`: shorcut M for map panel
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
