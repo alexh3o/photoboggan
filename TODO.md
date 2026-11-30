@@ -31,7 +31,7 @@
 - [x] *fix* `resize`: resize function didn't work since internal writer removal
 - [x] *fix* `linux_tests`: fix windows_shell_path for cross-platform tests
 - [x] *refactor* `toasts`: place toasts on preview or grid instead instead of right panel to be more visible and less annoying
-- [ ] *refactor* `metadata`: round shutter speeds that are given with decimals (ex: "1/188.67924528301887 s")
+- [x] *refactor* `metadata`: round shutter speeds that are given with decimals (ex: "1/188.67924528301887 s")
 - [ ] *feat* `UI`: drag and drop in people's view
 - [x] *refactor* `import`: have import preview panel synchronized with main view preview; remove button
 - [x] *refactor* `import`: remove confusing option to auto-select new files

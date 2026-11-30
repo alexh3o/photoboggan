@@ -2959,9 +2959,20 @@ function formatAperture(value) {
   return text ? `f/${text}` : '-';
 }
 
+// Normalize shutter speed ("1/100 s"), stripping duplicate trailing "s" and rounding long fractional denominators
+// (e.g. from smartphones): >= 10 rounds to an integer ("1/33 s"), < 10 rounds to 1 decimal ("1/5.9 s").
 function formatShutterSpeed(value) {
   const text = String(value || '').trim().replace(/\s*s+$/i, '');
-  return text ? `${text} s` : '-';
+  if (!text) return '-';
+  const match = text.match(/^(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)$/);
+  if (match) {
+    const den = Number(match[2].replace(',', '.'));
+    if (Number.isFinite(den) && den > 0) {
+      const rounded = den >= 10 ? Math.round(den) : Number(den.toFixed(1));
+      return `${match[1]}/${rounded} s`;
+    }
+  }
+  return `${text} s`;
 }
 
 // Affiche les dimensions ; si la base n'en a pas (0 x 0), on les apprend depuis l'image réelle.
