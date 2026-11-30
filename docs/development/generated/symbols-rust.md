@@ -832,46 +832,46 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `pub init_schema` · L34 — Crée les tables à l'ouverture de la base (sans toucher aux données existantes). Appelée par `db::init_db`, après la création de `photos`.
 - `pub name_key` · L55 — Clé de comparaison d'un nom : casse ignorée (« Paris » et « paris » sont le même mot-clé sous un même parent).
 - `pub ensure_node` · L60 — Identifiant du nœud `name` sous `parent_id`, créé s'il n'existe pas encore.
-- `pub store_photo_keywords` · L72 — Enregistre, pour chaque photo (identifiée par son chemin), les mots-clés hiérarchiques lus dans ses fichiers : l'arbre est complété
-- `pub store_photo_keywords_by_id` · L90 — Stores hierarchical keywords for one photo by `photo_id`, reusing a caller-owned `(parent_id, name_key) -> node_id` cache.
-- `pub store_photo_keywords_in` · L108 — Body of `store_photo_keywords`, without a transaction: the caller provides its own (see `run_write`) and calls
-- `photo_keyword_ids` · L121 — Mots-clés actifs d'une photo (identifiants triés), tels qu'enregistrés en base.
-- `pub collect_rows` · L128 — Lignes d'une requête, en erreur dès que l'une d'elles est illisible : jamais de résultat partiel présenté comme complet.
-- `pub get_keyword_tree` · L134 — Arborescence complète des mots-clés (tous les nœuds, à plat : l'interface reconstruit l'arbre d'après `parent_id`).
-- *struct* `pub KeywordFilterTree` · L148 — Tree nodes and active keyword ids (carried by at least one visible photo) for the sidebar keyword filter.
-- `pub keyword_filter_tree_in` · L153
-- `pub get_keyword_filter_tree` · L181 — Returns the keyword tree and the ids of keywords directly carried by at least one visible photo.
-- `pub keyword_descendant_photos_in` · L189 — For each requested keyword name, returns the ids of visible photos carrying at least one strict descendant
-- `pub get_keyword_descendant_photos` · L221 — Returns visible photo ids matching strict descendants for each keyword name (used by the `~` keyword filter mode).
-- `pub get_photo_keyword_ids` · L229 — Mots-clés actifs de chaque photo d'une sélection, sous forme de paires (identifiant de la photo, identifiant du mot-clé).
-- `pub get_keyword_usage` · L245 — Nombre de photos de la photothèque portant chaque mot-clé (fréquence d'usage : tri de l'autocomplétion).
-- *struct* `pub KeywordWriteItem` · L268 — Métadonnées à écrire dans une photo, chacune facultative (absente = laissée telle quelle) : l'ensemble final des mots-clés actifs
-- *struct* `pub KeywordWritten` · L298
-- *struct* `pub KeywordFailure` · L319
-- *struct* `pub KeywordWriteResult` · L328
-- `node_path` · L340 — Chemin complet (du premier niveau au mot-clé) d'un nœud de l'arbre.
-- `regions_mismatch_with` · L354 — Zones de visage relues après écriture : même nombre et mêmes noms (casse ignorée) que celles écrites, sinon message d'erreur.
-- `verify_written_metadata` · L367 — Verifies that the read-back metadata matches the requested update.
-- `normalized_paths` · L387
-- `push_failure_with_conflict` · L396 — Enregistre l'échec d'une photo : renvoyé à l'interface et tracé dans les logs.
-- `push_failure` · L407
-- *struct* `pub WriteEnv` · L413 — What a batch write needs from the application, given by the commands (`WriteEnv::of`) so that the write logic (`run_write`, `run_rename`,
-- `WriteEnv::of` · L423
-- `run_write` · L435
-- `pub apply_metadata_changes` · L685 — Écrit dans les fichiers, en une seule écriture par fichier, ce que chaque élément demande : l'ensemble final de ses mots-clés, son titre,
-- `validate_name` · L707 — Nom nettoyé (espaces de début et de fin retirés) ; `invalid_name` s'il est vide ou contient un caractère refusé.
-- `pub create_keyword` · L716 — Crée un mot-clé sous `parent_id` (0 = premier niveau). Erreurs : `invalid_name`, `unknown_parent`, `duplicate` (un frère de même nom existe…
-- `subtree_ids` · L739 — Le mot-clé et tous ses descendants.
-- *struct* `pub KeywordDeleteInfo` · L756
-- `pub get_keyword_delete_info` · L765 — Ce que supprimer un mot-clé (et son sous-arbre) entraînerait : de quoi remplir la fenêtre de confirmation.
-- `photos_carrying` · L784 — Photos du catalogue qui portent au moins un des mots-clés `ids`, chacune avec l'ensemble de ses mots-clés actifs moins ceux de `dropped`
-- `restore_person_links` · L813 — Relie de nouveau les personnes déliées par une suppression qui n'a pas abouti (le mot-clé reste dans l'arbre). Au mieux : un échec est trac…
-- `pub delete_subtree` · L828 — Retire de l'arbre le mot-clé et ses descendants, avec leurs associations (une seule transaction).
-- `run_delete` · L843
-- `pub delete_keyword` · L899 — Supprime un mot-clé et son sous-arbre : il est retiré des fichiers de toutes les photos qui le portent, puis de l'arbre.
-- `run_rename` · L913
-- `pub rename_keyword` · L961 — Renomme un mot-clé dans l'arbre et réécrit les fichiers des photos qui le portent, lui ou l'un de ses descendants (même mécanisme que l'app…
-- `pub set_metadata_read_order` · L981 — Sets the reading priority of one metadata kind (`kind`: "keywords", "title", "description", "rating", "color", "pick", "gps", "faces",
+- `pub store_photo_keywords` · L70 — Standalone transactional wrapper around `store_photo_keywords_in`, used by tests.
+- `pub store_photo_keywords_by_id` · L88 — Stores hierarchical keywords for one photo by `photo_id`, reusing a caller-owned `(parent_id, name_key) -> node_id` cache.
+- `pub store_photo_keywords_in` · L106 — Body of `store_photo_keywords`, without a transaction: the caller provides its own (see `run_write`) and calls
+- `photo_keyword_ids` · L119 — Mots-clés actifs d'une photo (identifiants triés), tels qu'enregistrés en base.
+- `pub collect_rows` · L126 — Lignes d'une requête, en erreur dès que l'une d'elles est illisible : jamais de résultat partiel présenté comme complet.
+- `pub get_keyword_tree` · L132 — Arborescence complète des mots-clés (tous les nœuds, à plat : l'interface reconstruit l'arbre d'après `parent_id`).
+- *struct* `pub KeywordFilterTree` · L146 — Tree nodes and active keyword ids (carried by at least one visible photo) for the sidebar keyword filter.
+- `pub keyword_filter_tree_in` · L151
+- `pub get_keyword_filter_tree` · L179 — Returns the keyword tree and the ids of keywords directly carried by at least one visible photo.
+- `pub keyword_descendant_photos_in` · L187 — For each requested keyword name, returns the ids of visible photos carrying at least one strict descendant
+- `pub get_keyword_descendant_photos` · L219 — Returns visible photo ids matching strict descendants for each keyword name (used by the `~` keyword filter mode).
+- `pub get_photo_keyword_ids` · L227 — Mots-clés actifs de chaque photo d'une sélection, sous forme de paires (identifiant de la photo, identifiant du mot-clé).
+- `pub get_keyword_usage` · L243 — Nombre de photos de la photothèque portant chaque mot-clé (fréquence d'usage : tri de l'autocomplétion).
+- *struct* `pub KeywordWriteItem` · L266 — Métadonnées à écrire dans une photo, chacune facultative (absente = laissée telle quelle) : l'ensemble final des mots-clés actifs
+- *struct* `pub KeywordWritten` · L296
+- *struct* `pub KeywordFailure` · L317
+- *struct* `pub KeywordWriteResult` · L326
+- `node_path` · L338 — Chemin complet (du premier niveau au mot-clé) d'un nœud de l'arbre.
+- `regions_mismatch_with` · L352 — Zones de visage relues après écriture : même nombre et mêmes noms (casse ignorée) que celles écrites, sinon message d'erreur.
+- `verify_written_metadata` · L365 — Verifies that the read-back metadata matches the requested update.
+- `normalized_paths` · L385
+- `push_failure_with_conflict` · L394 — Enregistre l'échec d'une photo : renvoyé à l'interface et tracé dans les logs.
+- `push_failure` · L405
+- *struct* `pub WriteEnv` · L411 — What a batch write needs from the application, given by the commands (`WriteEnv::of`) so that the write logic (`run_write`, `run_rename`,
+- `WriteEnv::of` · L421
+- `run_write` · L433
+- `pub apply_metadata_changes` · L683 — Écrit dans les fichiers, en une seule écriture par fichier, ce que chaque élément demande : l'ensemble final de ses mots-clés, son titre,
+- `validate_name` · L705 — Nom nettoyé (espaces de début et de fin retirés) ; `invalid_name` s'il est vide ou contient un caractère refusé.
+- `pub create_keyword` · L714 — Crée un mot-clé sous `parent_id` (0 = premier niveau). Erreurs : `invalid_name`, `unknown_parent`, `duplicate` (un frère de même nom existe…
+- `subtree_ids` · L737 — Le mot-clé et tous ses descendants.
+- *struct* `pub KeywordDeleteInfo` · L754
+- `pub get_keyword_delete_info` · L763 — Ce que supprimer un mot-clé (et son sous-arbre) entraînerait : de quoi remplir la fenêtre de confirmation.
+- `photos_carrying` · L782 — Photos du catalogue qui portent au moins un des mots-clés `ids`, chacune avec l'ensemble de ses mots-clés actifs moins ceux de `dropped`
+- `restore_person_links` · L811 — Relie de nouveau les personnes déliées par une suppression qui n'a pas abouti (le mot-clé reste dans l'arbre). Au mieux : un échec est trac…
+- `pub delete_subtree` · L826 — Retire de l'arbre le mot-clé et ses descendants, avec leurs associations (une seule transaction).
+- `run_delete` · L841
+- `pub delete_keyword` · L897 — Supprime un mot-clé et son sous-arbre : il est retiré des fichiers de toutes les photos qui le portent, puis de l'arbre.
+- `run_rename` · L911
+- `pub rename_keyword` · L959 — Renomme un mot-clé dans l'arbre et réécrit les fichiers des photos qui le portent, lui ou l'un de ses descendants (même mécanisme que l'app…
+- `pub set_metadata_read_order` · L979 — Sets the reading priority of one metadata kind (`kind`: "keywords", "title", "description", "rating", "color", "pick", "gps", "faces",
 
 ## library_sync.rs (21)
 

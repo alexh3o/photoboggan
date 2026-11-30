@@ -65,10 +65,8 @@ pub(crate) fn ensure_node(conn: &Connection, parent_id: i64, name: &str) -> rusq
         .query_row(params![parent_id, key], |row| row.get(0))
 }
 
-/// Enregistre, pour chaque photo (identifiée par son chemin), les mots-clés hiérarchiques lus dans ses fichiers : l'arbre est complété
-/// des niveaux inconnus, et les associations de la photo sont remplacées par celles du fichier (le fichier fait foi).
-/// À appeler après l'insertion des photos en base (leur identifiant doit exister). Une erreur annule tout le lot (rien n'est enregistré à moitié)
-/// et est tracée dans les logs. Renvoie vrai si tout est enregistré : l'appelant ne doit alors pas considérer ces photos comme lues.
+/// Standalone transactional wrapper around `store_photo_keywords_in`, used by tests.
+#[cfg(test)]
 pub fn store_photo_keywords(conn: &Connection, items: &[(String, Vec<Vec<String>>)]) -> bool {
     if items.is_empty() { return true; }
     if let Err(error) = conn.execute_batch("BEGIN TRANSACTION") {

@@ -413,12 +413,12 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L21–L449 | 429 | Platform-specific removable drive enumeration, free space & ejection |
 | L450–L701 | 252 | OS event-driven device watcher (zero polling at rest) |
 
-## src-tauri/src/keywords.rs (988 lines)
+## src-tauri/src/keywords.rs (986 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L261–L698 | 438 | Écriture des mots-clés dans les fichiers |
-| L699–L984 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
+| L259–L696 | 438 | Écriture des mots-clés dans les fichiers |
+| L697–L982 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
 
 ## src-tauri/src/main.rs (3789 lines)
 
