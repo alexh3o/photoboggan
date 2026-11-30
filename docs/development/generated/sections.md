@@ -152,7 +152,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1347–L1620 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1621–L1792 | 172 | Open, close, and refresh API |
 
-## src/main.js (6523 lines)
+## src/main.js (6524 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -181,9 +181,9 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L5588–L6040 | 453 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
 | L6041–L6067 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
 | L6068–L6093 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L6094–L6257 | 164 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L6258–L6464 | 207 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L6465–L6523 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L6094–L6258 | 165 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L6259–L6465 | 207 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L6466–L6524 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 

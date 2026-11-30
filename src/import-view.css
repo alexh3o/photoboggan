@@ -49,6 +49,24 @@
 
 /* Hide main workspace panes when import-mode is active */
 .main-content.import-mode > :not(#import-view) { display: none !important; }
+
+/* Keep Import and Preview anchored at their exact horizontal positions while hiding non-applicable controls */
+#top-bar.import-mode #btn-toggle-sidebar { visibility: hidden; pointer-events: none; }
+#top-bar.import-mode #btn-import-back { visibility: visible; pointer-events: auto; }
+#top-bar.import-mode #btn-toggle-faces > svg,
+#top-bar.import-mode #btn-toggle-faces > span { opacity: 0.4; }
+#top-bar.import-mode #btn-toggle-faces:hover > svg,
+#top-bar.import-mode #btn-toggle-faces:hover > span { opacity: 0.75; }
+#top-bar.import-mode #semantic-search,
+#top-bar.import-mode #btn-open-display,
+#top-bar.import-mode #btn-open-sort,
+#top-bar.import-mode #btn-open-settings,
+#top-bar.import-mode #compare-desync,
+#top-bar.import-mode #btn-toggle-compare,
+#top-bar.import-mode .right-panel-pair,
+#top-bar.import-mode #btn-toggle-exif { visibility: hidden; pointer-events: none; }
+#top-bar.import-mode .actions-app-group,
+#top-bar.import-mode .right-panels-group { border-left-color: transparent; }
 .import-view[hidden],
 .import-view [hidden] { display: none; }
 

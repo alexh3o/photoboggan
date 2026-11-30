@@ -143,7 +143,7 @@ body { font-family: var(--app-font); font-size: var(--text-size-base); backgroun
 #app { position: relative; overflow: hidden; display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; } /* position: relative : repère de la barre d'outils en surimpression (.top-bar.peek) ; overflow: hidden : la barre glisse depuis le haut sans passer sur la barre de titre (sans effet sur les fenêtres, en position: fixed) */
 
 .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0rem 1rem 0.5rem 1rem; background: var(--bg-panel); border-bottom: 1px solid var(--border); }
-.actions { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.actions { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 /* Toolbar buttons: icon and label are centered on the same axis (an inline SVG otherwise sits on the text baseline, which pushes it above the label) */
 .top-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; line-height: 1; }
 .top-bar button[hidden] { display: none; }
@@ -156,10 +156,17 @@ svg[width="16"]:not(.titlebar svg) { width: 1rem; height: 1rem; }
 svg[width="20"]:not(.titlebar svg) { width: 1.25rem; height: 1.25rem; }
 svg[width="22"]:not(.titlebar svg) { width: 1.375rem; height: 1.375rem; }
 svg[width="24"]:not(.titlebar svg) { width: 1.5rem; height: 1.5rem; }
-.panel-toggles { display: flex; align-items: center; gap: 1rem; }
-/* People / Map: joined buttons (mutually exclusive, both can be off). A divider separates them from the Library panel toggle. */
-.mode-group, .toolbar-group { display: flex; align-items: center; padding-left: 1rem; border-left: 1px solid var(--separator); }
-.toolbar-group { gap: 1rem; }
+.panel-toggles { display: flex; align-items: center; gap: 0.5rem; }
+/* Joined exclusive buttons (People / Import on the left, Map / List on the right). Hidden with its divider when all children are hidden. */
+.mode-group { display: flex; align-items: center; }
+.mode-group:not(:has(> button:not([hidden]))) { display: none; }
+.toolbar-group { display: flex; align-items: center; gap: 0.5rem; }
+/* Vertical divider between toolbar groups: 0.75rem on each side (0.5rem parent gap + 0.25rem margin-left, 0.75rem padding-left) */
+.toolbar-separated { margin-left: 0.25rem; padding-left: 0.75rem; border-left: 1px solid var(--separator); }
+/* Stacked slot so Library and Import Back occupy the exact same width and keep Import anchored */
+.toolbar-slot { display: inline-grid; }
+.toolbar-slot > button { grid-area: 1 / 1; white-space: nowrap; }
+.toolbar-slot > .import-back-btn { visibility: hidden; pointer-events: none; }
 /* Labels of the central buttons (Settings / Display / Sort): hidden unless "Show all labels" is checked in the toolbar menu */
 .toolbar-label { display: none; }
 .top-bar.show-labels .toolbar-label { display: inline; }
@@ -642,7 +649,7 @@ body.no-pick-labels .pick-control, body.no-pick-labels .pick-indicator, body.no-
 .preview-cell:not(.loaded) .preview-check, .preview-cell:not(.loaded) .preview-meta { visibility: hidden; }
 /* Le bouton Aperçu est inactif tant que le mode Comparer est actif (l'aperçu reste affiché) */
 #btn-toggle-preview:disabled { opacity: 0.6; cursor: default; }
-.compare-option { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; vertical-align: middle; color: var(--text-muted); font-size: 0.75rem; white-space: nowrap; cursor: pointer; }
+.compare-option { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; color: var(--text-muted); font-size: 0.75rem; white-space: nowrap; cursor: pointer; }
 .compare-option input { accent-color: var(--accent); }
 .compare-option.hidden { display: none; }
 .dragging-scroll, .dragging-scroll * { cursor: grabbing !important; }

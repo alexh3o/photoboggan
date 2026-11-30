@@ -710,20 +710,20 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `showImportReportModal(report)` · L1108
 - `startImport()` · L1139
 - `export openImportView({ sourcePath = null, destination = null } = {})` · L1465
-- `export closeImportView()` · L1488
-- `collectImportRecipeConfig()` · L1504
-- `applyImportRecipeConfig(cfg)` · L1522
-- `isImportRecipeModified()` · L1574
-- `syncImportRecipeUi()` · L1588
-- `selectImportPreset(preset, { apply = true } = {})` · L1600
-- `renderImportSortButton()` · L1634 — One button for sorting and grouping (menu: openImportArrangeMenu). Thumbnails: sort arrow + current sort key, then the grouping when one is
-- `openImportArrangeMenu()` · L1675 — Menu of the sort/group button. The sort entries only exist in thumbnails view; in list view the column headers sort (and their context menu
-- `renderImportListHeader()` · L1716
-- `refreshImportPresetsDropdown()` · L1756
-- `openImportRecipesModal()` · L1764
-- `refreshRenamePresetsDropdown()` · L1849
-- `updatePostTasksVisibility()` · L1870
-- `export initImportView(deps)` · L1888
+- `export closeImportView()` · L1489
+- `collectImportRecipeConfig()` · L1506
+- `applyImportRecipeConfig(cfg)` · L1524
+- `isImportRecipeModified()` · L1576
+- `syncImportRecipeUi()` · L1590
+- `selectImportPreset(preset, { apply = true } = {})` · L1602
+- `renderImportSortButton()` · L1636 — One button for sorting and grouping (menu: openImportArrangeMenu). Thumbnails: sort arrow + current sort key, then the grouping when one is
+- `openImportArrangeMenu()` · L1677 — Menu of the sort/group button. The sort entries only exist in thumbnails view; in list view the column headers sort (and their context menu
+- `renderImportListHeader()` · L1718
+- `refreshImportPresetsDropdown()` · L1758
+- `openImportRecipesModal()` · L1766
+- `refreshRenamePresetsDropdown()` · L1851
+- `updatePostTasksVisibility()` · L1872
+- `export initImportView(deps)` · L1890
 
 ## src/info-author.js (5)
 
@@ -1128,17 +1128,17 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `getSelectedPhotos()` · L5916
 - `setPhotoGridVisible(visible)` · L5980 — Grille des photos masquée pendant que la vue Personnes ou la vue de gestion des visages l'occupe.
 - `thumbnailUrlFor(sourcePath, isWanted = ()` · L5990 — URL d'affichage de la miniature d'une photo (vignettes des personnes et des visages) : cache d'abord, sinon génération côté Rust ;
-- `notifyTempLeftovers(changes)` · L6269
-- `syncLibraryWithDisk()` · L6286
-- `requestLibrarySync()` · L6308
-- `runRequestedSync()` · L6313
-- `refreshLibraryAfterSync(changes)` · L6320 — Recharge la liste depuis la base sans remonter la grille ni perdre la sélection (retrouvée par chemin).
-- `restorePanelsVisibility()` · L6364
-- `restoreStartupFolder()` · L6395 — Ouverture sur le dernier dossier de l'arbre (Paramètres > Général). Le dossier n'est repris que s'il figure encore dans l'arbre
-- `sendInternetAllowed()` · L6436
-- `setOfflineMode(offline)` · L6439
-- `sendVerifyMoves()` · L6456
-- `refreshStorageLocationUI()` · L6468 — ==========================================
+- `notifyTempLeftovers(changes)` · L6270
+- `syncLibraryWithDisk()` · L6287
+- `requestLibrarySync()` · L6309
+- `runRequestedSync()` · L6314
+- `refreshLibraryAfterSync(changes)` · L6321 — Recharge la liste depuis la base sans remonter la grille ni perdre la sélection (retrouvée par chemin).
+- `restorePanelsVisibility()` · L6365
+- `restoreStartupFolder()` · L6396 — Ouverture sur le dernier dossier de l'arbre (Paramètres > Général). Le dossier n'est repris que s'il figure encore dans l'arbre
+- `sendInternetAllowed()` · L6437
+- `setOfflineMode(offline)` · L6440
+- `sendVerifyMoves()` · L6457
+- `refreshStorageLocationUI()` · L6469 — ==========================================
 
 ## src/map-config.js (5)
 

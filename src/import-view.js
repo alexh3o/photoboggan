@@ -1466,6 +1466,7 @@ export async function openImportView({ sourcePath = null, destination = null } =
   if (!(await host.prepareOpenImport?.())) return;
   openState = true;
   document.querySelector('.main-content')?.classList.add('import-mode');
+  document.getElementById('top-bar')?.classList.add('import-mode');
   const view = document.getElementById('import-view');
   if (view) view.hidden = false;
   const previewResizer = document.getElementById('import-preview-resizer');
@@ -1497,6 +1498,7 @@ export function closeImportView() {
   const view = document.getElementById('import-view');
   if (view) view.hidden = true;
   document.querySelector('.main-content')?.classList.remove('import-mode');
+  document.getElementById('top-bar')?.classList.remove('import-mode');
   syncImportToolbarButton();
   host.onImportClosed?.();
 }
@@ -1888,6 +1890,8 @@ function updatePostTasksVisibility() {
 export function initImportView(deps) {
   host = deps;
   importListSort = loadImportListSort();
+
+  document.getElementById('btn-import-back')?.addEventListener('click', () => closeImportView());
 
   dateControl = createDateFilterControl({
     input: document.getElementById('import-date-input'),

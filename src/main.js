@@ -4069,9 +4069,9 @@ topBarEl?.addEventListener('contextmenu', event => {
     { label: t('Show all labels'), checked: topBarEl.classList.contains('show-labels'), onSelect: () => setToolbarLabels(!topBarEl.classList.contains('show-labels')) },
     { separator: true },
     { header: t('Panels') },
-    ...[['btn-toggle-sidebar', 'Library panel', 'N'], ['btn-toggle-preview', 'Preview', 'P'], ['btn-toggle-exif', 'Info panel', 'J']].map(([id, key, shortcut]) => {
+    ...[['btn-toggle-sidebar', 'Library panel', 'N'], ['btn-toggle-preview', 'Preview', 'P'], ['btn-toggle-map', 'Map panel', 'M'], ['btn-toggle-list', 'List panel', 'L'], ['btn-toggle-exif', 'Info panel', 'J']].map(([id, key, shortcut]) => {
       const button = document.getElementById(id);
-      return { label: t(key), shortcut, checked: button.classList.contains('active'), disabled: button.disabled, onSelect: () => button.click() };
+      return { label: t(key), shortcut, checked: button.classList.contains('active'), disabled: button.disabled || (isImportViewOpen() && id !== 'btn-toggle-preview'), onSelect: () => button.click() };
     }),
   ]);
 });
@@ -6230,6 +6230,7 @@ initImportView({
   isSemanticEnabled: () => isSemanticEnabled(),
   prepareOpenImport: async () => {
     if (isFullscreenOpen()) closeFullscreen();
+    if (isCompareMode()) document.getElementById('btn-toggle-compare')?.click();
     if (isMapModeOpen() && !(await requestCloseMapMode())) return false;
     if (isFacesViewOpen() && !(await requestCloseFacesView())) return false;
     closePersonsView();
