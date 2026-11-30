@@ -68,8 +68,8 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `module-deps.md` | 132 |  |
 | `sections.md` | 506 |  |
 | `symbols-js.md` | 1908 |  |
-| `symbols-rust.md` | 1721 |  |
-| `tests.md` | 590 |  |
+| `symbols-rust.md` | 1725 |  |
+| `tests.md` | 593 |  |
 
 ## docs/development/modules
 
