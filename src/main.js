@@ -4843,6 +4843,33 @@ exifResizer?.addEventListener('keydown', event => {
   updateVirtualScroller();
 });
 
+// Keep the toast dock clear of the right panel (#exif-panel) so toasts never cover the keywords input or info fields.
+const toastDockElement = document.getElementById('toast-dock');
+const fullscreenViewElement = document.getElementById('fullscreen-view');
+function updateToastDockOffset() {
+  if (!toastDockElement || !exifPanelElement) return;
+  const fullscreenOpen = fullscreenViewElement && !fullscreenViewElement.classList.contains('hidden');
+  const panelRect = fullscreenOpen ? null : exifPanelElement.getBoundingClientRect();
+  let offset = 0;
+  if (panelRect && panelRect.width > 0) {
+    const resizerRect = exifResizer?.getBoundingClientRect();
+    const leftEdge = resizerRect && resizerRect.width > 0 ? resizerRect.left : panelRect.left;
+    offset = Math.max(0, Math.round(window.innerWidth - leftEdge));
+  }
+  toastDockElement.style.setProperty('--toast-right-offset', `${offset}px`);
+}
+if (toastDockElement && exifPanelElement) {
+  new ResizeObserver(updateToastDockOffset).observe(exifPanelElement);
+  new MutationObserver(updateToastDockOffset).observe(exifPanelElement, { attributes: true, attributeFilter: ['class'] });
+  if (fullscreenViewElement) {
+    new MutationObserver(updateToastDockOffset).observe(fullscreenViewElement, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (mainContent) {
+    new MutationObserver(updateToastDockOffset).observe(mainContent, { attributes: true, attributeFilter: ['class'] });
+  }
+  window.addEventListener('resize', updateToastDockOffset);
+}
+
 // Filtre de note : cinq étoiles (un clic sur l'étoile active l'efface), pastille « non notées » et bascule ≥ / =.
 const ratingStarsBar = document.getElementById('rating-stars');
 const ratingUnratedButton = document.getElementById('rating-unrated');
@@ -6339,6 +6366,7 @@ function restorePanelsVisibility() {
 
 // Restauration de l'état des panneaux avant le chargement des photos
 restorePanelsVisibility();
+updateToastDockOffset();
 
 // Ouverture sur le dernier dossier de l'arbre (Paramètres > Général). Le dossier n'est repris que s'il figure encore dans l'arbre
 // (dossier suivi, ou sous-dossier contenant des photos) ; sinon, ouverture sur Toutes les photos. L'arborescence se construit depuis
