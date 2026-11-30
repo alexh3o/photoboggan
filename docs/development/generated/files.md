@@ -12,7 +12,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `CLAUDE.md` | 2 |  |
 | `index.html` | 1839 |  |
 | `package.json` | 29 |  |
-| `README.md` | 221 |  |
+| `README.md` | 229 |  |
 | `TODO.md` | 105 |  |
 | `vite.config.js` | 15 |  |
 
@@ -349,9 +349,9 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `en.json` | 2292 |  |
-| `es.json` | 2292 |  |
-| `fr.json` | 2292 |  |
+| `en.json` | 2293 |  |
+| `es.json` | 2293 |  |
+| `fr.json` | 2293 |  |
 
 ## webpage
 

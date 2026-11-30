@@ -741,7 +741,7 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `isKeywordsTabVisible()` · L109
 - `applyTab()` · L113
 - `setTab(name)` · L131
-- `export handleSideTabShortcut(name)` · L142 — Raccourcis J (Info), K (Mots-clés) et D (Description) : si le panneau est masqué, il s'ouvre sur cet onglet ; s'il est affiché sur un autre
+- `export handleSideTabShortcut(name)` · L142 — Raccourcis I (Info), K (Mots-clés) et D (Description) : si le panneau est masqué, il s'ouvre sur cet onglet ; s'il est affiché sur un autre
 - `export focusSideTabField(name)` · L162 — Alt+K / Alt+D: shows the right panel on the Keywords / Description tab (never hides it, unlike K / D) and puts the cursor in its input
 - `export setKeywordsCompareMode(active)` · L179 — Mode Comparer : les onglets Mots-clés et Description sont inaccessibles (s'ils étaient affichés, le panneau Info prend leur place).
 - `export openSideTab(name)` · L185 — Ouvre un onglet du panneau (clic sur une valeur du panneau Info : titre, description, auteur et droits) ; rien en mode Comparer pour les on…
