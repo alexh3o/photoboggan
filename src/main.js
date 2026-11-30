@@ -2717,8 +2717,16 @@ function updateGridScrollPosition() {
   }
   gridScrollPosition.textContent = text;
   const bounds = gridContainer.getBoundingClientRect();
+  // Keep the pill below any sticky results banner or page bar at the top of the grid.
+  let topEdge = bounds.top;
+  for (const id of ['raw-search-banner', 'duplicates-banner', 'semantic-banner', 'photo-pager']) {
+    const banner = document.getElementById(id);
+    if (banner && !banner.hidden && banner.offsetHeight > 0) {
+      topEdge = Math.max(topEdge, banner.getBoundingClientRect().bottom);
+    }
+  }
   const scrollbarWidth = gridContainer.offsetWidth - gridContainer.clientWidth;
-  gridScrollPosition.style.top = `${Math.round(bounds.top + 12)}px`;
+  gridScrollPosition.style.top = `${Math.round(topEdge + 12)}px`;
   gridScrollPosition.style.right = `${Math.round(window.innerWidth - bounds.right + scrollbarWidth + 16)}px`;
   gridScrollPosition.hidden = !text;
   clearTimeout(gridScrollPositionTimeout);

@@ -45,6 +45,7 @@
 - [x] *style* `import`: match section title styles with main view
 - [x] *style* `tooltip`: improve tooltips design
 - [x] *feat* `controls`: shorcut M for map panel
+- [x] *fix* `scroll_indicator`: do not place on top of search result banners
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
