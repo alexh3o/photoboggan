@@ -52,7 +52,6 @@
 - [ ] *feat* `metadata`: **lens metadata writing** (for manual / old lenses) with autocompletion
 - [ ] *feat* `metadata`: **exif time shift** (to fix bad camera settings afterwards)
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
-- [ ] *feat* `applications`: handle open with programs for selections with multiple photos (scripts...)
 - [ ] *fix* `metadata`: xmp sidecars are not synced as image embedded metadata when modified
 - [ ] *feat* `metadata`: allow writing to xmp sidecar instead of embedded xmp
 - [ ] *chore* `semantic`: add content search score setting filter to recipes
@@ -68,6 +67,7 @@
 - [ ] *feat* `collection`: database data dashboard (hash, phash, face scanned, content analyzed, thumbnails)
 - [ ] *feat* `duplicates`: prefilter duplicates search targets to reduce scan/ search time
 - [ ] *feat* `files`: show additional filetypes (whitelist) that are opened with default OS app
+- [ ] *feat* `applications`: handle open with programs for selections with multiple photos (scripts...)
 
 ## ❄️ Cold storage
 
