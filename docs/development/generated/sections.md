@@ -348,15 +348,15 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L309–L582 | 274 | Processus persistants |
 | L583–L1376 | 794 | Écritures (mêmes cibles que l'écriture interne d'exif.rs, plus l'EXIF des JPEG) |
 
-## src-tauri/src/face_detect.rs (799 lines)
+## src-tauri/src/face_detect.rs (791 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L40–L143 | 104 | Réglages (Paramètres > Visages), envoyés par l'interface au démarrage et à chaque changement |
 | L144–L177 | 34 | Orientation : image orientée (miniature) -> image stockée (base, fichiers) |
-| L178–L324 | 147 | Moteur : ONNX Runtime et YuNet |
-| L325–L409 | 85 | Photos à scanner |
-| L410–L795 | 386 | Scan et enregistrement |
+| L178–L328 | 151 | Moteur : ONNX Runtime et YuNet |
+| L329–L413 | 85 | Photos à scanner |
+| L414–L787 | 374 | Scan et enregistrement |
 
 ## src-tauri/src/faces.rs (2049 lines)
 
@@ -489,13 +489,13 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L134–L210 | 77 | Paths and status |
 | L211–L335 | 125 | Installation |
 
-## src-tauri/src/semantic_search.rs (810 lines)
+## src-tauri/src/semantic_search.rs (817 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L60–L342 | 283 | Index |
-| L343–L551 | 209 | Cache: index, idle release |
-| L552–L806 | 255 | Scope and search |
+| L60–L347 | 288 | Index |
+| L348–L556 | 209 | Cache: index, idle release |
+| L557–L813 | 257 | Scope and search |
 
 ## src-tauri/src/update_check.rs (357 lines)
 

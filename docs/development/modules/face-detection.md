@@ -1,4 +1,4 @@
-<!-- verified: 183ed2e | sources: src-tauri/src/face_detect.rs, src-tauri/src/face_recognize.rs, src-tauri/src/face_models.rs, src-tauri/src/model_files.rs, src-tauri/src/onnx_runtime.rs, src-tauri/face_models.json -->
+<!-- verified: bc11f63 | sources: src-tauri/src/face_detect.rs, src-tauri/src/face_recognize.rs, src-tauri/src/face_models.rs, src-tauri/src/model_files.rs, src-tauri/src/onnx_runtime.rs, src-tauri/face_models.json -->
 # Face detection and recognition (detector, embeddings, models)
 
 ## Purpose
@@ -11,7 +11,7 @@ Finds faces in photos (YuNet), computes a 128-value fingerprint for each (SFace)
 | `face_recognize.rs` | Alignment on the SFace template (`align`), `embed`, `attribute_faces`, `dbscan`, embedding blobs. |
 | `face_models.rs` | Manifest `face_models.json` (embedded), platform files, status, download, import, **`INTERNET_ALLOWED`** and `set_internet_allowed`. |
 | `model_files.rs` | Generic verified install / download / import of a model file (also used by `semantic_models.rs`; `update_check.rs` has its own hash check). |
-| `onnx_runtime.rs` | Shared ONNX Runtime environment and `background_session` (used by the semantic search). |
+| `onnx_runtime.rs` | Shared ONNX Runtime environment and `background_session` (used by face detection and semantic search). |
 | `face_models.json` | Pinned release `face-models-1`: detector, recognizer, runtime library per platform: asset name, size, SHA-256, licence. |
 
 ## How it works
@@ -27,7 +27,7 @@ Finds faces in photos (YuNet), computes a 128-value fingerprint for each (SFace)
 1. `select_targets` picks photos (videos excluded; RAW only if `scanRaw`) and says which are already scanned (current `DETECTOR_ID` and recognition `MODEL_ID`, not `needs_review`, and no drawn region lacking a fingerprint). `count_face_scan_targets` feeds the dialog.
 2. A `semantic::PriorityGuard` pauses the semantic scan; the ONNX environment and the two sessions are created for the task and dropped at its end (memory); the environment itself stays for the process.
 3. Photos go by chunks of 24: `analyse` reads the **cached thumbnail** (generated and kept if missing, `thumbnails::generate_thumbnail`), runs YuNet on it (scaled to 640×640 with black padding), measures confidence, sharpness (Laplacian variance of the face resized to 112 px) and size, converts rect and 5 landmarks back to the **stored-image frame** (`inverse_orientation`), and computes the embedding. Faces smaller than 96 px in the thumbnail get their fingerprint from the original (`EmbeddingSources`).
-4. `store_detections` runs in one transaction per photo (a failure only marks that photo in `report.failed`): a detection matching an existing face (IoU ≥ 0.5, or similarity ≥ 0.80 on a `needs_review` photo) keeps its identity and state and receives measures + embedding; imported / manual / confirmed / ignored faces are always kept; unconfirmed `detected` faces without match are replaced; new ones start `unknown`, or `filtered` under the thresholds. Existing faces without fingerprint (imported regions, drawn ones) get one (`pending_embeddings`).
+4. `store_chunk` runs one transaction per chunk with a `SAVEPOINT` per photo around `store_detections` (a DB failure only rolls back and marks that photo in `report.failed`): a detection matching an existing face (IoU ≥ 0.5, or similarity ≥ 0.80 on a `needs_review` photo) keeps its identity and state and receives measures + embedding; imported / manual / confirmed / ignored faces are always kept; unconfirmed `detected` faces without match are replaced; new ones start `unknown`, or `filtered` under the thresholds. Existing faces without fingerprint (imported regions, drawn ones) get one (`pending_embeddings`).
 5. After the loop `attribute_faces` runs on the scanned photos; the report gives scanned / faces / auto / suggested / failed / cancelled. Cancel (`cancel_scan` flag) stops between chunks; processed photos stay saved.
 
 **Why 512 px minimum.** The thumbnail cache is the detector input (already oriented, always current: the cache is keyed by path, size and mtime). The cache resolution setting (512 / 768 / 1024) has a floor of 512 because below it faces become too small to detect; see AGENTS.md §5.A.
@@ -60,7 +60,7 @@ Finds faces in photos (YuNet), computes a 128-value fingerprint for each (SFace)
 - Defaults must stay in `defaults.jsonc`; test `default_face_settings_come_from_the_shared_file_and_are_in_range` guards the parse.
 
 ## Tests
-`tests/face_detect.rs` (orientation round trip, defaults file, every key the frontend reads) and `tests/face_recognize.rs` (alignment identity, blob round trip); `tests/faces_db.rs` for the database side. No test runs the models, downloads, `attribute_faces` or `select_targets`.
+`tests/face_detect.rs` (orientation round trip, defaults file, every key the frontend reads, `store_chunk` savepoint isolation) and `tests/face_recognize.rs` (alignment identity, blob round trip, `attribute_faces` cases and no-op update skipping); `tests/faces_db.rs` for the database side. No test runs the models, downloads or `select_targets`.
 
 ## How to extend
 1. New recognition model: new manifest entries and release assets (`scripts/prepare-face-models.mjs`), new `MODEL_ID`; old embeddings become unusable by design.

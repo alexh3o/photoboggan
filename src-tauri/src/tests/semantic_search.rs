@@ -130,6 +130,69 @@ fn many_rows_are_scored_like_one_by_one() {
 }
 
 #[test]
+fn rank_by_parity_with_cap_ties_and_preallocated_load() {
+    // 5,000 rows spanning multiple rayon blocks, inserted out of photo_id order with deliberate score ties.
+    let dim = 16;
+    let mut index = Index::new("test-model", dim);
+    let bucket_vec = |bucket: usize| -> Vec<f32> {
+        let angle = (bucket as f32) * 0.03;
+        let mut v = vec![0f32; dim];
+        v[0] = angle.cos();
+        v[1] = angle.sin();
+        v
+    };
+    for i in 0..5000usize {
+        let photo_id = ((5000 - i) * 3) as i64;
+        index.upsert(photo_id, &bucket_vec((i * 37) % 100), (1, 1));
+    }
+    let query = bucket_vec(0);
+    let keep = |id: i64| id % 2 == 0; // 2,500 matching rows
+
+    // Sequential reference over all matching rows.
+    let mut reference: Vec<Hit> = index
+        .ids
+        .iter()
+        .zip(index.vectors.chunks_exact(dim))
+        .filter(|(&id, _)| keep(id))
+        .map(|(&photo_id, row)| Hit { photo_id, cos: dot_half(&query, row), prob: None })
+        .collect();
+    reference.sort_by(rank_order);
+    let total_matched = reference.len();
+    assert_eq!(total_matched, 2500);
+
+    // Cap well below total_matched (falls inside ties), at total_matched - 1, at total_matched, and above.
+    for (cap, expect_capped) in [(50, true), (total_matched - 1, true), (total_matched, false), (total_matched + 10, false)] {
+        let ranking = index.rank(&query, &keep, cap);
+        assert_eq!(ranking.capped, expect_capped, "cap={cap}");
+        assert_eq!(ranking.hits, reference[..cap.min(total_matched)], "cap={cap}");
+        assert_eq!(ranking.best, reference.first().map(|h| h.cos));
+    }
+
+    // Index::load pre-allocates capacity from COUNT(*) without overshooting or reallocating.
+    let (_dir, pool) = temp_catalog();
+    let conn = pool.get().unwrap();
+    let model_dim = active_model().embed_dim;
+    let blob = vector_to_blob(&model_vector(0.1));
+    let tx = conn.unchecked_transaction().unwrap();
+    for i in 0..200 {
+        let id = add_photo(&tx, &format!("C:/photos/p{i}.jpg"));
+        tx.execute("INSERT INTO photo_embeddings (photo_id, model_id, file_size, file_mtime, vec) VALUES (?1, ?2, 1, 1, ?3)", params![id, MODEL, &blob])
+            .unwrap();
+    }
+    let other_id = add_photo(&tx, "C:/photos/other.jpg");
+    tx.execute("INSERT INTO photo_embeddings (photo_id, model_id, file_size, file_mtime, vec) VALUES (?1, 'other-model', 1, 1, ?2)", params![other_id, &blob])
+        .unwrap();
+    tx.commit().unwrap();
+
+    let loaded = Index::load(&conn, MODEL, model_dim).unwrap();
+    assert_eq!(loaded.len(), 200);
+    assert_eq!(loaded.ids.capacity(), 200);
+    assert_eq!(loaded.vectors.capacity(), 200 * model_dim);
+    assert_eq!(loaded.stamps.capacity(), 200);
+    assert!(loaded.rows.capacity() >= 200);
+}
+
+#[test]
 fn probability_follows_the_model_constants() {
     let model = active_model();
     // sigmoid(0) at the cosine where the logit is zero.

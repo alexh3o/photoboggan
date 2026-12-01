@@ -87,9 +87,17 @@ static NEXT_EPOCH: AtomicU64 = AtomicU64::new(1);
 pub const NEAREST: usize = 5;
 
 impl Index {
+    #[cfg(test)]
     pub fn new(model_id: &str, dim: usize) -> Self {
+        Self::with_capacity(model_id, dim, 0)
+    }
+
+    fn with_capacity(model_id: &str, dim: usize, capacity: usize) -> Self {
         let epoch = NEXT_EPOCH.fetch_add(1, Ordering::Relaxed);
-        Index { model_id: model_id.to_string(), dim, ids: Vec::new(), vectors: Vec::new(), stamps: Vec::new(), rows: HashMap::new(), generation: 0, epoch }
+        Index {
+            model_id: model_id.to_string(), dim, ids: Vec::with_capacity(capacity), vectors: Vec::with_capacity(capacity.saturating_mul(dim)),
+            stamps: Vec::with_capacity(capacity), rows: HashMap::with_capacity(capacity), generation: 0, epoch,
+        }
     }
 
     /// The rows (and their numbers) of this index are those of `(epoch, generation)` (see `SuggestionModel`).
@@ -116,7 +124,12 @@ impl Index {
 
     /// Every embedding of `model_id` in the database. Rows of another length (damaged) are left out.
     pub fn load(conn: &Connection, model_id: &str, dim: usize) -> Result<Self, String> {
-        let mut index = Index::new(model_id, dim);
+        // Covered by idx_photo_embeddings_model (does not read BLOBs); pre-allocates to avoid doubling RAM peaks on resize.
+        let expected = conn
+            .query_row("SELECT COUNT(*) FROM photo_embeddings WHERE model_id = ?1", params![model_id], |row| row.get::<_, i64>(0))
+            .map_err(|error| error.to_string())?
+            .max(0) as usize;
+        let mut index = Index::with_capacity(model_id, dim, expected);
         let mut statement = conn
             .prepare("SELECT photo_id, file_size, file_mtime, vec FROM photo_embeddings WHERE model_id = ?1")
             .map_err(|error| error.to_string())?;
@@ -204,38 +217,30 @@ impl Index {
         })
     }
 
-    /// Ranking shared by `rank` and `rank_nearest`: `scorer` makes one scoring function per block of rows (its own buffers), applied to
-    /// the half-float row of every photo accepted by `keep`.
+    /// Ranking shared by `rank` and `rank_nearest`: `scorer` makes one scoring function per worker thread (its own buffers), applied to
+    /// the half-float row of every photo accepted by `keep`, retaining only the best `cap` hits per thread while counting all matches.
     fn rank_by<S, F>(&self, keep: &(dyn Fn(i64) -> bool + Sync), cap: usize, scorer: S) -> Ranking
     where
         S: Fn() -> F + Sync,
-        F: FnMut(&[u16]) -> f32,
+        F: FnMut(&[u16]) -> f32 + Send,
     {
-        if self.dim == 0 || cap == 0 {
-            return Ranking::default();
-        }
+        if self.dim == 0 || cap == 0 { return Ranking::default(); }
         let dim = self.dim;
-        let blocks: Vec<Vec<Hit>> = self
-            .vectors
-            .par_chunks(dim * ROWS_PER_BLOCK)
-            .zip(self.ids.par_chunks(ROWS_PER_BLOCK))
-            .map(|(vectors, ids)| {
-                let mut score = scorer();
-                ids.iter()
-                    .zip(vectors.chunks_exact(dim))
-                    .filter(|(id, _)| keep(**id))
-                    .map(|(&photo_id, row)| Hit { photo_id, cos: score(row), prob: None })
-                    .collect()
+        let trim = |hits: &mut Vec<Hit>| {
+            if hits.len() > cap { hits.select_nth_unstable_by(cap - 1, rank_order); hits.truncate(cap); }
+        };
+        let (mut hits, total_matched) = self.vectors.par_chunks(dim * ROWS_PER_BLOCK).zip(self.ids.par_chunks(ROWS_PER_BLOCK))
+            .fold(|| (scorer(), Vec::new(), 0usize), |(mut score, mut top, mut matched), (vectors, ids)| {
+                for (&photo_id, row) in ids.iter().zip(vectors.chunks_exact(dim)) {
+                    if keep(photo_id) { matched += 1; top.push(Hit { photo_id, cos: score(row), prob: None }); }
+                }
+                trim(&mut top);
+                (score, top, matched)
             })
-            .collect();
-        let mut hits: Vec<Hit> = blocks.concat();
-        let capped = hits.len() > cap;
-        if capped {
-            hits.select_nth_unstable_by(cap - 1, rank_order);
-            hits.truncate(cap);
-        }
+            .map(|(_, top, matched)| (top, matched))
+            .reduce(|| (Vec::new(), 0usize), |(mut a, ac), (b, bc)| { a.extend(b); trim(&mut a); (a, ac + bc) });
         hits.sort_unstable_by(rank_order);
-        Ranking { best: hits.first().map(|hit| hit.cos), hits, capped }
+        Ranking { best: hits.first().map(|hit| hit.cos), hits, capped: total_matched > cap }
     }
 }
 
@@ -584,7 +589,7 @@ pub struct SearchResults {
 /// A photo of the scope of a search.
 struct ScopePhoto {
     id: i64,
-    path: String,
+    is_raw: bool,
     stamp: Stamp,
 }
 
@@ -594,7 +599,8 @@ struct ScopePhoto {
 fn scope_photos(conn: &Connection, scope: &SearchScope) -> Result<Vec<ScopePhoto>, String> {
     let columns = "SELECT id, path, COALESCE(file_size, 0), COALESCE(modified, 0) FROM photos WHERE path IS NOT NULL";
     let map_row = |row: &rusqlite::Row| -> rusqlite::Result<ScopePhoto> {
-        Ok(ScopePhoto { id: row.get(0)?, path: row.get(1)?, stamp: (row.get(2)?, row.get(3)?) })
+        let is_raw = crate::thumbnails::is_raw_path(Path::new(row.get_ref(1)?.as_str()?));
+        Ok(ScopePhoto { id: row.get(0)?, is_raw, stamp: (row.get(2)?, row.get(3)?) })
     };
     if let Some(ids) = &scope.photo_ids {
         let ids_json = serde_json::to_string(ids).map_err(|error| error.to_string())?;
@@ -662,7 +668,8 @@ pub fn search_excluding(
     exclude: &HashSet<i64>,
 ) -> Result<SearchResults, String> {
     let photos = scope_photos(conn, scope)?;
-    let members: HashSet<i64> = photos.iter().map(|photo| photo.id).filter(|id| !exclude.contains(id)).collect();
+    let mut members = HashSet::with_capacity(photos.len());
+    members.extend(photos.iter().map(|photo| photo.id).filter(|id| !exclude.contains(id)));
     let failures = current_failures(conn, &model.id)?;
 
     let load = || {
@@ -674,7 +681,7 @@ pub fn search_excluding(
         let pending = photos
             .iter()
             .filter(|photo| !index.is_up_to_date(photo.id, photo.stamp) && failures.get(&photo.id) != Some(&photo.stamp))
-            .filter(|photo| !scope.skip_raw || !crate::thumbnails::is_raw_path(Path::new(&photo.path)))
+            .filter(|photo| !scope.skip_raw || !photo.is_raw)
             .count();
         let ranking = match query {
             Query::Vector(vector) => index.rank(vector, &|id| members.contains(&id), MAX_RESULTS),

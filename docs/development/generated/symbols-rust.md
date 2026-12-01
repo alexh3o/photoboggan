@@ -430,28 +430,28 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `pub orient_rect` · L172 — Rectangle normalisé (x, y, w, h) transformé par une orientation : ses deux coins opposés sont transformés, puis remis dans l'ordre.
 - *struct* `Detection` · L183 — Visage détecté, en coordonnées normalisées de l'image orientée (la miniature).
 - `detect` · L192 — Détecte les visages d'une image RGB orientée. Prétraitement de `YuNet` : image ramenée à 640 px (plus grand côté), complétée par du noir,
-- `pub iou` · L271 — Recouvrement (intersection / union) de deux rectangles (x, y, w, h).
-- `sharpness` · L283 — Netteté d'une zone (rectangle normalisé) : variance du laplacien sur la zone ramenée à 112 × 112 px en niveaux de gris.
-- `decode_thumbnail` · L310 — Miniature JPEG du cache décodée en RGB.
-- *struct* `Target` · L331 — Photo visée par un scan : chemin, dimensions de l'image stockée (EXIF), orientation, date de modification du fichier, et « à revérifier »
-- `is_raw_path` · L341
-- `select_targets` · L349 — Photos visées : une sélection (`photo_ids`) ou un dossier (`folder`, sous-dossiers compris si `recursive`). Les vidéos sont exclues, les RAW
-- *struct* `pub ScanTargetCount` · L396
-- `pub count_face_scan_targets` · L403 — Nombre de photos visées (fenêtre de lancement) : toutes, et celles qui n'ont pas encore été scannées avec le détecteur actuel.
-- *struct* `MeasuredFace` · L415 — Visage mesuré, en coordonnées de l'image STOCKÉE, avec son empreinte (None si elle n'a pas pu être calculée).
-- *struct* `PendingFace` · L426 — Visage déjà en base sans empreinte (zone importée, visage du lot 2) : repère de l'image stockée, points de repère s'ils sont connus.
-- *struct* `Analysis` · L433 — Résultat de l'analyse d'une photo : visages détectés, et empreintes calculées pour des visages déjà en base.
-- *struct* `EmbeddingSources` · L442 — Images d'où tirer les empreintes : la miniature (orientée), et l'original décodé à la demande (repère stocké), une fois par photo.
-- `EmbeddingSources::embedding` · L451 — Empreinte d'un visage connu par ses points de repère normalisés dans le repère STOCKÉ et son plus grand côté dans la miniature.
-- `analyse` · L486 — Analyse d'une photo : miniature (générée si absente), détection, mesures, empreintes, conversion vers le repère de l'image stockée.
-- `landmarks_blob` · L536
-- `landmarks_from_blob` · L540
-- `pending_faces` · L548 — Visages sans empreinte du modèle actuel (zones importées, visages du lot 2) des photos visées, par photo.
-- `store_detections` · L583 — Enregistre les visages détectés d'une photo, fusionnés avec ceux déjà en base (spec §7.1) :
-- *struct* `pub ScanFailure` · L683
-- *struct* `pub DetectionReport` · L689
-- `load_session` · L700 — Charge un modèle ONNX (session libérée à la fin de la tâche).
-- `pub detect_faces` · L713 — Détection et reconnaissance des visages d'une sélection (`photo_ids`) ou d'un dossier (`folder`, sous-dossiers selon `recursive`) ;
+- `pub iou` · L275 — Recouvrement (intersection / union) de deux rectangles (x, y, w, h).
+- `sharpness` · L287 — Netteté d'une zone (rectangle normalisé) : variance du laplacien sur la zone ramenée à 112 × 112 px en niveaux de gris.
+- `decode_thumbnail` · L314 — Miniature JPEG du cache décodée en RGB.
+- *struct* `Target` · L335 — Photo visée par un scan : chemin, dimensions de l'image stockée (EXIF), orientation, date de modification du fichier, et « à revérifier »
+- `is_raw_path` · L345
+- `select_targets` · L353 — Photos visées : une sélection (`photo_ids`) ou un dossier (`folder`, sous-dossiers compris si `recursive`). Les vidéos sont exclues, les RAW
+- *struct* `pub ScanTargetCount` · L400
+- `pub count_face_scan_targets` · L407 — Nombre de photos visées (fenêtre de lancement) : toutes, et celles qui n'ont pas encore été scannées avec le détecteur actuel.
+- *struct* `MeasuredFace` · L419 — Visage mesuré, en coordonnées de l'image STOCKÉE, avec son empreinte (None si elle n'a pas pu être calculée).
+- *struct* `PendingFace` · L430 — Visage déjà en base sans empreinte (zone importée, visage du lot 2) : repère de l'image stockée, points de repère s'ils sont connus.
+- *struct* `Analysis` · L437 — Résultat de l'analyse d'une photo : visages détectés, et empreintes calculées pour des visages déjà en base.
+- *struct* `EmbeddingSources` · L446 — Images d'où tirer les empreintes : la miniature (orientée), et l'original décodé à la demande (repère stocké), une fois par photo.
+- `EmbeddingSources::embedding` · L455 — Empreinte d'un visage connu par ses points de repère normalisés dans le repère STOCKÉ et son plus grand côté dans la miniature.
+- `analyse` · L490 — Analyse d'une photo : miniature (générée si absente), détection, mesures, empreintes, conversion vers le repère de l'image stockée.
+- `landmarks_blob` · L540
+- `landmarks_from_blob` · L544
+- `pending_faces` · L552 — Visages sans empreinte du modèle actuel (zones importées, visages du lot 2) des photos visées, par photo.
+- `store_detections` · L587 — Enregistre les visages détectés d'une photo, fusionnés avec ceux déjà en base (spec §7.1) :
+- `store_chunk` · L670 — Persists one chunk of analysed photos in a single SQLite transaction, isolating each photo with a `SAVEPOINT` so a DB failure on one
+- *struct* `pub ScanFailure` · L695
+- *struct* `pub DetectionReport` · L701
+- `pub detect_faces` · L716 — Détection et reconnaissance des visages d'une sélection (`photo_ids`) ou d'un dossier (`folder`, sous-dossiers selon `recursive`) ;
 
 ## face_models.rs (16)
 
@@ -1464,68 +1464,69 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `pub delete_model_files` · L305 — Deletes the files of `model` (and partial downloads), then its folder when it is empty. The ONNX Runtime library is kept: faces may use it.
 - `pub delete_semantic_model` · L324 — "Delete the model files" (Settings, with confirmation in the interface): stops a running scan first. Returns the new status.
 
-## semantic_search.rs (60)
+## semantic_search.rs (61)
 
 - `lock` · L48
 - `read` · L52
 - `write` · L56
 - *struct* `pub Index` · L68 — Embeddings of one model, in memory: row `r` is photo `ids[r]`, its vector `vectors[r × dim .. (r + 1) × dim]` (half floats).
-- `pub Index::new` · L90
-- `pub Index::version` · L96 — The rows (and their numbers) of this index are those of `(epoch, generation)` (see `SuggestionModel`).
-- `pub Index::row_of` · L101 — Row of a photo.
-- `pub Index::dots` · L106 — Cosine of `query` with every row, in row order (one rayon task per block of rows).
-- `pub Index::len` · L113
-- `pub Index::load` · L118 — Every embedding of `model_id` in the database. Rows of another length (damaged) are left out.
-- `Index::set_halves` · L135 — Adds the photo, or replaces its vector.
-- `pub Index::upsert` · L148 — Adds or replaces the embedding of a photo (stored as half floats, as in the database), computed from the file version `stamp`.
-- `pub Index::restamp` · L154 — The embedding of a photo now stands for another file version with the same pixels (refreshed by the scan, §6.4).
-- `pub Index::is_up_to_date` · L159 — The photo has an embedding of this file version (same rule as `Standing::Analysed`).
-- `pub Index::remove` · L164 — Removes the embedding of a photo (the last row takes its place).
-- `pub Index::vector` · L180 — Embedding of a photo, as floats.
-- `pub Index::rank` · L186 — The `cap` best photos accepted by `keep`, by decreasing cosine with `query` (ties by increasing photo id, so the order is stable).
-- `pub Index::rank_nearest` · L193 — The `cap` best photos accepted by `keep`, by decreasing examples score (§8.1): mean of the cosines with the `NEAREST` closest of
-- `Index::rank_by` · L209 — Ranking shared by `rank` and `rank_nearest`: `scorer` makes one scoring function per block of rows (its own buffers), applied to
-- `dot_half` · L244 — Dot product of a float query with a half-float row, converted on the fly. Eight accumulators: no dependency chain between
-- `pub dot_f32` · L256 — Dot product of two float vectors (eight accumulators, as `dot_half`).
-- `pub mean_of_nearest` · L269 — Mean of the `k` largest values (all of them when there are fewer); None when there is none. Keeps a small sorted array: no sort of
-- `rank_order` · L282 — Decreasing cosine, then increasing photo id.
-- *struct* `pub Hit` · L289 — One photo of a result list.
-- *struct* `pub Ranking` · L298
-- `pub relevance_cut` · L307 — Relative relevance threshold (§7.1, §15.3): keeps the photos of a sorted list whose cosine is at least `best − delta`.
-- `pub probability` · L315 — Sigmoid probability of a text match: sigmoid(cos × `logit_scale` + `logit_bias`) (§2, constants of the manifest).
-- `pub prepare_query` · L322 — Text fed to the text encoder: `normalise_query` (lowercase, spaces, template for short queries), or `semantic_empty_query` when
-- `text_threads` · L330 — ONNX Runtime threads of the text encoder: a query is interactive (~55 ms), but a few threads are enough for one sentence.
-- `pub load_text_encoder` · L335 — Loads the text encoder of the installed model (errors: `semantic_disabled`, `semantic_model_missing`, `semantic_unsupported_platform`).
-- *struct* `Timer` · L347
-- *struct* `pub SearchCache` · L357 — What the searches keep in memory between two queries, and its release.
-- `pub SearchCache::new` · L375
-- `pub SearchCache::suggestions` · L389 — The suggestion model slot (take it only inside `with_index`: lock order).
-- `pub SearchCache::touch` · L395 — Notes a use, and arms the release task if none is sleeping. The task sleeps until `idle` after the last use it knows, checks again
-- `SearchCache::release_if_idle` · L419 — Release by the idle task: only if no use came in the meantime (checked under the timer lock, so a search starting now either
-- `pub SearchCache::release` · L432 — Drops everything held in memory (the next search loads it again). Waits for a search in progress.
-- `pub SearchCache::without_text_model` · L442 — Runs `task` with the text encoder released and kept from loading until `task` ends (deletion of the model files).
-- `pub SearchCache::embed_text` · L449 — Embedding of an already normalised query (`prepare_query`), with the encoder loaded by `load` if needed (one load at a time).
-- `pub SearchCache::invalidate` · L457 — The embedding tables changed outside a scan batch (data deleted): the index is dropped.
-- `pub SearchCache::on_batch_stored` · L468 — A scan stored a batch: the loaded index (if any, and up to date) takes the new embeddings and drops the photos that failed.
-- `pub SearchCache::with_index` · L488 — Runs `use_index` on an up-to-date index of `model`, built by `load` when there is none (or an outdated one). `load` is called
-- `pub SearchCache::is_loaded` · L519
-- `pub cache` · L527
-- `pub release_all` · L532 — Disabled feature, deleted data or model: everything is released (no-op when no search ever ran).
-- `pub without_text_model` · L537 — Runs `task` while no text query can hold or load the text model (deletion of the model files).
-- `pub invalidate` · L543 — Embedding tables emptied: the index is dropped.
-- `pub on_batch_stored` · L548 — Called by the scan after each stored batch.
-- *struct* `pub SearchScope` · L561 — Photos searched: a selection (`photoIds`), a folder (`folder`, subfolders if `recursive`), or the whole library (neither); same scopes
-- *struct* `pub SearchResults` · L571 — What a search returns (§18).
-- *struct* `ScopePhoto` · L585 — A photo of the scope of a search.
-- `scope_photos` · L594 — Photos of a scope, with the rules of `semantic::select_targets` (selection, or folder compared with "/" with or without its
-- `current_failures` · L618 — Recorded failures of the model, with the file version that failed (a small table: read whole).
-- *enum* `pub Query` · L626 — The query of a search.
-- `pub search` · L639 — A search on the database `conn`, with the index of `cache` (built by this call when needed). `gate` is checked before the index is
-- `pub search_excluding` · L654 — `search`, with the photos of `exclude` left out of the results (keyword candidates: photos already tagged, or whose suggestion was
-- `pub semantic_search_text` · L702 — Free-text search (§7.1): photos of `scope` whose content best matches `query`, with their probability. The first query loads the text
-- `pub semantic_search_image` · L737 — "Find similar content" (§7.2): photos of `scope` whose content is closest to the photo `photoId` (left out of the results).
-- `pub keyword_photo_ids` · L763 — Photos of `scope` that carry a keyword named `query` (whole name, case ignored, at any level of the tree), by increasing id. The toolbar
-- `pub semantic_keyword_photos` · L797 — Photos of `scope` carrying the keyword typed in the toolbar box (see `keyword_photo_ids`). Needs no model: it only reads the keyword tables.
+- `pub Index::new` · L91
+- `Index::with_capacity` · L95
+- `pub Index::version` · L104 — The rows (and their numbers) of this index are those of `(epoch, generation)` (see `SuggestionModel`).
+- `pub Index::row_of` · L109 — Row of a photo.
+- `pub Index::dots` · L114 — Cosine of `query` with every row, in row order (one rayon task per block of rows).
+- `pub Index::len` · L121
+- `pub Index::load` · L126 — Every embedding of `model_id` in the database. Rows of another length (damaged) are left out.
+- `Index::set_halves` · L148 — Adds the photo, or replaces its vector.
+- `pub Index::upsert` · L161 — Adds or replaces the embedding of a photo (stored as half floats, as in the database), computed from the file version `stamp`.
+- `pub Index::restamp` · L167 — The embedding of a photo now stands for another file version with the same pixels (refreshed by the scan, §6.4).
+- `pub Index::is_up_to_date` · L172 — The photo has an embedding of this file version (same rule as `Standing::Analysed`).
+- `pub Index::remove` · L177 — Removes the embedding of a photo (the last row takes its place).
+- `pub Index::vector` · L193 — Embedding of a photo, as floats.
+- `pub Index::rank` · L199 — The `cap` best photos accepted by `keep`, by decreasing cosine with `query` (ties by increasing photo id, so the order is stable).
+- `pub Index::rank_nearest` · L206 — The `cap` best photos accepted by `keep`, by decreasing examples score (§8.1): mean of the cosines with the `NEAREST` closest of
+- `Index::rank_by` · L222 — Ranking shared by `rank` and `rank_nearest`: `scorer` makes one scoring function per worker thread (its own buffers), applied to
+- `dot_half` · L249 — Dot product of a float query with a half-float row, converted on the fly. Eight accumulators: no dependency chain between
+- `pub dot_f32` · L261 — Dot product of two float vectors (eight accumulators, as `dot_half`).
+- `pub mean_of_nearest` · L274 — Mean of the `k` largest values (all of them when there are fewer); None when there is none. Keeps a small sorted array: no sort of
+- `rank_order` · L287 — Decreasing cosine, then increasing photo id.
+- *struct* `pub Hit` · L294 — One photo of a result list.
+- *struct* `pub Ranking` · L303
+- `pub relevance_cut` · L312 — Relative relevance threshold (§7.1, §15.3): keeps the photos of a sorted list whose cosine is at least `best − delta`.
+- `pub probability` · L320 — Sigmoid probability of a text match: sigmoid(cos × `logit_scale` + `logit_bias`) (§2, constants of the manifest).
+- `pub prepare_query` · L327 — Text fed to the text encoder: `normalise_query` (lowercase, spaces, template for short queries), or `semantic_empty_query` when
+- `text_threads` · L335 — ONNX Runtime threads of the text encoder: a query is interactive (~55 ms), but a few threads are enough for one sentence.
+- `pub load_text_encoder` · L340 — Loads the text encoder of the installed model (errors: `semantic_disabled`, `semantic_model_missing`, `semantic_unsupported_platform`).
+- *struct* `Timer` · L352
+- *struct* `pub SearchCache` · L362 — What the searches keep in memory between two queries, and its release.
+- `pub SearchCache::new` · L380
+- `pub SearchCache::suggestions` · L394 — The suggestion model slot (take it only inside `with_index`: lock order).
+- `pub SearchCache::touch` · L400 — Notes a use, and arms the release task if none is sleeping. The task sleeps until `idle` after the last use it knows, checks again
+- `SearchCache::release_if_idle` · L424 — Release by the idle task: only if no use came in the meantime (checked under the timer lock, so a search starting now either
+- `pub SearchCache::release` · L437 — Drops everything held in memory (the next search loads it again). Waits for a search in progress.
+- `pub SearchCache::without_text_model` · L447 — Runs `task` with the text encoder released and kept from loading until `task` ends (deletion of the model files).
+- `pub SearchCache::embed_text` · L454 — Embedding of an already normalised query (`prepare_query`), with the encoder loaded by `load` if needed (one load at a time).
+- `pub SearchCache::invalidate` · L462 — The embedding tables changed outside a scan batch (data deleted): the index is dropped.
+- `pub SearchCache::on_batch_stored` · L473 — A scan stored a batch: the loaded index (if any, and up to date) takes the new embeddings and drops the photos that failed.
+- `pub SearchCache::with_index` · L493 — Runs `use_index` on an up-to-date index of `model`, built by `load` when there is none (or an outdated one). `load` is called
+- `pub SearchCache::is_loaded` · L524
+- `pub cache` · L532
+- `pub release_all` · L537 — Disabled feature, deleted data or model: everything is released (no-op when no search ever ran).
+- `pub without_text_model` · L542 — Runs `task` while no text query can hold or load the text model (deletion of the model files).
+- `pub invalidate` · L548 — Embedding tables emptied: the index is dropped.
+- `pub on_batch_stored` · L553 — Called by the scan after each stored batch.
+- *struct* `pub SearchScope` · L566 — Photos searched: a selection (`photoIds`), a folder (`folder`, subfolders if `recursive`), or the whole library (neither); same scopes
+- *struct* `pub SearchResults` · L576 — What a search returns (§18).
+- *struct* `ScopePhoto` · L590 — A photo of the scope of a search.
+- `scope_photos` · L599 — Photos of a scope, with the rules of `semantic::select_targets` (selection, or folder compared with "/" with or without its
+- `current_failures` · L624 — Recorded failures of the model, with the file version that failed (a small table: read whole).
+- *enum* `pub Query` · L632 — The query of a search.
+- `pub search` · L645 — A search on the database `conn`, with the index of `cache` (built by this call when needed). `gate` is checked before the index is
+- `pub search_excluding` · L660 — `search`, with the photos of `exclude` left out of the results (keyword candidates: photos already tagged, or whose suggestion was
+- `pub semantic_search_text` · L709 — Free-text search (§7.1): photos of `scope` whose content best matches `query`, with their probability. The first query loads the text
+- `pub semantic_search_image` · L744 — "Find similar content" (§7.2): photos of `scope` whose content is closest to the photo `photoId` (left out of the results).
+- `pub keyword_photo_ids` · L770 — Photos of `scope` that carry a keyword named `query` (whole name, case ignored, at any level of the tree), by increasing id. The toolbar
+- `pub semantic_keyword_photos` · L804 — Photos of `scope` carrying the keyword typed in the toolbar box (see `keyword_photo_ids`). Needs no model: it only reads the keyword tables.
 
 ## similar.rs (25)
 

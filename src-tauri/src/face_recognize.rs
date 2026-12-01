@@ -112,7 +112,7 @@ pub fn embedding_from_blob(blob: &[u8]) -> Option<Vec<f32>> {
 }
 
 pub fn similarity(a: &[f32], b: &[f32]) -> f32 {
-    a.iter().zip(b).map(|(x, y)| x * y).sum()
+    crate::semantic_search::dot_f32(a, b)
 }
 
 /// Références d'une personne : ses visages confirmés, ou au-delà de `MIN_FACES_FOR_CENTROIDS` des centroïdes (un tous les 10 visages, au plus
@@ -230,17 +230,14 @@ pub fn attribute_faces(conn: &Connection, photo_ids: Option<&[i64]>, thresholds:
             if let Some(embedding) = embedding_from_blob(&blob) { by_person.entry(person_id).or_default().push(embedding); }
         }
     }
-    let references: Vec<(i64, Vec<f32>)> = by_person
-        .into_iter()
-        .flat_map(|(person_id, embeddings)| person_references(embeddings).into_iter().map(move |embedding| (person_id, embedding)).collect::<Vec<_>>())
-        .collect();
+    let references: Vec<(i64, Vec<Vec<f32>>)> = by_person.into_iter().map(|(id, emb)| (id, person_references(emb))).collect();
 
-    struct Candidate { id: i64, embedding: Vec<f32>, state: String, person_id: Option<i64>, suggested: Option<i64>, rejected: Option<i64> }
+    struct Candidate { id: i64, embedding: Vec<f32>, state: String, person_id: Option<i64>, suggested: Option<i64>, rejected: Option<i64>, score: Option<f64>, margin: Option<f64> }
     let candidates: Vec<Candidate> = {
-        let base = "SELECT id, embedding, state, person_id, suggested_person_id, rejected_person_id FROM faces
+        let base = "SELECT id, embedding, state, person_id, suggested_person_id, rejected_person_id, score, margin FROM faces
                     WHERE embedding IS NOT NULL AND model_id = ?1 AND state IN ('unknown', 'suggested', 'auto') AND unknown_locked = 0";
-        let map = |row: &rusqlite::Row| -> rusqlite::Result<(i64, Vec<u8>, String, Option<i64>, Option<i64>, Option<i64>)> {
-            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
+        let map = |row: &rusqlite::Row| -> rusqlite::Result<(i64, Vec<u8>, String, Option<i64>, Option<i64>, Option<i64>, Option<f64>, Option<f64>)> {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?, row.get(6)?, row.get(7)?))
         };
         let rows: Vec<_> = if let Some(ids) = photo_ids {
             let ids_json = serde_json::to_string(ids).map_err(|error| error.to_string())?;
@@ -253,58 +250,60 @@ pub fn attribute_faces(conn: &Connection, photo_ids: Option<&[i64]>, thresholds:
             crate::keywords::collect_rows(rows)?
         };
         rows.into_iter()
-            .filter_map(|(id, blob, state, person_id, suggested, rejected)| {
-                embedding_from_blob(&blob).map(|embedding| Candidate { id, embedding, state, person_id, suggested, rejected })
+            .filter_map(|(id, blob, state, person_id, suggested, rejected, score, margin)| {
+                embedding_from_blob(&blob).map(|embedding| Candidate { id, embedding, state, person_id, suggested, rejected, score, margin })
             })
             .collect()
     };
 
-    // Calcul en parallèle : (identifiant, état, personne, personne suggérée, s1, s1 − s2).
-    let decisions: Vec<(i64, &'static str, Option<i64>, Option<i64>, f64, f64)> = candidates
+    // Parallel scoring: (state, person_id, suggested_person_id, s1, s1 - s2), preserving candidate order.
+    let decisions: Vec<(&'static str, Option<i64>, Option<i64>, f64, f64)> = candidates
         .par_iter()
         .map(|candidate| {
-            let mut best: HashMap<i64, f32> = HashMap::new();
-            for (person_id, reference) in &references {
-                if Some(*person_id) == candidate.rejected { continue; }
-                let score = similarity(&candidate.embedding, reference);
-                let entry = best.entry(*person_id).or_insert(f32::MIN);
-                if score > *entry { *entry = score; }
+            let (mut first, mut second): (Option<(i64, f32)>, Option<f32>) = (None, None);
+            for (person_id, refs) in &references {
+                if Some(*person_id) == candidate.rejected || refs.is_empty() { continue; }
+                let person_best = refs.iter().fold(f32::MIN, |best, r| best.max(similarity(&candidate.embedding, r)));
+                if first.is_none_or(|(_, s)| person_best.total_cmp(&s).is_gt()) {
+                    second = first.map(|(_, s)| s);
+                    first = Some((*person_id, person_best));
+                } else if second.is_none_or(|s| person_best.total_cmp(&s).is_gt()) {
+                    second = Some(person_best);
+                }
             }
-            let mut ranked: Vec<(i64, f32)> = best.into_iter().collect();
-            ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
-            let (first, s1) = ranked.first().copied().map_or((None, 0.0), |(person, score)| (Some(person), f64::from(score)));
-            let s2 = ranked.get(1).map_or(0.0, |(_, score)| f64::from(*score));
+            let (first_person, s1) = first.map_or((None, 0.0), |(person, score)| (Some(person), f64::from(score)));
+            let s2 = second.map_or(0.0, f64::from);
             let margin = s1 - s2;
-            if first.is_some() && s1 >= thresholds.auto && margin >= thresholds.margin {
-                (candidate.id, "auto", first, None, s1, margin)
-            } else if first.is_some() && s1 >= thresholds.suggestion {
-                (candidate.id, "suggested", None, first, s1, margin)
+            if first_person.is_some() && s1 >= thresholds.auto && margin >= thresholds.margin {
+                ("auto", first_person, None, s1, margin)
+            } else if first_person.is_some() && s1 >= thresholds.suggestion {
+                ("suggested", None, first_person, s1, margin)
             } else {
-                (candidate.id, "unknown", None, None, s1, margin)
+                ("unknown", None, None, s1, margin)
             }
         })
         .collect();
 
-    let previous: HashMap<i64, (&str, Option<i64>, Option<i64>)> =
-        candidates.iter().map(|candidate| (candidate.id, (candidate.state.as_str(), candidate.person_id, candidate.suggested))).collect();
-    // Une transaction : les mises à jour sont toutes enregistrées ou aucune ; le compte ne porte que sur des attributions enregistrées.
+    // Single transaction: all updates are persisted or none; summary counts only persisted attributions.
     crate::faces::in_transaction(conn, |conn| -> rusqlite::Result<AttributionSummary> {
+        let mut update_all = conn.prepare_cached(
+            "UPDATE faces SET state = ?1, person_id = ?2, suggested_person_id = ?3, score = ?4, margin = ?5 WHERE id = ?6",
+        )?;
+        let mut update_metrics = conn.prepare_cached("UPDATE faces SET score = ?1, margin = ?2 WHERE id = ?3")?;
         let mut summary = AttributionSummary::default();
-        for (id, state, person_id, suggested, score, margin) in decisions {
+        for (candidate, (state, person_id, suggested, score, margin)) in candidates.iter().zip(decisions) {
             match state {
                 "auto" => summary.auto += 1,
                 "suggested" => summary.suggested += 1,
                 _ => {}
             }
-            let (old_state, old_person, old_suggested) = previous[&id];
             // An "auto" face is never written to the files until the user confirms it, so a change of attribution leaves `dirty` untouched.
-            if old_state != state || old_person != person_id || old_suggested != suggested {
-                conn.execute(
-                    "UPDATE faces SET state = ?1, person_id = ?2, suggested_person_id = ?3, score = ?4, margin = ?5 WHERE id = ?6",
-                    params![state, person_id, suggested, score, margin, id],
-                )?;
-            } else {
-                conn.execute("UPDATE faces SET score = ?1, margin = ?2 WHERE id = ?3", params![score, margin, id])?;
+            if candidate.state != state || candidate.person_id != person_id || candidate.suggested != suggested {
+                update_all.execute(params![state, person_id, suggested, score, margin, candidate.id])?;
+            } else if !candidate.score.is_some_and(|old| (old - score).abs() < 1e-4)
+                || !candidate.margin.is_some_and(|old| (old - margin).abs() < 1e-4)
+            {
+                update_metrics.execute(params![score, margin, candidate.id])?;
             }
         }
         Ok(summary)

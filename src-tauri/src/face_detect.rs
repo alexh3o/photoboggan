@@ -10,12 +10,12 @@
 //! - ONNX Runtime: the environment is shared with the semantic search (`onnx_runtime.rs`), created on first use and kept (the library cannot be
 //!   unloaded); the model sessions, which hold most of the memory, are dropped at the end of each task.
 
-use ort::environment::Environment;
 use ort::session::Session;
-use ort::value::Tensor;
+use ort::value::TensorRef;
 use rayon::prelude::*;
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::BufReader;
 use std::path::Path;
@@ -194,28 +194,31 @@ fn detect(session: &Mutex<Session>, rgb: &[u8], width: usize, height: usize) -> 
     let scaled_width = ((width as f32 * scale).round() as usize).clamp(1, INPUT_SIDE);
     let scaled_height = ((height as f32 * scale).round() as usize).clamp(1, INPUT_SIDE);
     let plane = INPUT_SIDE * INPUT_SIDE;
-    let mut input = vec![0f32; 3 * plane];
-    // Rééchantillonnage bilinéaire.
-    for y in 0..scaled_height {
-        let source_y = ((y as f32 + 0.5) / scale - 0.5).clamp(0.0, (height - 1) as f32);
-        let (y0, fy) = (source_y.floor() as usize, source_y.fract());
-        let y1 = (y0 + 1).min(height - 1);
-        for x in 0..scaled_width {
-            let source_x = ((x as f32 + 0.5) / scale - 0.5).clamp(0.0, (width - 1) as f32);
-            let (x0, fx) = (source_x.floor() as usize, source_x.fract());
-            let x1 = (x0 + 1).min(width - 1);
-            for channel in 0..3 {
-                let sample = |sx: usize, sy: usize| f32::from(rgb[(sy * width + sx) * 3 + channel]);
-                let top = sample(x0, y0) * (1.0 - fx) + sample(x1, y0) * fx;
-                let bottom = sample(x0, y1) * (1.0 - fx) + sample(x1, y1) * fx;
-                // BGR : le canal bleu (2) en premier.
-                input[(2 - channel) * plane + y * INPUT_SIDE + x] = top * (1.0 - fy) + bottom * fy;
+    let mut candidates: Vec<Detection> = Vec::new();
+    // Reused per Rayon worker thread to avoid a 4.92 MB allocation per photo; freed when the pool drops.
+    thread_local! { static INPUT_BUFFER: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) }; }
+    INPUT_BUFFER.with(|cell| -> Result<(), String> {
+        let mut input = cell.borrow_mut();
+        if input.len() != 3 * plane { input.resize(3 * plane, 0.0); } else { input.fill(0.0); }
+        // Bilinear resampling into BGR NCHW.
+        for y in 0..scaled_height {
+            let source_y = ((y as f32 + 0.5) / scale - 0.5).clamp(0.0, (height - 1) as f32);
+            let (y0, fy) = (source_y.floor() as usize, source_y.fract());
+            let y1 = (y0 + 1).min(height - 1);
+            for x in 0..scaled_width {
+                let source_x = ((x as f32 + 0.5) / scale - 0.5).clamp(0.0, (width - 1) as f32);
+                let (x0, fx) = (source_x.floor() as usize, source_x.fract());
+                let x1 = (x0 + 1).min(width - 1);
+                for channel in 0..3 {
+                    let sample = |sx: usize, sy: usize| f32::from(rgb[(sy * width + sx) * 3 + channel]);
+                    let top = sample(x0, y0) * (1.0 - fx) + sample(x1, y0) * fx;
+                    let bottom = sample(x0, y1) * (1.0 - fx) + sample(x1, y1) * fx;
+                    // BGR: blue channel (2) first.
+                    input[(2 - channel) * plane + y * INPUT_SIDE + x] = top * (1.0 - fy) + bottom * fy;
+                }
             }
         }
-    }
-    let tensor = Tensor::from_array(([1usize, 3, INPUT_SIDE, INPUT_SIDE], input)).map_err(|error| error.to_string())?;
-    let mut candidates: Vec<Detection> = Vec::new();
-    {
+        let tensor = TensorRef::from_array_view(([1usize, 3, INPUT_SIDE, INPUT_SIDE], input.as_slice())).map_err(|error| error.to_string())?;
         let mut session = session.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let outputs = session.run(ort::inputs!["input" => tensor]).map_err(|error| format!("Détection impossible : {error}"))?;
         for stride in [8usize, 16, 32] {
@@ -243,7 +246,8 @@ fn detect(session: &Mutex<Session>, rgb: &[u8], width: usize, height: usize) -> 
                 candidates.push(Detection { score, rect: [center_x - box_width / 2.0, center_y - box_height / 2.0, box_width, box_height], landmarks });
             }
         }
-    }
+        Ok(())
+    })?;
     // Suppression des doublons : la détection la plus sûre l'emporte sur celles qui la recouvrent.
     candidates.sort_by(|a, b| b.score.total_cmp(&a.score));
     let mut kept: Vec<Detection> = Vec::new();
@@ -583,10 +587,7 @@ const REVIEW_MATCH_SIMILARITY: f32 = 0.80;
 fn store_detections(conn: &Connection, target: &Target, analysis: &Analysis, current: &FaceSettings) -> rusqlite::Result<()> {
     struct Existing { id: i64, rect: [f64; 4], origin: String, state: String, person_id: Option<i64>, embedding: Option<Vec<f32>> }
     for (id, embedding) in &analysis.pending_embeddings {
-        conn.execute(
-            "UPDATE faces SET embedding = ?1, model_id = ?2 WHERE id = ?3",
-            params![crate::face_recognize::embedding_blob(embedding), crate::face_recognize::MODEL_ID, id],
-        )?;
+        conn.prepare_cached("UPDATE faces SET embedding = ?1, model_id = ?2 WHERE id = ?3")?.execute(params![crate::face_recognize::embedding_blob(embedding), crate::face_recognize::MODEL_ID, id])?;
     }
     let existing: Vec<Existing> = {
         let mut statement = conn.prepare_cached("SELECT id, x, y, w, h, origin, state, person_id, embedding, model_id FROM faces WHERE photo_id = ?1")?;
@@ -629,53 +630,64 @@ fn store_detections(conn: &Connection, target: &Target, analysis: &Analysis, cur
             Some((candidate, _)) => {
                 matched.push(candidate.id);
                 let detected = candidate.origin == "detected";
-                // Seul un visage détecté encore sans personne change d'état d'après ses nouvelles mesures.
+                // Only an unassigned detected face changes state from its new measurements.
                 let state = if detected && candidate.person_id.is_none() && (candidate.state == "unknown" || candidate.state == "filtered") {
                     measured_state.to_string()
                 } else {
                     candidate.state.clone()
                 };
                 let rect = if detected || target.needs_review { face.rect } else { candidate.rect };
-                // Sur une photo à revérifier, un visage nommé change de position : sa zone est à réécrire dans le fichier.
+                // On a photo needing review, a named face moved: its region must be rewritten to the file.
                 let moved_named = target.needs_review && candidate.person_id.is_some();
-                conn.execute(
-                    "UPDATE faces SET x = ?1, y = ?2, w = ?3, h = ?4, state = ?5, det_score = ?6, sharpness = ?7, size_px = ?8, size_pct = ?9, landmarks = ?10,
-                     embedding = COALESCE(?11, embedding), model_id = COALESCE(?12, model_id), dirty = CASE WHEN ?13 THEN 1 ELSE dirty END
-                     WHERE id = ?14",
-                    params![rect[0], rect[1], rect[2], rect[3], state, face.score, face.sharpness, face.size_px, face.size_percent, landmarks_blob(&face.landmarks),
-                        embedding_blob, model_id, moved_named, candidate.id],
-                )?;
+                conn.prepare_cached("UPDATE faces SET x = ?1, y = ?2, w = ?3, h = ?4, state = ?5, det_score = ?6, sharpness = ?7, size_px = ?8, size_pct = ?9, landmarks = ?10, embedding = COALESCE(?11, embedding), model_id = COALESCE(?12, model_id), dirty = CASE WHEN ?13 THEN 1 ELSE dirty END WHERE id = ?14")?
+                    .execute(params![rect[0], rect[1], rect[2], rect[3], state, face.score, face.sharpness, face.size_px, face.size_percent, landmarks_blob(&face.landmarks), embedding_blob, model_id, moved_named, candidate.id])?;
             }
             None => {
-                conn.execute(
-                    "INSERT INTO faces (photo_id, x, y, w, h, origin, state, det_score, sharpness, size_px, size_pct, landmarks, embedding, model_id)
-                     VALUES (?1, ?2, ?3, ?4, ?5, 'detected', ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
-                    params![target.photo_id, face.rect[0], face.rect[1], face.rect[2], face.rect[3], measured_state, face.score, face.sharpness, face.size_px,
-                        face.size_percent, landmarks_blob(&face.landmarks), embedding_blob, model_id],
-                )?;
+                conn.prepare_cached("INSERT INTO faces (photo_id, x, y, w, h, origin, state, det_score, sharpness, size_px, size_pct, landmarks, embedding, model_id) VALUES (?1, ?2, ?3, ?4, ?5, 'detected', ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)")?
+                    .execute(params![target.photo_id, face.rect[0], face.rect[1], face.rect[2], face.rect[3], measured_state, face.score, face.sharpness, face.size_px, face.size_percent, landmarks_blob(&face.landmarks), embedding_blob, model_id])?;
             }
         }
     }
     for candidate in existing.iter().filter(|candidate| !matched.contains(&candidate.id)) {
         let replaceable = candidate.origin == "detected" && matches!(candidate.state.as_str(), "unknown" | "filtered" | "suggested" | "auto");
         if replaceable {
-            conn.execute("DELETE FROM faces WHERE id = ?1", params![candidate.id])?;
-            // Visage nommé (attribution automatique) supprimé : sa zone a pu être écrite, la photo est à réécrire.
+            conn.prepare_cached("DELETE FROM faces WHERE id = ?1")?.execute(params![candidate.id])?;
+            // Removed named (auto-assigned) face: its region may have been written, so mark the photo for rewrite.
             if candidate.person_id.is_some() { crate::faces::mark_photo_for_write(conn, target.photo_id)?; }
         } else if target.needs_review && candidate.person_id.is_some() && !matches!(candidate.state.as_str(), "ignored" | "not_face") {
-            // Photo à revérifier : un visage nommé non retrouvé reste à son ancienne position, « suggéré », pour que l'utilisateur tranche (§4.2).
-            conn.execute(
-                "UPDATE faces SET state = 'suggested', suggested_person_id = person_id, person_id = NULL, dirty = 1 WHERE id = ?1",
-                params![candidate.id],
-            )?;
+            // Photo needing review: an unmatched named face stays at its old position as "suggested" for the user to decide (§4.2).
+            conn.prepare_cached("UPDATE faces SET state = 'suggested', suggested_person_id = person_id, person_id = NULL, dirty = 1 WHERE id = ?1")?.execute(params![candidate.id])?;
         }
     }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |duration| duration.as_secs() as i64);
-    conn.execute(
-        "INSERT OR REPLACE INTO photo_face_scans (photo_id, detector_id, model_id, scanned_at, file_mtime, width, height, orientation, needs_review)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0)",
-        params![target.photo_id, DETECTOR_ID, crate::face_recognize::MODEL_ID, now, target.modified, target.width, target.height, target.orientation],
-    )?;
+    conn.prepare_cached("INSERT OR REPLACE INTO photo_face_scans (photo_id, detector_id, model_id, scanned_at, file_mtime, width, height, orientation, needs_review) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0)")?
+        .execute(params![target.photo_id, DETECTOR_ID, crate::face_recognize::MODEL_ID, now, target.modified, target.width, target.height, target.orientation])?;
+    Ok(())
+}
+
+/// Persists one chunk of analysed photos in a single SQLite transaction, isolating each photo with a `SAVEPOINT` so a DB failure on one
+/// photo only rolls back that photo and reports it in `report.failed`.
+fn store_chunk(conn: &Connection, chunk: &[Target], results: Vec<Result<Analysis, String>>, current: &FaceSettings, report: &mut DetectionReport, scanned_ids: &mut Vec<i64>) -> Result<(), String> {
+    let mut tx = conn.unchecked_transaction().map_err(|error| error.to_string())?;
+    let mut committed: Vec<(i64, usize)> = Vec::new();
+    for (target, result) in chunk.iter().zip(results) {
+        let stored = result.and_then(|analysis| {
+            let mut sp = tx.savepoint().map_err(|error| error.to_string())?;
+            match store_detections(&sp, target, &analysis, current) {
+                Ok(()) => { sp.commit().map_err(|error| error.to_string())?; Ok(analysis.faces.len()) }
+                Err(error) => { let _ = sp.rollback(); Err(error.to_string()) }
+            }
+        });
+        match stored {
+            Ok(faces) => committed.push((target.photo_id, faces)),
+            Err(error) => {
+                eprintln!("Face scan failed for {}: {error}", target.path);
+                report.failed.push(ScanFailure { path: target.path.clone(), error });
+            }
+        }
+    }
+    tx.commit().map_err(|error| error.to_string())?;
+    for (photo_id, faces) in committed { report.scanned += 1; report.faces += faces; scanned_ids.push(photo_id); }
     Ok(())
 }
 
@@ -694,15 +706,6 @@ pub struct DetectionReport {
     /// Visages attribués automatiquement et suggérés à la fin du scan.
     pub auto: usize,
     pub suggested: usize,
-}
-
-/// Charge un modèle ONNX (session libérée à la fin de la tâche).
-fn load_session(environment: &Environment, model: &Path, label: &str) -> Result<Mutex<Session>, String> {
-    Session::builder(environment)
-        .and_then(|builder| builder.with_intra_threads(2).map_err(Into::into))
-        .and_then(|mut builder| builder.commit_from_file(model))
-        .map(Mutex::new)
-        .map_err(|error| format!("{label} impossible à charger : {error}"))
 }
 
 /// Détection et reconnaissance des visages d'une sélection (`photo_ids`) ou d'un dossier (`folder`, sous-dossiers selon `recursive`) ;
@@ -737,11 +740,16 @@ pub async fn detect_faces(
         let mut report = DetectionReport::default();
         if targets.is_empty() { return Ok(report); }
         let environment = crate::onnx_runtime::environment(&paths.runtime)?;
-        let detector = load_session(&environment, &paths.detector, "Modèle de détection")?;
-        let recognizer = load_session(&environment, &paths.recognizer, "Modèle de reconnaissance")?;
-        // Moitié des cœurs pour lire les miniatures (le reste pour l'interface) ; l'inférence, rapide, passe une photo à la fois.
+        let load = |path: &Path, label: &str| {
+            crate::onnx_runtime::background_session(&environment, path, 2)
+                .map(Mutex::new)
+                .map_err(|error| format!("{label} impossible à charger : {error}"))
+        };
+        let detector = load(&paths.detector, "Modèle de détection")?;
+        let recognizer = load(&paths.recognizer, "Modèle de reconnaissance")?;
+        // Half the cores to decode thumbnails (leaving headroom for the UI); inference runs one photo at a time.
         let threads = std::thread::available_parallelism().map_or(2, |count| (count.get() / 2).max(1));
-        let pool_threads = rayon::ThreadPoolBuilder::new().num_threads(threads).build().map_err(|error| error.to_string())?;
+        let pool_threads = crate::runtime::build_low_priority_pool(threads)?;
         let current = settings();
         let total = targets.len();
         let mut scanned_ids: Vec<i64> = Vec::new();
@@ -758,23 +766,7 @@ pub async fn detect_faces(
                     })
                     .collect()
             });
-            // Une transaction par photo : un échec d'enregistrement n'annule que cette photo, qui est signalée dans le rapport (jamais comptée scannée).
-            for (target, result) in chunk.iter().zip(results) {
-                let stored = result.and_then(|analysis| {
-                    crate::faces::in_transaction(&conn, |conn| store_detections(conn, target, &analysis, &current)).map(|()| analysis)
-                });
-                match stored {
-                    Ok(analysis) => {
-                        report.scanned += 1;
-                        report.faces += analysis.faces.len();
-                        scanned_ids.push(target.photo_id);
-                    }
-                    Err(error) => {
-                        eprintln!("Face scan failed for {}: {error}", target.path);
-                        report.failed.push(ScanFailure { path: target.path.clone(), error });
-                    }
-                }
-            }
+            store_chunk(&conn, chunk, results, &current, &mut report, &mut scanned_ids)?;
             let done = (chunk_index * 24 + chunk.len()).min(total);
             let _ = app.emit("scan-progress", crate::ScanProgress { task_id: worker_task_id.clone(), percent: (done * 100 / total) as u32 });
         }
