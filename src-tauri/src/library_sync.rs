@@ -36,6 +36,17 @@ impl Drop for RunningGuard {
 /// Maximum number of crash-leftover temporary items returned in one sync result.
 const MAX_TEMP_LEFTOVERS: usize = 50;
 
+/// Confirms a file is genuinely missing (`NotFound`), using double-checked locking with `exiftool::path_lock`
+/// so a transient absence during an in-flight ExifTool rename is never mistaken for a deletion.
+/// Zero lock overhead when the file exists.
+pub(crate) fn is_definitely_missing(path: &str) -> bool {
+    if !matches!(fs::metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound) {
+        return false;
+    }
+    let _guard = crate::exiftool::path_lock(Path::new(path));
+    matches!(fs::metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
+}
+
 /// Returns true for temporary files or folders left behind by an interrupted write, rename, resize, or copy.
 pub(crate) fn is_crash_temp_entry(path: &Path) -> bool {
     let Some(name) = path.file_name().and_then(|value| value.to_str()) else { return false; };
@@ -319,6 +330,7 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
         }
     }
 
+    let mut operations_in_flight = crate::exiftool::has_active_writes() || crate::running_tasks() > 0;
     let mut temp_seen: HashSet<String> = HashSet::new();
     let mut temp_leftovers: Vec<String> = Vec::new();
     let mut temp_leftovers_total: usize = 0;
@@ -329,6 +341,9 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
         let mut walk = WalkDir::new(root).into_iter().filter_entry(|entry| !is_excluded(excluded, &entry.path().to_string_lossy()));
         while let Some(item) = walk.next() {
             let Ok(entry) = item else { continue; };
+            if entry.path_is_symlink() {
+                continue;
+            }
             if is_crash_temp_entry(entry.path()) {
                 let path_str = entry.path().to_string_lossy().to_string();
                 if temp_seen.insert(path_str.clone()) {
@@ -362,13 +377,26 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
         }
     }
 
-    // Absence from the walk is not enough (transient read error): confirm the file is actually missing.
+    // Guard against unmounted mount points (e.g. an empty `/mnt/nas` directory):
+    // never remove cataloged photos under a root that appears completely empty or unreadable.
+    let non_empty_roots: Vec<&String> = roots
+        .iter()
+        .filter(|root| fs::read_dir(root).ok().and_then(|mut it| it.next()).is_some())
+        .collect();
+
+    // Absence from the walk is not enough (transient read error or in-flight write): confirm the file is actually missing.
     let removed: Vec<String> = known
         .into_iter()
-        .filter(|(path, (_, _, seen))| !*seen && roots.iter().any(|root| is_inside_folder(root, path)) && !is_excluded(excluded, path))
-        .filter(|(path, _)| matches!(fs::metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound))
+        .filter(|(path, (_, _, seen))| !*seen && non_empty_roots.iter().any(|root| is_inside_folder(root, path)) && !is_excluded(excluded, path))
+        .filter(|(path, _)| is_definitely_missing(path))
         .map(|(path, _)| path)
         .collect();
+
+    operations_in_flight |= crate::exiftool::has_active_writes() || crate::running_tasks() > 0;
+    if operations_in_flight {
+        temp_leftovers.clear();
+        temp_leftovers_total = 0;
+    }
 
     if !temp_leftovers.is_empty() {
         eprintln!("Crash-leftover temporary items found ({temp_leftovers_total}): {}", temp_leftovers.join(", "));

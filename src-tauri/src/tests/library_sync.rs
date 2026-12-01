@@ -166,9 +166,20 @@ fn sync_detects_added_modified_removed_and_never_trusts_a_missing_disk() {
     let ghost_path = ghost_root.join("x.jpg").to_string_lossy().to_string();
     add_folder(&pool, &ghost_root.to_string_lossy()).unwrap();
     insert_photo(&pool.get().unwrap(), &ghost_path);
+    // Missing tracked root whose parent DOES exist: must still be treated as unreachable (no deletion).
+    let missing_child_root: PathBuf = other_disk.path().join("unmounted-drive");
+    let missing_child_path = missing_child_root.join("y.jpg").to_string_lossy().to_string();
+    add_folder(&pool, &missing_child_root.to_string_lossy()).unwrap();
+    insert_photo(&pool.get().unwrap(), &missing_child_path);
+    // Empty existing tracked root (e.g. unmounted Linux mount point `/mnt/nas`): must never wipe cataloged photos.
+    let empty_mount_root: PathBuf = other_disk.path().join("empty-mount");
+    fs::create_dir(&empty_mount_root).unwrap();
+    let empty_mount_path = empty_mount_root.join("z.jpg").to_string_lossy().to_string();
+    add_folder(&pool, &empty_mount_root.to_string_lossy()).unwrap();
+    insert_photo(&pool.get().unwrap(), &empty_mount_path);
     let unplugged = sync_library(&pool, &[]).unwrap();
-    assert!(unplugged.removed.is_empty(), "photos du disque absent retirées : {:?}", unplugged.removed);
-    assert_eq!(photo_count(&pool), 3);
+    assert!(unplugged.removed.is_empty(), "photos from missing/empty roots removed: {:?}", unplugged.removed);
+    assert_eq!(photo_count(&pool), 5);
 
     // A sidecar write (PNG: `p.png.xmp`) moves `effective_modified` but never `modified` (the image file's own mtime, the sync's witness),
     // so the next sync does not read the photo again. The image is back-dated so the sidecar is strictly newer whatever the clock resolution.
@@ -387,4 +398,32 @@ fn store_read_batch_is_atomic_persists_all_fields_and_marks_failed_rescan() {
     assert_eq!((title_a.as_str(), size_a), ("before", -1));
     let has_new_kw: i64 = conn.query_row("SELECT COUNT(*) FROM keyword_nodes WHERE name_key = 'newkeyword'", [], |r| r.get(0)).unwrap();
     assert_eq!(has_new_kw, 0);
+}
+
+#[test]
+fn is_definitely_missing_double_checks_under_path_lock() {
+    let dir = tempfile::tempdir().unwrap();
+    let present = dir.path().join("present.jpg");
+    fs::write(&present, b"jpeg").unwrap();
+    assert!(!is_definitely_missing(&present.to_string_lossy()));
+
+    let gone = dir.path().join("gone.jpg");
+    assert!(is_definitely_missing(&gone.to_string_lossy()));
+
+    // Simulate a transient NotFound while an ExifTool write holds `path_lock` and restores the file before releasing it.
+    let transient = dir.path().join("transient.jpg");
+    let transient_str = transient.to_string_lossy().into_owned();
+    let (locked_tx, locked_rx) = std::sync::mpsc::channel();
+    let writer = std::thread::spawn({
+        let transient = transient.clone();
+        move || {
+            let _guard = crate::exiftool::path_lock(&transient);
+            locked_tx.send(()).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(40));
+            fs::write(&transient, b"restored").unwrap();
+        }
+    });
+    locked_rx.recv().unwrap();
+    assert!(!is_definitely_missing(&transient_str), "file restored under path_lock must not be reported missing");
+    writer.join().unwrap();
 }

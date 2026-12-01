@@ -865,3 +865,159 @@ fn purge_orphan_cache_keeps_valid_entries_and_removes_orphans() {
         assert!(!file.exists(), "expected orphan to be removed: {}", file.display());
     }
 }
+
+#[test]
+fn tracked_root_is_reachable_requires_directory_itself() {
+    let dir = tempfile::tempdir().unwrap();
+    let existing = dir.path().join("photos");
+    fs::create_dir(&existing).unwrap();
+    assert!(tracked_root_is_reachable(&existing.to_string_lossy()));
+
+    // Missing root whose parent exists (e.g. unmounted drive / missing folder): must NOT be treated as reachable.
+    let missing_child = dir.path().join("unmounted");
+    assert!(!tracked_root_is_reachable(&missing_child.to_string_lossy()));
+
+    // Regular file is not a directory.
+    let file = dir.path().join("not_a_dir.jpg");
+    put(&file, b"x");
+    assert!(!tracked_root_is_reachable(&file.to_string_lossy()));
+}
+
+#[test]
+fn format_temp_leftovers_log_separates_protected_and_disposable() {
+    use chrono::TimeZone;
+    let dir = tempfile::tempdir().unwrap();
+    let existing_orig = dir.path().join("kept.jpg");
+    put(&existing_orig, b"original");
+
+    let exiftool_with_orig = format!("{}_exiftool_tmp", existing_orig.display());
+    let exiftool_missing_orig = format!("{}_exiftool_tmp", dir.path().join("sole.jpg").display());
+    let rename_dir = dir.path().join(".photoboggan-rename-123").to_string_lossy().into_owned();
+    let backup_dir = dir.path().join(".photoboggan-backup-123-1").to_string_lossy().into_owned();
+    let resize_backup = dir.path().join(".photoboggan-resize-backup-123").to_string_lossy().into_owned();
+    let tmp_file = dir.path().join(".photoboggan-tmp-123").to_string_lossy().into_owned();
+    let resize_tmp = dir.path().join(".photoboggan-resize-123.tmp").to_string_lossy().into_owned();
+    let xmp_tmp = dir.path().join("a.cr2.photoboggan-1-1.tmp.xmp").to_string_lossy().into_owned();
+
+    let items = vec![
+        exiftool_with_orig.clone(),
+        exiftool_missing_orig.clone(),
+        rename_dir.clone(),
+        backup_dir.clone(),
+        resize_backup.clone(),
+        tmp_file.clone(),
+        resize_tmp.clone(),
+        xmp_tmp.clone(),
+    ];
+    let now = chrono::Local.with_ymd_and_hms(2026, 12, 2, 10, 0, 0).unwrap();
+    let text = format_temp_leftovers_log(&items, items.len(), now);
+
+    let protected_pos = text.find("[DO NOT DELETE - MAY BE THE ONLY COPY OF AN ORIGINAL]").expect("protected header missing");
+    let disposable_pos = text.find("[DISPOSABLE TEMPORARY FILES]").expect("disposable header missing");
+    assert!(protected_pos < disposable_pos);
+    let header = &text[..protected_pos];
+    let protected_section = &text[protected_pos..disposable_pos];
+    let disposable_section = &text[disposable_pos..];
+
+    assert!(!header.contains("remove them manually"), "header must not advise deleting all items: {header}");
+    assert!(protected_section.contains(&rename_dir));
+    assert!(protected_section.contains(&backup_dir));
+    assert!(protected_section.contains(&resize_backup));
+    assert!(protected_section.contains(&exiftool_with_orig));
+    assert!(!protected_section.contains(&format!("ORIGINAL MISSING: {}", existing_orig.display())));
+    assert!(protected_section.contains(&exiftool_missing_orig));
+    assert!(protected_section.contains("[ORIGINAL MISSING:"));
+
+    assert!(disposable_section.contains(&tmp_file));
+    assert!(disposable_section.contains(&resize_tmp));
+    assert!(disposable_section.contains(&xmp_tmp));
+    assert!(!disposable_section.contains(&backup_dir));
+    assert!(!disposable_section.contains(&rename_dir));
+    assert!(!disposable_section.contains(&exiftool_missing_orig));
+}
+
+#[test]
+fn validate_storage_target_dir_rejects_same_child_and_parent_and_accepts_sibling() {
+    let dir = tempfile::tempdir().unwrap();
+    let current = dir.path().join("current_storage");
+    fs::create_dir(&current).unwrap();
+
+    // Same directory: rejected.
+    assert!(validate_storage_target_dir(&current, &current).is_err());
+    // Non-existent nested child inside current: rejected.
+    assert!(validate_storage_target_dir(&current, &current.join("logs").join("sub")).is_err());
+    // Parent directory of current: rejected.
+    assert!(validate_storage_target_dir(&current, dir.path()).is_err());
+    // Non-existent sibling directory: accepted.
+    assert!(validate_storage_target_dir(&current, &dir.path().join("new_storage")).is_ok());
+    // Existing sibling directory: accepted.
+    let existing_sibling = dir.path().join("existing_sibling");
+    fs::create_dir(&existing_sibling).unwrap();
+    assert!(validate_storage_target_dir(&current, &existing_sibling).is_ok());
+}
+
+#[test]
+fn update_config_at_serializes_concurrent_updates_and_preserves_invalid_json() {
+    let dir = tempfile::tempdir().unwrap();
+    let config_path = dir.path().join("config.json");
+
+    // Two concurrent updates mutating distinct fields must both be preserved.
+    std::thread::scope(|scope| {
+        let p1 = config_path.clone();
+        let p2 = config_path.clone();
+        let h1 = scope.spawn(move || {
+            update_config_at(&p1, |cfg| {
+                cfg.thumbnail_cache_size = Some(1024);
+                true
+            })
+        });
+        let h2 = scope.spawn(move || {
+            update_config_at(&p2, |cfg| {
+                cfg.thumbnail_quality = Some("high".to_string());
+                true
+            })
+        });
+        h1.join().unwrap().unwrap();
+        h2.join().unwrap().unwrap();
+    });
+
+    let loaded = load_config_from_path(&config_path).unwrap();
+    assert_eq!(loaded.thumbnail_cache_size, Some(1024));
+    assert_eq!(loaded.thumbnail_quality.as_deref(), Some("high"));
+
+    // Returning false skips writing.
+    update_config_at(&config_path, |_| false).unwrap();
+
+    // Invalid config.json must return Err and remain untouched on disk.
+    let broken_path = dir.path().join("broken.json");
+    fs::write(&broken_path, "{ not valid json").unwrap();
+    assert!(update_config_at(&broken_path, |cfg| {
+        cfg.thumbnail_cache_size = Some(512);
+        true
+    }).is_err());
+    assert_eq!(fs::read_to_string(&broken_path).unwrap(), "{ not valid json");
+}
+
+#[test]
+fn resolve_tracked_folder_rejects_symlink_escape() {
+    let (dir, pool) = temp_catalog();
+    let tracked = dir.path().join("tracked");
+    let inside = tracked.join("album");
+    let outside = dir.path().join("outside");
+    fs::create_dir_all(&inside).unwrap();
+    fs::create_dir_all(&outside).unwrap();
+    db::add_folder(&pool, &tracked.to_string_lossy()).unwrap();
+
+    assert_eq!(resolve_tracked_folder(&pool, &inside.to_string_lossy()), Some(inside.clone()));
+
+    let escape_link = tracked.join("escape");
+    #[cfg(unix)]
+    let created = std::os::unix::fs::symlink(&outside, &escape_link).is_ok();
+    #[cfg(windows)]
+    let created = std::os::windows::fs::symlink_dir(&outside, &escape_link).is_ok();
+
+    if created {
+        assert_eq!(resolve_tracked_folder(&pool, &escape_link.to_string_lossy()), None);
+        assert_eq!(resolve_tracked_folder(&pool, &escape_link.join("nested").to_string_lossy()), None);
+    }
+}

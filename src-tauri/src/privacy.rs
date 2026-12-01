@@ -77,12 +77,12 @@ pub fn restore(sets: Vec<PrivacySet>) {
 #[tauri::command(async)]
 pub fn set_privacy_sets(app: tauri::AppHandle, sets: Vec<PrivacySet>) {
     apply(sets.clone());
-    let saved = crate::load_config(&app).and_then(|mut config| {
+    let saved = crate::update_config(&app, |config| {
         if config.privacy_sets == sets {
-            return Ok(());
+            return false;
         }
         config.privacy_sets = sets;
-        crate::save_config(&app, &config)
+        true
     });
     if let Err(error) = saved {
         eprintln!("Privacy sets not saved to config.json: {error}");

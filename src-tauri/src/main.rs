@@ -146,17 +146,21 @@ fn config_file_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(dir.join("config.json"))
 }
 
-/// Config lue sur le disque. Fichier absent : config par défaut. Fichier présent mais illisible ou invalide : erreur, jamais la config par défaut,
-/// pour qu'un fichier abîmé ne fasse pas perdre l'emplacement des données et ne soit pas écrasé par la suite.
-fn load_config(app: &tauri::AppHandle) -> Result<AppConfig, String> {
-    let path = config_file_path(app)?;
+fn load_config_from_path(path: &Path) -> Result<AppConfig, String> {
     if !path.exists() { return Ok(AppConfig::default()); }
-    let data = fs::read_to_string(&path).map_err(|error| format!("config.json illisible : {error}"))?;
+    let data = fs::read_to_string(path).map_err(|error| format!("config.json illisible : {error}"))?;
     serde_json::from_str(&data).map_err(|error| format!("config.json invalide : {error}"))
 }
 
-/// Config au démarrage : un config.json invalide est mis de côté (`config.json.invalid-<date>`, jamais supprimé) et l'application démarre avec
-/// les réglages par défaut. Les écritures de config ultérieures refusent de partir d'un fichier invalide (voir `load_config`).
+/// Config read from disk. Missing file returns default config; unreadable or invalid file returns an error,
+/// never the default config, so a corrupted file never loses the storage location or gets overwritten later.
+fn load_config(app: &tauri::AppHandle) -> Result<AppConfig, String> {
+    let path = config_file_path(app)?;
+    load_config_from_path(&path)
+}
+
+/// Startup config: an invalid config.json is set aside (`config.json.invalid-<timestamp>`, never deleted) and the app
+/// starts with default settings. Subsequent config writes refuse to overwrite an invalid file (see `load_config`).
 fn load_config_at_startup(app: &tauri::AppHandle) -> AppConfig {
     match load_config(app) {
         Ok(config) => config,
@@ -178,9 +182,7 @@ static CONFIG_LOCK: Mutex<()> = Mutex::new(());
 static TEMP_FILE_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// Atomic write: unique temporary file flushed to disk then renamed, never a half-written config.json.
-fn save_config(app: &tauri::AppHandle, config: &AppConfig) -> Result<(), String> {
-    let _guard = CONFIG_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let path = config_file_path(app)?;
+fn write_config_atomically(path: &Path, config: &AppConfig) -> Result<(), String> {
     let json = serde_json::to_string_pretty(config).map_err(|e| e.to_string())?;
     let temp = path.with_file_name(format!(
         "config.json.tmp-{}-{}",
@@ -191,12 +193,30 @@ fn save_config(app: &tauri::AppHandle, config: &AppConfig) -> Result<(), String>
         let _ = fs::remove_file(&temp);
         return Err(error.to_string());
     }
-    if let Err(error) = fs::rename(&temp, &path) {
+    if let Err(error) = fs::rename(&temp, path) {
         let _ = fs::remove_file(&temp);
         return Err(error.to_string());
     }
-    sync_parent_dir(&path);
+    sync_parent_dir(path);
     Ok(())
+}
+
+/// Atomically reads, mutates, and persists `config.json` at `path` under `CONFIG_LOCK`.
+/// If `mutate` returns `false`, nothing is written. Refuses to overwrite an invalid `config.json`.
+fn update_config_at(path: &Path, mutate: impl FnOnce(&mut AppConfig) -> bool) -> Result<(), String> {
+    let _guard = CONFIG_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut config = load_config_from_path(path)?;
+    if !mutate(&mut config) {
+        return Ok(());
+    }
+    write_config_atomically(path, &config)
+}
+
+/// Atomically reads, mutates, and persists the application's `config.json` under `CONFIG_LOCK`.
+/// If `mutate` returns `false`, no disk write is performed.
+pub(crate) fn update_config(app: &tauri::AppHandle, mutate: impl FnOnce(&mut AppConfig) -> bool) -> Result<(), String> {
+    let path = config_file_path(app)?;
+    update_config_at(&path, mutate)
 }
 
 /////////////////////////
@@ -312,21 +332,18 @@ fn save_current_window_state(window: &tauri::Window, state: &AppState) {
     };
 
     let app = window.app_handle();
-    let mut config = match load_config(app) {
-        Ok(config) => config,
-        Err(error) => {
-            eprintln!("Window state not saved: {error}");
-            return;
-        }
-    };
-    config.window_state = Some(WindowStateConfig {
-        x,
-        y,
-        width,
-        height,
-        is_maximized,
-    });
-    if let Err(error) = save_config(app, &config) { eprintln!("Window state not saved: {error}"); }
+    if let Err(error) = update_config(app, |config| {
+        config.window_state = Some(WindowStateConfig {
+            x,
+            y,
+            width,
+            height,
+            is_maximized,
+        });
+        true
+    }) {
+        eprintln!("Window state not saved: {error}");
+    }
 }
 /////////////////////////
 /////////////////////////
@@ -693,9 +710,10 @@ fn set_thumbnail_cache_size(app: tauri::AppHandle, state: State<'_, AppState>, s
         let mut guard = state.thumbnail_cache_size.write().map_err(|e| e.to_string())?;
         *guard = size;
     }
-    let mut config = load_config(&app)?;
-    config.thumbnail_cache_size = Some(size);
-    save_config(&app, &config)?;
+    update_config(&app, |config| {
+        config.thumbnail_cache_size = Some(size);
+        true
+    })?;
     Ok(())
 }
 
@@ -708,9 +726,10 @@ fn set_thumbnail_quality(app: tauri::AppHandle, quality: String) -> Result<(), S
         "high" => true,
         _ => return Err("Qualité de miniature non valide".into()),
     };
-    let mut config = load_config(&app)?;
-    config.thumbnail_quality = Some(quality);
-    save_config(&app, &config)?;
+    update_config(&app, |config| {
+        config.thumbnail_quality = Some(quality);
+        true
+    })?;
     thumbnails::set_high_quality_thumbnails(high);
     Ok(())
 }
@@ -759,6 +778,19 @@ pub(crate) fn resolve_tracked_folder(pool: &DbPool, requested: &str) -> Option<P
         if !inside_root { return None; }
         let mut resolved = PathBuf::from(&folder.path);
         for segment in &requested_segments[root_segments.len()..] { resolved.push(segment); }
+        // Canonical containment when the tracked root exists on disk (blocks symlink/junction escapes).
+        if let Ok(canon_root) = fs::canonicalize(&folder.path) {
+            let mut probe = resolved.as_path();
+            while !probe.exists() {
+                let Some(parent) = probe.parent() else { break; };
+                probe = parent;
+            }
+            if let Ok(canon_existing) = fs::canonicalize(probe) {
+                if !canon_existing.starts_with(&canon_root) {
+                    return None;
+                }
+            }
+        }
         Some(resolved)
     })
 }
@@ -1964,11 +1996,10 @@ fn delete_folder(state: State<'_, AppState>, path: String) -> Result<Vec<String>
     Ok(photo_paths)
 }
 
-// Un dossier suivi est « joignable » s'il existe, ou si son dossier parent existe (dossier supprimé ou renommé hors de l'application).
-// Un disque externe débranché ou un partage réseau coupé n'est donc jamais pris pour une suppression de photos.
+/// A tracked folder is reachable only if the folder itself exists as a directory.
+/// Checking the parent would mistake an unmounted external drive or network share for a deleted folder.
 fn tracked_root_is_reachable(root: &str) -> bool {
-    let root = Path::new(root);
-    root.is_dir() || root.parent().is_some_and(std::path::Path::is_dir)
+    Path::new(root).is_dir()
 }
 
 pub(crate) fn is_inside_folder(folder: &str, path: &str) -> bool {
@@ -1976,11 +2007,8 @@ pub(crate) fn is_inside_folder(folder: &str, path: &str) -> bool {
     normalize(path).starts_with(&format!("{}/", normalize(folder)))
 }
 
-// Synchronisation « paresseuse » avec le disque : l'interface signale les photos qu'elle n'arrive pas à afficher
-// (miniature impossible à générer, image qui ne se charge pas). Celles dont le fichier a réellement disparu sont retirées
-// du catalogue, et la liste des chemins retirés est renvoyée. Un fichier présent mais illisible est conservé, et rien n'est
-// retiré si le dossier suivi est injoignable. Le sidecar .xmp et le cache de miniatures ne sont pas touchés (le nom d'une miniature
-// dépend de la taille et de la date du fichier, qui ne sont plus connues).
+// Lazy disk sync: the UI reports photos that failed to load; only genuinely missing files inside a reachable
+// tracked root are removed from the catalog (using double-checked locking with `exiftool::path_lock`).
 #[tauri::command(async)]
 fn remove_missing_photos(state: State<'_, AppState>, paths: Vec<String>) -> Result<Vec<String>, String> {
     let pool = state.pool();
@@ -1991,8 +2019,8 @@ fn remove_missing_photos(state: State<'_, AppState>, paths: Vec<String>) -> Resu
         .filter(|root| tracked_root_is_reachable(root))
         .collect();
     let missing: Vec<String> = paths.into_iter().filter(|path| {
-        matches!(fs::metadata(path), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
-            && reachable_roots.iter().any(|root| is_inside_folder(root, path))
+        reachable_roots.iter().any(|root| is_inside_folder(root, path))
+            && library_sync::is_definitely_missing(path)
     }).collect();
     if missing.is_empty() { return Ok(missing); }
     let tx = conn.unchecked_transaction().map_err(|error| error.to_string())?;
@@ -2002,6 +2030,60 @@ fn remove_missing_photos(state: State<'_, AppState>, paths: Vec<String>) -> Resu
     }
     tx.commit().map_err(|error| error.to_string())?;
     Ok(missing)
+}
+
+/// Returns true for disposable temporary files (never the sole copy of an original).
+fn is_disposable_temp_leftover(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(|value| value.to_str()) else { return false; };
+    name.starts_with(".photoboggan-tmp-")
+        || (name.starts_with(".photoboggan-resize-") && !name.starts_with(".photoboggan-resize-backup-"))
+        || (name.contains(".photoboggan-") && name.ends_with(".tmp.xmp"))
+}
+
+/// Formats the `temp-leftovers` log content, separating protected items (which may be the sole copy of an original)
+/// from disposable temporary files.
+fn format_temp_leftovers_log(items: &[String], total: usize, now: chrono::DateTime<chrono::Local>) -> String {
+    let mut protected: Vec<String> = Vec::new();
+    let mut disposable: Vec<&str> = Vec::new();
+    for item in items {
+        let path = Path::new(item);
+        if is_disposable_temp_leftover(path) {
+            disposable.push(item.as_str());
+        } else if let Some(original) = item.strip_suffix("_exiftool_tmp") {
+            if !Path::new(original).exists() {
+                protected.push(format!("{item}  [ORIGINAL MISSING: {original}]"));
+            } else {
+                protected.push(item.clone());
+            }
+        } else {
+            protected.push(item.clone());
+        }
+    }
+
+    let mut text = format!(
+        "photoboggan {} - crash-leftover temporary items - {}\n{} temporary item(s) found in tracked folders (shown: {}).\nThey were left untouched.\n",
+        env!("CARGO_PKG_VERSION"),
+        now.format("%Y-%m-%d %H:%M:%S %:z"),
+        total,
+        items.len()
+    );
+    if !protected.is_empty() {
+        text.push_str("\n[DO NOT DELETE - MAY BE THE ONLY COPY OF AN ORIGINAL]\n");
+        text.push_str("Inspect carefully and recover/rename back to the original filename if needed:\n");
+        for entry in &protected {
+            text.push_str(entry);
+            text.push('\n');
+        }
+    }
+    if !disposable.is_empty() {
+        text.push_str("\n[DISPOSABLE TEMPORARY FILES]\n");
+        text.push_str("Can be removed manually if no operation is in progress:\n");
+        for entry in &disposable {
+            text.push_str(entry);
+            text.push('\n');
+        }
+    }
+    text
 }
 
 /// Logs crash-leftover temporary items found during sync to `<storage>/logs`, once per distinct set in a session.
@@ -2015,14 +2097,7 @@ fn log_temp_leftovers(base_dir: &Path, items: &[String], total: usize) -> Option
         }
     }
     let now = chrono::Local::now();
-    let mut text = format!(
-        "photoboggan {} - crash-leftover temporary items - {}\n{} temporary item(s) found in tracked folders (shown: {}).\nThey were left untouched; inspect and remove them manually if no operation is in progress.\n",
-        env!("CARGO_PKG_VERSION"), now.format("%Y-%m-%d %H:%M:%S %:z"), total, items.len()
-    );
-    for item in items {
-        text.push_str(&format!("\n{item}"));
-    }
-    text.push('\n');
+    let text = format_temp_leftovers_log(items, total, now);
     let log_path = match write_timestamped_log(&base_dir.join("logs"), "temp-leftovers", &text, now) {
         Ok(path) => Some(path.to_string_lossy().into_owned()),
         Err(error) => {
@@ -2963,9 +3038,6 @@ async fn resize_photo(path: String, options: resize::ResizeOptions) -> Result<re
 // a script running in the page could otherwise launch any executable. The list only grows (a program removed from the Settings stays
 // allowed: the user chose it once).
 
-/// Serialises the read-modify-write of config.json done here.
-static PROGRAMS_CONFIG_LOCK: Mutex<()> = Mutex::new(());
-
 fn same_program(first: &str, second: &str) -> bool {
     if cfg!(windows) { first.eq_ignore_ascii_case(second) } else { first == second }
 }
@@ -2975,14 +3047,14 @@ fn is_allowed_program(app: &tauri::AppHandle, program: &str) -> bool {
 }
 
 fn allow_programs(app: &tauri::AppHandle, programs: &[String], only_first_time: bool) -> Result<(), String> {
-    let _guard = PROGRAMS_CONFIG_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let mut config = load_config(app)?;
-    if only_first_time && config.open_with_programs.is_some() { return Ok(()); }
-    let list = config.open_with_programs.get_or_insert_with(Vec::new);
-    for program in programs {
-        if Path::new(program).is_file() && !list.iter().any(|known| same_program(known, program)) { list.push(program.clone()); }
-    }
-    save_config(app, &config)
+    update_config(app, |config| {
+        if only_first_time && config.open_with_programs.is_some() { return false; }
+        let list = config.open_with_programs.get_or_insert_with(Vec::new);
+        for program in programs {
+            if Path::new(program).is_file() && !list.iter().any(|known| same_program(known, program)) { list.push(program.clone()); }
+        }
+        true
+    })
 }
 
 /// OS dialog to choose a program, opened by the backend: the chosen program is allowed for `open_with`. None if the user cancels.
@@ -3576,7 +3648,7 @@ fn main() {
                             api.prevent_exit();
                         }
                         _ => {
-                            if exiftool::has_active_writes() {
+                            if exiftool::try_begin_shutdown() {
                                 api.prevent_exit();
                                 if EXIT_DRAIN_STATE
                                     .compare_exchange(0, 1, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst)
@@ -3709,6 +3781,64 @@ fn get_storage_location(app: tauri::AppHandle, state: State<'_, AppState>) -> Re
     })
 }
 
+/// Canonicalizes `path` if it exists, or canonicalizes its nearest existing ancestor and appends the remaining
+/// normalized relative components so non-existent target paths can be compared safely against existing directories.
+fn canonicalize_or_nearest_ancestor(path: &Path) -> Option<PathBuf> {
+    if let Ok(canon) = fs::canonicalize(path) {
+        return Some(canon);
+    }
+    let components: Vec<_> = path.components().collect();
+    let mut split = components.len();
+    let mut existing = PathBuf::new();
+    while split > 0 {
+        existing = components[..split].iter().collect();
+        if existing.exists() {
+            break;
+        }
+        split -= 1;
+    }
+    if split == 0 {
+        return None;
+    }
+    let mut canon = fs::canonicalize(&existing).ok()?;
+    for comp in &components[split..] {
+        match comp {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                canon.pop();
+            }
+            std::path::Component::Normal(part) => {
+                canon.push(part);
+            }
+            _ => return None,
+        }
+    }
+    Some(canon)
+}
+
+/// Rejects any storage target equal to, inside, or an ancestor of `current_base`
+/// (which would cause recursive copying or delete the new storage during old-location cleanup).
+fn validate_storage_target_dir(current_base: &Path, target_dir: &Path) -> Result<(), String> {
+    if target_dir == current_base {
+        return Err("Le dossier choisi est identique à l'emplacement actuel".into());
+    }
+    if let (Some(canon_base), Some(canon_target)) = (
+        canonicalize_or_nearest_ancestor(current_base),
+        canonicalize_or_nearest_ancestor(target_dir),
+    ) {
+        if canon_target == canon_base {
+            return Err("Le dossier choisi est identique à l'emplacement actuel".into());
+        }
+        if canon_target.starts_with(&canon_base) {
+            return Err("Le dossier cible ne peut pas être à l'intérieur de l'emplacement actuel".into());
+        }
+        if canon_base.starts_with(&canon_target) {
+            return Err("Le dossier cible ne peut pas être un dossier parent de l'emplacement actuel".into());
+        }
+    }
+    Ok(())
+}
+
 #[tauri::command(async)]
 fn change_storage_location(
     app: tauri::AppHandle,
@@ -3717,13 +3847,7 @@ fn change_storage_location(
 ) -> Result<StorageLocationInfo, String> {
     let default_dir = default_data_directory(&app)?;
     let target_dir = match &new_path {
-        Some(p) if !p.trim().is_empty() => {
-            let path = PathBuf::from(p.trim());
-            if path == state.base_dir() {
-                return Err("Le dossier choisi est identique à l'emplacement actuel".into());
-            }
-            path
-        }
+        Some(p) if !p.trim().is_empty() => PathBuf::from(p.trim()),
         _ => {
             if !state.is_custom() {
                 return Err("L'application utilise déjà l'emplacement par défaut".into());
@@ -3732,17 +3856,23 @@ fn change_storage_location(
         }
     };
 
-    // Le dossier cible ne doit contenir aucune donnée de l'application : rien n'y est écrasé, et il peut être nettoyé en cas d'échec.
     let current_base = state.base_dir();
+    validate_storage_target_dir(&current_base, &target_dir)?;
+
+    // Le dossier cible ne doit contenir aucune donnée de l'application : rien n'y est écrasé, et il peut être nettoyé en cas d'échec.
     for name in STORAGE_FILES.iter().chain(STORAGE_DIRS.iter()) {
         if target_dir.join(name).exists() {
             return Err(format!("Le dossier choisi contient déjà « {name} » : choisissez un dossier sans données de l'application"));
         }
     }
-    // Le verrou d'écriture du pool est tenu pendant toute la copie et la bascule : une commande qui démarre maintenant attend, puis prend le nouveau
-    // pool, au lieu d'écrire dans l'ancienne base. Une tâche déjà en cours (scan, synchronisation, écriture…) garderait l'ancienne base : refusé.
+    // Hold the pool write lock during copy and switch so new commands wait for the new pool; refuse while any task or write is active.
+    // Use `try_lock` on `keywords::WRITE_LOCK` (never `lock`) to avoid lock-order inversion with `db_pool.write()`.
     let mut pool_guard = state.db_pool.write().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if running_tasks() > 0 || library_sync::is_running() {
+    if running_tasks() > 0
+        || library_sync::is_running()
+        || exiftool::has_active_writes()
+        || keywords::WRITE_LOCK.try_lock().is_err()
+    {
         return Err("Une tâche est en cours (scan, synchronisation, écriture des métadonnées, copie, détection des visages…) : attendez sa fin ou arrêtez-la, puis réessayez".into());
     }
     fs::create_dir_all(&target_dir).map_err(|e| format!("Impossible de créer le dossier cible : {e}"))?;
@@ -3775,12 +3905,11 @@ fn change_storage_location(
     let old_pool = std::mem::replace(&mut *pool_guard, new_pool);
     let old_paths = std::mem::replace(&mut *paths_guard, new_paths);
 
-    // 4. Sauvegarde dans config.json. En cas d'échec, retour à l'ancien emplacement (ses fichiers n'ont pas été touchés) : au prochain démarrage,
-    // l'application retrouverait sinon un autre emplacement que celui où elle travaille.
-    let saved = load_config(&app).and_then(|mut config_data| {
+    // 4. Persist to config.json under CONFIG_LOCK; roll back to the old location on failure.
+    let saved = update_config(&app, |config_data| {
         config_data.custom_data_dir = if is_custom { Some(target_dir.to_string_lossy().into_owned()) } else { None };
         config_data.thumbnail_cache_size = Some(state.thumbnail_cache_size() as u32);
-        save_config(&app, &config_data)
+        true
     });
     if let Err(error) = saved {
         *pool_guard = old_pool; // la base copiée est fermée ici

@@ -1,4 +1,4 @@
-<!-- verified: 633063d | sources: src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/rights.rs, src/metadata-writes.js, src/metadata-settings.js, src/marking-settings.js, src/order-list.js, src/description-panel.js, src/rights-presets.js, src/info-author.js -->
+<!-- verified: 03fc91b | sources: src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/rights.rs, src/metadata-writes.js, src/metadata-settings.js, src/marking-settings.js, src/order-list.js, src/description-panel.js, src/rights-presets.js, src/info-author.js -->
 # Metadata reading and writing (EXIF / IPTC / XMP, ExifTool, sidecars)
 
 ## Purpose
@@ -39,7 +39,7 @@ Display-only rows: flat keyword fields (`dc:subject`, IPTC, XPKeywords) have no 
 ### Writing (backend)
 Entry points: `exif::write_metadata` (keywords, title, description, face regions, GPS: a `MetadataUpdate`, `None` field = untouched) and `exif::write_xmp_metadata` (rating, colour, pick: an `XmpEdit`), which delegate to `exiftool::write_to` and `exiftool::write_marking`. Callers: `keywords::run_write`, `update_photos_marking` (main.rs), `geolocation`, `faces`.
 1. `exiftool::path_lock(path)` (16 striped mutexes, normalized path on Windows) is taken.
-2. Read-only files are refused upfront before invoking ExifTool.
+2. Symlinks and read-only files are refused upfront (`ensure_writable` via `symlink_metadata`) before invoking ExifTool.
 3. JPEG and HEIC / HEIF / HIF are written in the file (on JPEG, `-Photoshop:IPTCDigest=new` is recomputed, or removed when IPTC is cleared). Everything else goes to a `.xmp` sidecar (`write_to` refuses `image_gone` if the image vanished; a new sidecar is created atomically with `create_new` as a unique temp file `<image>.<pid>-<seq>.photoboggan-tmp.xmp`, flushed via `flush_to_disk` + `sync_parent_dir`, and renamed without overwriting an existing sidecar; a removal-only update on an image without XMP creates nothing). On non-Windows (`#[cfg(not(windows))]`), `sidecar_target` reuses the single `read_dir` needed for sibling checks to match case-variant existing sidecars (`IMG.CR2.XMP`, `IMG.XMP`) without adding any `read_dir` to mass reads.
 4. Arguments pass `--` before the target path; `struct_value` escapes `#` and leading/trailing spaces.
 

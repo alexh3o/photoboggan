@@ -731,6 +731,9 @@ pub(crate) fn scan_source_fast_with_root(
         if cancel.load(Ordering::Relaxed) {
             break;
         }
+        if entry.path_is_symlink() {
+            continue;
+        }
         let path = entry.path();
         let rel = path
             .strip_prefix(root)

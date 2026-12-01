@@ -1,4 +1,4 @@
-<!-- verified: 7435012 | sources: src-tauri/src/privacy.rs, src/privacy.js, src/privacy.css -->
+<!-- verified: 03fc91b | sources: src-tauri/src/privacy.rs, src/privacy.js, src/privacy.css -->
 
 # Private photos and privacy sets
 
@@ -49,7 +49,7 @@ An empty set (`PrivacySet::is_empty`) hides nothing. Multiple active sets are me
 - Settings: `privacyEnabled`, `privacyLock` (`../generated/config.md`); `privacySets`, `privacyActive` in `localStorage` (no entry in `defaults.jsonc`); `AppConfig.privacy_sets` in `config.json`.
 
 ## Dependencies
-- Uses: `keywords::name_key` (`privacy.rs`), `load_config` / `save_config` (`main.rs`), `filter-tags.js`, `filter-suggest.js`, `photo-actions.js` (`openContextMenuAt`, `confirmDialog`), `settings-defaults.js`, `i18n.js`.
+- Uses: `keywords::name_key` (`privacy.rs`), `update_config` (`main.rs`), `filter-tags.js`, `filter-suggest.js`, `photo-actions.js` (`openContextMenuAt`, `confirmDialog`), `settings-defaults.js`, `i18n.js`.
 - Used by: `db.rs`, `albums.rs`, `duplicates.rs`, `faces.rs`, `main.rs` (`.setup`, `list_disk_folders`, `delete_folder`), `main.js`.
 
 ## Invariants and sensitive areas

@@ -489,61 +489,110 @@ pub fn shutdown() {
     for process in idle { process.stop(); }
 }
 
-static ACTIVE_WRITES: Mutex<usize> = Mutex::new(0);
-static WRITES_CHANGED: Condvar = Condvar::new();
-static CLOSING: AtomicBool = AtomicBool::new(false);
+/// Tracks in-flight `write_to` calls and coordinates graceful shutdown draining.
+struct WriteTracker {
+    active: Mutex<usize>,
+    changed: Condvar,
+    closing: AtomicBool,
+}
 
-/// RAII guard tracking an active `write_to` call (`ExifTool` execution, recovery, flush, rename).
-struct ActiveWriteGuard;
+impl WriteTracker {
+    const fn new() -> Self {
+        Self {
+            active: Mutex::new(0),
+            changed: Condvar::new(),
+            closing: AtomicBool::new(false),
+        }
+    }
 
-impl ActiveWriteGuard {
-    fn enter() -> std::io::Result<Self> {
-        let mut active = lock(&ACTIVE_WRITES);
-        if CLOSING.load(Ordering::SeqCst) {
+    fn enter(&self) -> std::io::Result<WriteTrackerGuard<'_>> {
+        let mut active = lock(&self.active);
+        if self.closing.load(Ordering::SeqCst) {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::Interrupted,
                 "Fermeture de l'application en cours : écriture annulée",
             ));
         }
         *active += 1;
-        Ok(Self)
+        Ok(WriteTrackerGuard { tracker: self })
+    }
+
+    fn has_active_writes(&self) -> bool {
+        *lock(&self.active) > 0
+    }
+
+    /// Atomically marks the tracker as closing under the active-write mutex and returns whether any write is in flight.
+    fn try_begin_shutdown(&self) -> bool {
+        let active = lock(&self.active);
+        self.closing.store(true, Ordering::SeqCst);
+        *active > 0
+    }
+
+    #[cfg(test)]
+    fn wait_for_active_writes(&self, timeout: Duration) -> bool {
+        let active = lock(&self.active);
+        let (guard, _) = self
+            .changed
+            .wait_timeout_while(active, timeout, |count| *count > 0)
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *guard == 0
+    }
+
+    fn begin_shutdown_and_wait(&self, timeout: Duration) -> bool {
+        let active = lock(&self.active);
+        self.closing.store(true, Ordering::SeqCst);
+        let (guard, _) = self
+            .changed
+            .wait_timeout_while(active, timeout, |count| *count > 0)
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *guard == 0
     }
 }
 
-impl Drop for ActiveWriteGuard {
+struct WriteTrackerGuard<'a> {
+    tracker: &'a WriteTracker,
+}
+
+impl Drop for WriteTrackerGuard<'_> {
     fn drop(&mut self) {
-        let mut active = lock(&ACTIVE_WRITES);
+        let mut active = lock(&self.tracker.active);
         *active = active.saturating_sub(1);
-        WRITES_CHANGED.notify_all();
+        self.tracker.changed.notify_all();
+    }
+}
+
+static WRITE_TRACKER: WriteTracker = WriteTracker::new();
+
+/// RAII guard tracking an active `write_to` call (`ExifTool` execution, recovery, flush, rename).
+struct ActiveWriteGuard(#[allow(dead_code)] WriteTrackerGuard<'static>);
+
+impl ActiveWriteGuard {
+    fn enter() -> std::io::Result<Self> {
+        WRITE_TRACKER.enter().map(Self)
     }
 }
 
 /// Returns true if any `write_to` call is currently in progress.
 pub fn has_active_writes() -> bool {
-    *lock(&ACTIVE_WRITES) > 0
+    WRITE_TRACKER.has_active_writes()
+}
+
+/// Atomically marks the application as shutting down under the active-write mutex so no new `write_to` call can
+/// start between `ExitRequested` and `Exit`, and returns true if any write is currently in flight.
+pub fn try_begin_shutdown() -> bool {
+    WRITE_TRACKER.try_begin_shutdown()
 }
 
 /// Waits up to `timeout` for active writes to reach zero. Returns true if all active writes finished.
 #[cfg(test)]
 fn wait_for_active_writes(timeout: Duration) -> bool {
-    let active = lock(&ACTIVE_WRITES);
-    let (guard, _) = WRITES_CHANGED
-        .wait_timeout_while(active, timeout, |count| *count > 0)
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    *guard == 0
+    WRITE_TRACKER.wait_for_active_writes(timeout)
 }
 
 /// Rejects any new `write_to` calls, waits up to `timeout` for in-flight writes to finish, and stops idle processes.
 /// Returns true if all active writes finished before `timeout`.
 pub fn begin_shutdown_and_wait(timeout: Duration) -> bool {
-    let finished = {
-        let active = lock(&ACTIVE_WRITES);
-        CLOSING.store(true, Ordering::SeqCst);
-        let (guard, _) = WRITES_CHANGED
-            .wait_timeout_while(active, timeout, |count| *count > 0)
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        *guard == 0
-    };
+    let finished = WRITE_TRACKER.begin_shutdown_and_wait(timeout);
     shutdown();
     finished
 }
@@ -616,9 +665,17 @@ fn push_list(args: &mut Vec<String>, tag: &str, values: impl IntoIterator<Item =
     if args.len() == before { args.push(assign(tag, "")); }
 }
 
-/// Refuses immediately if `file` is read-only so `ExifTool` cannot replace it via rename (POSIX) or fail mid-write (Windows).
+/// Refuses immediately if `file` is a symlink or read-only so `ExifTool` cannot follow/replace a symlink
+/// or replace a read-only file via rename (POSIX) / fail mid-write (Windows).
 fn ensure_writable(file: &Path) -> std::io::Result<()> {
-    if std::fs::metadata(file)?.permissions().readonly() {
+    let link_meta = std::fs::symlink_metadata(file)?;
+    if link_meta.file_type().is_symlink() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            format!("Écriture refusée sur un lien symbolique : {}", file.display()),
+        ));
+    }
+    if link_meta.permissions().readonly() {
         return Err(std::io::Error::new(
             std::io::ErrorKind::PermissionDenied,
             format!("Fichier en lecture seule : {}", file.display()),

@@ -1,4 +1,4 @@
-<!-- verified: b6ce9c4 | sources: AGENTS.md, src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/db.rs, src-tauri/src/thumbnails.rs, src-tauri/src/library_sync.rs, src-tauri/src/main.rs, src/main.js, src/task-queue.js -->
+<!-- verified: 03fc91b | sources: AGENTS.md, src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/db.rs, src-tauri/src/thumbnails.rs, src-tauri/src/library_sync.rs, src-tauri/src/main.rs, src/main.js, src/task-queue.js -->
 
 # Business rules and invariants
 
@@ -14,7 +14,7 @@ Cross-cutting rules only: module-specific rules live in the "Invariants" section
 **1.2 Never a partially written file.** Every replacement goes through a temporary file, then a rename once the write succeeded.
 
 - ExifTool: always `-overwrite_original` (`fn overwrite`, exiftool.rs), never `-overwrite_original_in_place`. A new sidecar is created as a unique temp file `<image>.<pid>-<seq>.photoboggan-tmp.xmp`, flushed with `flush_to_disk` + `sync_parent_dir`, then renamed (`write_to`).
-- Also applied to non-photo files: `config.json` (`save_config`), cache files (`write_cache_file`), resized copies (`resize.rs` `replace_with_backup` 3-step swap).
+- Also applied to non-photo files: `config.json` (`update_config`), cache files (`write_cache_file`), resized copies (`resize.rs` `replace_with_backup` 3-step swap).
 - Tests: `failure_is_an_error_and_leaves_no_residue` (ignored).
 
 **1.3 After an ExifTool failure, never delete the only copy.** ⚠ sensitive. ExifTool may delete the original before its final rename fails (FAT32 / exFAT / network shares). `recover_after_failure` (exiftool.rs) deletes `<file>_exiftool_tmp` **only if the original still exists**; if the original is gone it renames the temp back (`Restored`), and if that fails or the state is unclear it keeps the temp and reports it (`OnlyCopyKept`, `TempKept`). Recoveries are collected (`take_recoveries`), logged in `<data dir>/logs/` and shown in one blocking dialog by `metadata-writes.js` (`reportWriteRecoveries` → `take_write_recoveries`).
@@ -33,7 +33,7 @@ Cross-cutting rules only: module-specific rules live in the "Invariants" section
 
 **2.1 Single metadata writer (ExifTool).** `exif::write_metadata` and `exif::write_xmp_metadata` delegate to `exiftool::write_to` and `exiftool::write_marking`. ExifTool writes XMP, IPTC (recomputing `-Photoshop:IPTCDigest=new` or removing it when IPTC is cleared on JPEG), and EXIF fields of JPEG (`XPKeywords`, `XPTitle`, `XPComment`, `ImageDescription`, `UserComment`), HEIC/HEIF in the file, and `.xmp` sidecars for other formats. Non-face MWG regions (`Pet`, `Focus`, `BarCode`…) are preserved when writing faces (`regions: None` leaves existing regions untouched).
 
-- **No fallback**: if ExifTool is not found or is older than `12.00` (`probe`), `exiftool::run` fails ("écriture refusée") and nothing is written. Active ExifTool writes are drained (bounded timeout) on `RunEvent::ExitRequested` (`CLOSING` flag).
+- **No fallback**: if ExifTool is not found or is older than `12.00` (`probe`), `exiftool::run` fails ("écriture refusée") and nothing is written. On `RunEvent::ExitRequested`, `exiftool::try_begin_shutdown()` atomically closes new writes under the active-write mutex and triggers a bounded drain if any write is in flight.
 
 **2.2 Sidecar targeting** (`sidecar_target`, `active_sidecar`, `read_sidecar`, `sidecar_candidates` in exif.rs; the only place where sidecar names are built). An image writes `photo.ext.xmp`, or an existing `photo.xmp` that is its own. A `photo.xmp` shared with another sidecar-writing image (RAW + DNG, HEIC + MOV…) is never written: the image gets its own `photo.ext.xmp`, seeded from `photo.xmp`. RAW + JPEG: `photo.xmp` stays the RAW's. An image reads one sidecar only, never two merged.
 

@@ -126,7 +126,7 @@ async fn run_scan(app: tauri::AppHandle, pool: DbPool, scan_path: String, scan_m
             .into_iter()
             .take_while(|_| !cancel.load(Ordering::Relaxed) && !writer_gone.load(Ordering::Relaxed))
             .filter_map(std::result::Result::ok)
-            .filter(|e| !e.file_type().is_dir() && library_sync::is_photo_file(e.path()))
+            .filter(|e| !e.path_is_symlink() && !e.file_type().is_dir() && library_sync::is_photo_file(e.path()))
             .collect();
 
         let total = entries.len().max(1);

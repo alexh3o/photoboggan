@@ -698,6 +698,11 @@ async function flushMissingChecks() {
   missingCheckTimer = null;
   const batch = [...pendingMissingChecks];
   pendingMissingChecks = new Map();
+  // Skip deletion checks while metadata writes or file operations are in flight to avoid transient NotFound races.
+  if (isWriteLocked() || photoMoveRunning || hasFileTask()) {
+    for (const [, waiters] of batch) for (const resolve of waiters) resolve(false);
+    return;
+  }
   let removed = [];
   try {
     removed = await invoke('remove_missing_photos', { paths: batch.map(([path]) => path) });

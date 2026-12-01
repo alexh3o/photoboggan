@@ -217,6 +217,60 @@ fn active_write_guard_tracks_in_flight_writes_and_notifies_waiters() {
 }
 
 #[test]
+fn write_tracker_try_begin_shutdown_closes_atomically_with_and_without_active_writes() {
+    // 1. Idle tracker: try_begin_shutdown returns false and immediately blocks new writes.
+    let idle = WriteTracker::new();
+    assert!(!idle.try_begin_shutdown());
+    let err = idle.enter().err().expect("new write after try_begin_shutdown must be rejected");
+    assert_eq!(err.kind(), std::io::ErrorKind::Interrupted);
+
+    // 2. Active write in flight: try_begin_shutdown returns true, blocks new writes, and draining completes on drop.
+    let busy = Arc::new(WriteTracker::new());
+    let guard = busy.enter().unwrap();
+    assert!(busy.try_begin_shutdown());
+    let err = busy.enter().err().expect("new write during shutdown drain must be rejected");
+    assert_eq!(err.kind(), std::io::ErrorKind::Interrupted);
+    let busy_bg = busy.clone();
+    let waiter = std::thread::spawn(move || busy_bg.begin_shutdown_and_wait(Duration::from_secs(2)));
+    std::thread::sleep(Duration::from_millis(30));
+    drop(guard);
+    assert!(waiter.join().unwrap());
+}
+
+#[test]
+fn ensure_writable_rejects_symlink_and_readonly() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("photo.jpg");
+    std::fs::write(&target, b"jpeg").unwrap();
+    assert!(ensure_writable(&target).is_ok());
+
+    // Symlink check (skipped gracefully on Windows without developer mode / symlink privilege).
+    let link = dir.path().join("link.jpg");
+    #[cfg(unix)]
+    let created = std::os::unix::fs::symlink(&target, &link).is_ok();
+    #[cfg(windows)]
+    let created = std::os::windows::fs::symlink_file(&target, &link).is_ok();
+    if created {
+        let err = ensure_writable(&link).unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::PermissionDenied);
+        assert!(err.to_string().contains("lien symbolique"), "{err}");
+    }
+
+    // Read-only check.
+    let mut perms = std::fs::metadata(&target).unwrap().permissions();
+    perms.set_readonly(true);
+    std::fs::set_permissions(&target, perms).unwrap();
+    let err = ensure_writable(&target).unwrap_err();
+    assert_eq!(err.kind(), std::io::ErrorKind::PermissionDenied);
+    assert!(err.to_string().contains("lecture seule"), "{err}");
+
+    let mut perms = std::fs::metadata(&target).unwrap().permissions();
+    #[allow(clippy::permissions_set_readonly_false)]
+    perms.set_readonly(false);
+    std::fs::set_permissions(&target, perms).unwrap();
+}
+
+#[test]
 fn safe_arg_path_prefixes_leading_dash_only() {
     let dashed = safe_arg_path(Path::new("-dash.jpg"));
     assert!(!dashed.starts_with('-'), "got {dashed:?}");
