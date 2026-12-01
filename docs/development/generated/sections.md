@@ -420,7 +420,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L258–L695 | 438 | Écriture des mots-clés dans les fichiers |
 | L696–L981 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
 
-## src-tauri/src/main.rs (3812 lines)
+## src-tauri/src/main.rs (3816 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
