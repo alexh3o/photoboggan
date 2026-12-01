@@ -1,4 +1,4 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(all(not(debug_assertions), not(test)), windows_subsystem = "windows")]
 
 mod albums;
 mod app_log;
@@ -3809,3 +3809,7 @@ fn change_storage_location(
 #[cfg(test)]
 #[path = "tests/main.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "tests/perf_bench.rs"]
+mod perf_bench;
