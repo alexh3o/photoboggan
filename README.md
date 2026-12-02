@@ -1,3 +1,5 @@
+<a id="photoboggan"></a>
+
 <p align="center">
   <img src="webpage/screenshots/logo256.png" alt="photoboggan" width="128" />
 </p>
@@ -9,6 +11,8 @@
 </p>
 
 <p align="center">
+  <a href="https://alexh3o.github.io/photoboggan/">Website</a> ·
+  <a href="https://github.com/alexh3o/photoboggan/releases">Downloads</a> ·
   <a href="#why-photoboggan">Why photoboggan</a> ·
   <a href="#core-strengths">Core Strengths</a> ·
   <a href="#app--platform-status">Platforms</a> ·
@@ -22,7 +26,7 @@
 
 After 25 years of photographing as a hobbyist and then a dad, I wanted less time spent repeating organizing chores and more time enjoying the collection. It works directly with your existing folders: no import step, proprietary library or duplicate photo vault. Its interface keeps photos in focus, adapts to your workflow and stays responsive with collections of **200,000+ photos**.
 
-📖 **[User guide](docs/USER_GUIDE.md)**
+🌐 **[Project website & feature tour](https://alexh3o.github.io/photoboggan/)** · 📖 **[User guide](docs/USER_GUIDE.md)** · 📋 **[Full feature list](docs/FEATURES.md)**
 
 ---
 
@@ -77,10 +81,10 @@ Contributing at the moment can be done by:
   - Get **two-way keyword suggestions** from your own vocabulary (suggest tags for a photo, or surface untagged photos matching a keyword)—with exclusions for things like camera gear.
   - Background analysis automatically pauses whenever you're actively working and skips photos whose metadata alone changed.
 
-- 🙂 **Local face detection & recognition** *(optional)*
-  Detects faces and suggests people locally (adapting to aging, glasses, and lighting), then writes standard face regions back to your files.
+- 🙂 **Face regions & optional local recognition** *(AI optional)*
+  Reads existing MWG, Microsoft, and ACDSee face regions even with AI disabled. When enabled, detects faces and suggests people locally (adapting to aging, glasses, and lighting) and writes standard face regions back to your files while preserving non-face MWG regions (`Pet`, `Focus`, `BarCode`…).
 
-  - Adjust detection/recognition thresholds live without rescanning.
+  - Dedicated **People** and **Faces** views, live threshold tuning without rescanning.
   - **Group similar unknown faces** to name dozens of shots at once, review rapidly from the keyboard, draw missing boxes manually, or merge people safely (with undo).
 
 - 🧬 **3-way Duplicate Finder & "Find the RAW"**
@@ -94,7 +98,7 @@ Contributing at the moment can be done by:
   - **Find the RAW**: jump from any edited JPEG straight to its matching RAW file (by name pattern, shooting time, gear, and exposure settings).
 
 - ⬇️ **SD card & folder import**
-  Plug in a card (or point at any folder) and import only what you need into a folder already tracked by photoboggan. The import view offers a source tree, type/date filters, **Since last import**, date-based or custom subfolders, collision handling, saved recipes, and chained post-import tasks (batch rename, integrity check, faces, duplicate hashes, content analysis). Source files are never modified or deleted.
+  Plug in a card (or point at any folder) and import only what you need into a folder already tracked by photoboggan. Thumbnails and previews stay **100% in RAM** (no disk cache or file locks blocking safe card ejection on Windows). Includes event-driven card detection, safe ejection, a source tree with type/date filters and **Since last import**, date-based or custom subfolders, collision handling, saved recipes, **SHA-256 verification for videos**, and chained post-import tasks (batch rename, integrity check, faces, duplicate hashes, content analysis). Source files are never modified or deleted.
 
 - 🗺️ **Privacy-first Maps & Geolocation**
   Browse geotagged photos on a map, filter the grid by the visible map area, search places, and geotag selections by dragging them onto the map.
@@ -107,17 +111,21 @@ Contributing at the moment can be done by:
 
 - ⭐ **Fast daily culling & workflow**
 
-  - **Flexible selection & instant keyboard marking**: 0–5 stars, colors, and pick/reject flags (`Shift`+`P` / `Shift`+`X`), in the grid or fullscreen (`Alt`+key to mark and advance), plus **lossless rotation** and **20-step Undo (`Ctrl+Z`)**.
+  - **Flexible selection & instant keyboard marking**: 0–5 stars, colors, and pick/reject flags (`Shift`+`P` / `Shift`+`X`), in the grid or fullscreen (`Alt`+key to mark and advance), **hold `Z` for instant 1:1 zoom & hover pan**, **lossless rotation**, and **20-step Undo (`Ctrl+Z`, history modal `Ctrl+U`)** with external-edit checks.
   - **Side-by-side Compare**: up to 4 photos at once with synchronized or unlinked zoom/pan and per-shot rating or deletion.
-  - **Hierarchical keywords, titles & descriptions**: editable tree, staged batch changes (`Unify`, `Ctrl+Enter`) or auto-apply.
-  - Apply **author and copyright metadata** quickly with presets
-  - **Rich filtering**: combine (or exclude with `Alt`) ratings, colors, picks, keywords, dates/calendar, filenames, people, face count, author, camera, lens, focal length, shutter speed, aperture, ISO, flash, format, and geolocation.
+  - **Hierarchical keywords, titles & descriptions**: editable tree, staged batch changes (`Unify`, `Ctrl+Enter`) or auto-apply, and quick **author & rights presets** (author, copyright, credit, usage terms, e-mail).
+  - **Rich filtering**: combine (or exclude with `Alt`) ratings, colors, picks, keywords (including entire subtrees `~`), dates/calendar, filenames, people, face count & scan status, author, camera, lens, focal length, shutter speed, aperture, ISO, flash, format, geolocation, and failed-write files.
 
 - 📚 **Virtual & Smart Albums**
   Organize with virtual folders, manual albums (without duplicating files), and **nestable smart albums** based on saved filters—a smart album placed inside another album inherits and refines its parent's rules.
 
 - 🛠️ **Complete toolkit & customizable UI**
-  Choose square, framed, **justified** (uncropped), or waterfall layouts; a **List panel** with customizable columns and up to 9 sort levels, synchronized with the grid; adjustable text, UI font, thumbnail, and panel sizes (consistent across dialogs); dark/light themes; fullscreen info overlay; **live histogram & clipped shadows/highlights**; **batch rename** filenames with templates and variables, **batch resize** (keeping color profiles, metadata, and rotating face regions to match); per-type **"Open with"**; **Collection Statistics**; slideshow; a **movable data folder** (database, thumbnails, models, offline maps — put it on an SSD!); and a full task queue manager with pause/cancel/ETA and a low-priority background lane for analysis and hashing.
+
+  - **Flexible workspace**: square, framed, **justified** (uncropped), or **masonry** layouts; a **List panel** with customizable columns and up to 9 sort levels synchronized with the grid; sticky parent folders & `Ctrl+Click` multi-folder selection; guided **first-launch setup wizard**; system/dark/light themes, bundled fonts, text/UI scaling, auto-hiding toolbar (`T`), immersive mode (`F11`), and searchable shortcut guide (`G`).
+  - **Inspection & batch tools**: fullscreen info overlay, **live histogram & clipped shadows/highlights**, slideshow, **batch rename** with recipes and variables, **batch resize** (preserving color profiles, metadata, rotated face regions, and optional folder hierarchy), copy originals to the OS clipboard, per-type **"Open with"**, and filterable **Collection Statistics**.
+  - **Full control**: **movable data folder** (database, thumbnails, models, offline maps — put it on an SSD!) and a full task queue manager with pause/cancel/ETA plus a low-priority background lane for analysis and hashing.
+
+
 
 See [Screenshots](#screenshots) for a closer look.  
 Available languages: 🇬🇧 *English*, 🇫🇷 *French* and 🇪🇸 *Spanish* (more welcome!).
@@ -152,7 +160,7 @@ Photos from Lorem Picsum / Unsplash / Pexels.
 
 ### Screenshots
 
-![Batch keywording beside the photo grid](webpage/screenshots/main_view_light.jpg "Main View")
+![Main view in light theme](webpage/screenshots/main_view_light.jpg "Main View")
 *Main View* (navigation, filters, preview & info panels can be enabled or disabled, thumbnails can be resized to a narrow column)
 
 ![Batch keywording beside the photo grid](webpage/screenshots/panel_thumbnails_keywording.jpg "Batch keywording")
@@ -171,7 +179,7 @@ Photos from Lorem Picsum / Unsplash / Pexels.
 ![EXIF metadata](webpage/screenshots/exif_panel.jpg "EXIF metadata")
 *EXIF metadata display*
 
-![Thumbnails only](webpage/screenshots/thumbnails-only.jpg "Thumbnails only")
+![Thumbnails only](webpage/screenshots/thumbnails_only.jpg "Thumbnails only")
 *Thumbnails only* (scroll with mouse wheel or grab and slide!)
 
 ![Fullscreen rating](webpage/screenshots/fullscreen.jpg "Fullscreen rating")
@@ -179,11 +187,10 @@ Photos from Lorem Picsum / Unsplash / Pexels.
 
 <table>
   <tr>
-    <td><img title="Rating & Color tag panel" src="/webpage/screenshots/labels_panel.jpg" alt="Rating & Color tag panel" height="200" /></td>
-    <td><img title="Rating & Color tag bar" src="/webpage/screenshots/labels_bar.jpg" alt="Rating & Color tag bar" height="200" /></td>
+    <td><img title="Rating & Color tag panel" src="webpage/screenshots/labels_panel.jpg" alt="Rating & Color tag panel" height="200" /></td>
+    <td><img title="Rating & Color tag bar" src="webpage/screenshots/labels_bar.jpg" alt="Rating & Color tag bar" height="200" /></td>
   </tr>
 </table>
-
 *Edit rating & color tag* for one photo or a selection
 
 ![Compare Mode](webpage/screenshots/compare.jpg "Compare Mode")

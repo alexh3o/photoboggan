@@ -59,9 +59,7 @@
 
 ## ⚖️ Undecided
 
-- [ ] *feat* `collection`: add "scan for new items" to accelerate discovery of new elements
-- [ ] *feat* `UI`: conditional clickable path line (breadcrumb) on top when left panel is closed
-- [ ] *feat* `files`: prevent deletion of photos with stars
+- [ ] *feat* `files`: optionnally prevent deletion of photos with stars
 - [ ] *feat* `UI`: specific info panel display when multiple photos are selected
 - [ ] *refactor* `semantic`: allow larger scores
 - [ ] *feat* `collection`: database data dashboard (hash, phash, face scanned, content analyzed, thumbnails)
@@ -75,9 +73,9 @@
 - [ ] *feat* `faces`: selectively create a face thumbnail (for low resolution faces, with min resolution setting)
 - [ ] *feat* `formats`: live photos
 - [ ] *fix*  `maps`: imported mbtiles are shaped as rectangles, multizones and shapes are not respected => precision improved but not 100% fixed,  do not use as private meanwhile
-- [ ] *feat* `duplicates`: manage duplicates folder actions like in dupeguru
-- [ ] *perf* `safety`: improve integrity check - currently gets 10/11 corrupted sample set: solution known but with maintenance impact
-- [ ] *feat* `people`: return button when going into someone's photos from its badge: people button does it
+- [ ] *feat* `duplicates`: manage duplicates folder actions like in dupeguru => a bit off core and complex
+- [ ] *perf* `safety`: improve integrity check - currently gets 10/11 corrupted sample set => solution known but with maintenance impact
+- [ ] *feat* `people`: return button when going into someone's photos from its badge => people button does it
 - [ ] *feat* `thumbnails`: option to keep loading folder thumbnails out of sight
 - [ ] *fix* `tree`: reordering root folders with grips in settings sometimes leaves them pending and needing a click confirmation => that's when dropping with the mouse pointer out of the reorder drag n drop zone
 - [ ] *fix* `keywords`: fail to write keyword => to be reproduced

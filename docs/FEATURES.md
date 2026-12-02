@@ -19,6 +19,8 @@ So photoboggan is made for the hobbyist and family photographer and intends to o
   - **Error handling & recovery** (restores the initial file, warns if restoring cannot be done so you can manually recover the temp file)
   - **Image pixel data is never touched, written, or recompressed** — photoboggan only edits metadata parts (or sidecars)
   - Warnings or blockers during file/folder operations (existing files, trashless drives, hidden private photos...)
+- **In-place by design**: your folders on disk are the only source of truth — no proprietary container, no forced import; database and caches are rebuildable
+- **Zero cost at rest**: optional features (AI face recognition, content search, duplicates, maps, List panel) stay completely idle until you enable or use them
 - More seriousness than its name suggests
 
 ---
@@ -34,7 +36,7 @@ So photoboggan is made for the hobbyist and family photographer and intends to o
   - Rust backend & pure vanilla JS frontend
 - **Multiple formats**: standard raster images, **HEIC/HEIF**, **RAW** (embedded JPEGs only, never demosaiced), and **videos** (OS/ffmpeg thumbnail only, no in-app fullscreen playback)
 - **Fast mouse scrolling** (mousewheel or hold and release) with scroll position indicator
-- **Preview & fullscreen views** with instant 1:1 zoom & pan, gradual zoom, optional face boxes, **histogram**, **highlight/shadow clippings**, and optional info overlay
+- **Preview & fullscreen views** with **hold-`Z` instant 1:1 zoom & hover pan**, gradual zoom, off-screen neighbour decoding & optional cached-thumbnail preload for instant zapping on large files, optional face boxes, **histogram**, **highlight/shadow clippings**, and optional info overlay
 - **List** panel to display files
   - with editable columns:
     - file: extension, size, date created, date modified
@@ -48,18 +50,24 @@ So photoboggan is made for the hobbyist and family photographer and intends to o
     - author
     - photo format: orientation, ratio, resolution and megapixels
   - with sorting per columns on 9 possible levels
-  - synchronenous slection between grid and list
+  - resizable and drag-reorderable columns that adapt to enabled features
+  - synchronous selection between grid and list
   - can optionnally synchronize thumbnail grid sorting
 - **Compare mode** for 2 to 4 photos with synchronized zoom & pan (toggleable anytime) and direct sub-selection to rate or delete
 - **Slideshow** with configurable options
 - **Find RAW** matching your JPEG, with tunable pattern rules to fit your folder organization
 - **Disk synchronization** at startup, on window focus, and lazily when missing / modified files are encountered
+- **Grid pagination bar** (`Alt+PageUp` / `Alt+PageDown`) for views above 50k photos, **visual group separators** (by day, ISO week, month, year, or folder), and **optional thumbnail badges** (RAW, geolocation, content score, best copy)
+- **Smart folder tree**: sticky pinned parent folders while scrolling, `Ctrl+Click` multi-folder selection, manual root-folder reordering, optional empty disk folders & photo counts, and configurable startup view (All photos or last open folder)
+- **Actionable Info panel**: clickable keywords to filter, clickable folder link to jump straight to it, active `.xmp` sidecar indicator, and click-to-edit on title, description, and author/rights fields
 
 ## Selection, Rating & Culling
 
 - **Flexible massive selections**: combine and chain multiple `Ctrl` or `Shift` + Clicks in any direction to add individual photos or multiple ranges
 - **Fast rating & culling**: star rating, color labels, and pick/reject flags via rating bars, keyboard shortcuts, and optional auto-advance
 - Emphasize selection on hover by optionally darkening unselected photos
+- **Configurable marking bar placement** (pinned in the Info panel, floating over the grid, or hybrid)
+- **Optional color labels & pick/reject flags**: disable either in Settings to declutter the UI while keeping values read and stored in the catalogue
 
 ## Organization: Folders, Albums & Keywords
 
@@ -68,20 +76,28 @@ So photoboggan is made for the hobbyist and family photographer and intends to o
   - Smart albums (dynamically updated from saved filter criteria)
   - Virtual folders to organize albums
   - **Nested smart albums** inside manual or smart albums to filter down further
+  - Drag-and-drop photos into or between manual albums, reorder or recursively copy albums/folders, save the current view (including disk folder & visible map bounds) into a smart album, replace album content with the selection, unsaved-change guards, and Undo for manual album edits
 - **Fast keywording workflow**:
   - hierarchical keyword tree (add, create, rename)
   - auto-completion with a list sorted by shortest match first, followed by your most frequent keywords
   - batch editing that respects untouched keywords on individual photos
   - shortcuts to start tagging immediately, write to files, activate ancestors
+  - toggle between all keywords and selection-only (`Ctrl+K`), **Unify** selection keywords, and Reset pending edits
+  - disk-wide rename & delete (with homonym warnings, keeping the node if any file fails), optional auto-apply on selection change, and ExifTool pre-warming on first edit
 - **Title & description** editing (single or batch)
-- **Batch author & copyright info**, with quick creation and recall of author presets
+- **Batch author & rights info** (multi-author, copyright, credit, usage terms, and author e-mail), with quick creation and recall of author presets
 - Quick search directly inside the Folders, Albums, and People sidebar blocks
+- **In-place folder management**: create subfolders and rename tracked subfolders without losing catalogue IDs, albums, or caches
 
 ## Filtering & Search
 
 - **Multi-criteria filtering** (with include/exclude tags and autocomplete):
   - Filename & file format
-  - Keywords (included or excluded)
+  - Keywords (included or excluded, optionally with entire subtrees `~`, even from inactive parent keywords)
+  - Face count (min/max) & face scan status (unscanned / needs review / scanned)
+  - Content analysis status (analysed / not analysed)
+  - Failed-files filter (isolate photos that failed a metadata write while keeping pending edits)
+  - Quick chip controls (middle-click to remove, right-click to toggle include/exclude) & transparent SQL prefiltering on 50k+ scopes
   - Location (visible map bounds)
   - Rating, color label & pick flag
   - Exposure settings: aperture, shutter speed, ISO, focal length, flash
@@ -95,6 +111,9 @@ So photoboggan is made for the hobbyist and family photographer and intends to o
   - **Find similar images** (same place, type of photo, mood...)
   - **Keyword suggestions** based on similar keyworded photos (remembering rejected suggestions)
   - **Coverage statistics** separating up-to-date, expired (pixels changed since the analysis) and not-yet-analysed photos
+  - **Find photos that may match a keyword** (by examples or keyword name)
+  - **Optional suggestions in the keyword filter**, combined keyword + content search, and a **keyword exclusion list** (never suggest selected subtrees such as camera gear)
+  - **Switchable scope** (current view or whole library), **no re-analysis after metadata-only edits**, optional **simultaneous similarity hashing**, and **automatic RAM release** after 5 minutes of inactivity
 - **Duplicate & similar photo search** *(hashes computed once, cached and resumable)*:
   - **Exact duplicates** (same pixel data, metadata excluded)
   - **Very similar photos** (perceptual hash, with optional burst exclusion)
@@ -105,6 +124,9 @@ So photoboggan is made for the hobbyist and family photographer and intends to o
   - **Unreadable files** are excluded from later attempts and reported with a log; hashes stay valid after metadata-only edits made in photoboggan
   - **Results stay in the task list** until shown or dismissed, even when no duplicate is found
   - **Coverage in statistics and list columns**: exact hash state (complete, pre-pass, expired, none), similarity hash state, and hash coverage in Collection statistics
+  - **Compare a selection or folder against the whole library**, and optionally combine **filename + image data** in one search
+    - **Customizable "Best copy" ranking** (preferred path, pixels, file size, rating, date, short name...) with **Select all except best** (never auto-deletes; guards against mixed RAW+JPEG groups or filtered-out best copies)
+    - **Rotation/mirror tolerance** and flat-image exclusion for similar photos, plus **group sorting** (count, total size, path)
 
 ## People & Faces *(optional, 100% local AI, disabled by default)*
 
@@ -118,29 +140,32 @@ So photoboggan is made for the hobbyist and family photographer and intends to o
 - **Group unknown faces** by similarity automatically (clustering) 
 - Draw **manual face regions** in previews and fullscreen views
 - Person aliases, cover photos, undoable person merges, and conflict resolution when syncing people with keywords
+- **Import existing face regions without AI**: reads MWG, Microsoft Photo, and ACDSee regions with configurable read priority (independent of AI face detection)
+- **Dedicated People view** (large high-res cover crops from originals, adjustable tile size, search) alongside the Faces review grid
+- **Adjustable quality thresholds** (size, confidence, sharpness) with **instant reclassification without rescanning**, plus full review states (*Ignored*, *Not a face*, *Filtered*)
+- **Person & face maintenance**: hide people, clean up people with no faces, erase face data on a selection, discard pending face writes, automatic **geometry-change detection** (flags externally cropped/rotated photos for review), and **preservation of non-face MWG regions** (`Pet`, `Focus`, `BarCode`...)
 
 ## Maps & Geolocation *(optional, disabled by default)*
 
-- View geotagged photos on an interactive map (with bundled light/dark styles)
-- **Drag & drop** photos onto the map to geotag them
+- View geotagged photos in the **Info panel map widget** (one-click copy of decimal coordinates, private-place padlock) or in full **Map mode** (with bundled light/dark styles, refreshable or resettable)
+- **Drag & drop** or **right-click** (*Place selection here*) to assign pending positions, with overwrite confirmation, plus **grid filtering by visible map area** (saveable in smart albums)
+- **Erase geolocation** (with local backup in the catalogue to allow restore; safely refuses EXIF GPS removal on sidecar formats where the original would remain geotagged)
+- **Download map zones** or **import offline MBTiles files** (100% offline, with automatic real tile-footprint shape), and toggle any zone between **Private** and standard **Offline map**. Private zones** are strictly offline map tiles that never fall back to remote tile providers.
 - **Place search** *(when internet connection is enabled)*
-- **Erase geolocation** (with local backup in the catalogue to allow restore)
-- **Download map zones** into local caches (MBTiles), after drawing them on the map (circle or polygon), so providers never see repeated tile requests.
-- **Private zones**: strictly offline map tiles that never fall back to remote tile providers
 
 ## Privacy ("Private Photos")
 
-- Quickly hide/unhide photos across the entire app (grid, counts, albums, duplicates, faces) without modifying files on disk
+- Quickly hide/unhide photos across the entire app (grid, counts, empty folders, albums, duplicates, faces, people linked to hidden keywords, and filter autocomplete) without modifying files on disk — **restored before first paint** so hidden photos never flash at startup
 - Cumulative, user-defined criteria sets combining:
   - Folder paths or substrings in paths
   - Keywords
-  - Date ranges
+  - Date ranges (date taken, falling back to file creation/modification dates for undated photos)
 - Optional **shield lock** to prevent quick toggling outside Settings
 - Safety blocker preventing folder deletion while privacy sets are active
 
 ## Metadata Engine & File Safety
 
-- **Embedded metadata writing with ExifTool** (bundled): writes XMP, IPTC, and EXIF across formats
+- **Embedded metadata writing with ExifTool** (bundled or custom executable ≥ 12.00, using a persistent process pool): writes XMP, IPTC (recomputing IPTC Digest), and EXIF **in-container for JPEG and HEIC/HEIF**, and `.xmp` sidecars for other formats, preserving `lang-alt` translations and refusing symlinks or read-only files
 - **Metadata reading** across major standards (EXIF, IPTC, XMP) and schemas (digiKam, Lightroom, Media Pro, Microsoft, ACDSee...) with user-editable per-field reading priority
 - Reads xmp embedded data first with fallback on xmp sidecar. If deleting metadata fails because of persistence in sidecar, user is offered to view the sidecar for action.
 - **Safe sidecar targeting** (avoids overwriting shared sidecars in RAW+JPEG / RAW+DNG pairs, logs conflicts)
@@ -149,35 +174,42 @@ So photoboggan is made for the hobbyist and family photographer and intends to o
 - Full metadata inspector & file-dates details
 - Undoing an operation on a file that has been modified outside of photoboggan between modification and undo attempt opens a warning dialog
 - Overwriting a file during copy or resize asks for confirmation and sends the overwritten file to the system trash
+- **Caches survive metadata-only edits**: thumbnails, previews, duplicate hashes, and content embeddings are automatically carried over or restamped without regenerating or re-analysing
+- **External sidecar edits & Windows case-only renames** detected during disk sync without duplicating entries or losing albums/faces
+- **Strict Windows Recycle Bin check** (aborts rather than silently permanently deleting when a Recycle Bin was expected) and **defensive `config.json` handling** (corrupted configs are set aside, never overwritten with defaults)- **Paginated failure reports** letting you isolate failed files in the grid and retry pending edits
 
 ## File Operations & Maintenance
 
-- **Batch copy & move** (via dialogs or drag-and-drop onto folders, carrying sidecars safely and optionally verifying cross-drive moves)
-- **SD card & folder import** into a tracked library folder: event-driven card detection with a toolbar badge, source tree with type/date filters and *Since last import*, date-based or custom subfolders (optionally split by type), collision policy (skip / rename / ask), saved recipes, and chained post-import tasks (batch rename, integrity check, faces, duplicate hashes, content analysis). Source files are never modified or deleted.
-- **Batch resize** to a folder
+- **Batch copy & move** (via dialogs or drag-and-drop onto folders, with a size/date conflict dialog, safe sidecar handling, and optional cross-drive move verification) & **copy original files to the OS clipboard**
+- **SD card & folder import** into a tracked library folder: event-driven card detection with a toolbar badge, **100% RAM-only thumbnails & previews** (no disk cache, no WebView file locks blocking ejection), **safe card ejection** (with library-volume guardrails), source tree with type/date filters and *Since last import*, **per-device import memory** (allow/block lists, history purge & 30-day retention), favorite/recent destinations, date-based or custom subfolders (optionally split by type), collision policy (skip / rename / ask), saved recipes, **SHA-256 verification for videos**, targeted indexing of copied files only, and chained post-import tasks (batch rename, integrity check, faces, duplicate hashes, content analysis). Source files are never modified or deleted.
+- **Batch resize** to JPEG or PNG (max side or percentage, never enlarges), with optional metadata/markings stripping and **optional relative folder hierarchy preservation**
 - **Batch lossless rotation** (no recompression, via orientation metadata only; pixel data is never modified)
 - **Undo** support for markings (rating, color label, pick/reject flag), renaming, rotations, faces review operations with a history modal with up to 20 last operations
 - **Renaming** (one photo, `F2`) and **batch renaming**: build a recipe of steps (replace, insert or delete text) using variables (date taken in ISO 8601 symbols, camera, lens, counter, author), reuse saved recipes, review a full before → after preview, with collisions detected up front (nothing is overwritten, `.xmp` sidecars follow), and undo the whole batch
-- **Delete to OS trash** (with upfront warnings when a drive has no trash and deletion will be permanent)
+- **Delete to OS trash** (with upfront warnings when a drive has no trash and deletion will be permanent, or when a folder contains unrecognized/uncatalogued files)
 - **Open with**: editable list of external apps per file type (Raster / RAW / Video)
 - **Show in OS explorer** and **Show in its folder** (from albums, search results, or whole-collection views)
-- **Integrity check scan** to detect corrupted files, generate missing thumbnails and, optionally, compute duplicate hashes in the same pass
-- **Collection statistics**: explore your library by gear, exposure settings, date ranges, ratings, time, content-analysis coverage, and duplicate-hash coverage
+- **Integrity check scan** to detect corrupted files (including truncated progressive JPEGs, with per-file timeouts for stalled shares), **exportable text + Excel-safe CSV reports**, generate missing thumbnails and, optionally, compute duplicate hashes in the same pass
+- **Filterable collection statistics** (by camera, root folder, format, preset or custom period) with an **adaptive time chart** (day / week / month / year / decade), top gear, exposure settings, extensions & volumes, ratings, top keywords, geolocation, faces, content-analysis coverage, and duplicate-hash coverage
+- **Purge orphan thumbnails** (manually from Settings or automatically after a full rescan, safely skipped when a tracked drive is disconnected)
 
 ## Interface, Performance & Offline Control
 
 - **Flexible workspace** on every screen (main, map, people, and face review views — except fullscreen): toggle and resize the info/keywords/description panel, library/filters panel, preview panel, and toolbar
 - **Flexible display**:
-  - masonry, justified, or square-cropped thumbnail grid;
-  - thumbnails: adjustable size & spacing; adjustable rounded corners
+  - masonry, justified, **framed**, or square-cropped thumbnail grid;
+  - thumbnails: adjustable size & spacing; adjustable rounded corners;
   - sort files by date taken, modified, or filename;
-  - dark or light theme;
-  - custom fonts, UI/text scaling,
-  - selection/button colors
+  - **system**, dark, or light theme;
+  - **immersive mode (`F11`)**, **auto-hiding toolbar (`T`, hover to reveal)** with narrow-window compact mode, and **themed custom tooltips**;
+  - custom bundled fonts, UI/text scaling, selection/button colors;
+  - single-instance window with multi-monitor geometry safety
 - **First-launch setup wizard** (language, interface size, Internet access, optional AI/map features with model downloads, photo folders, tips), relaunchable from Settings > General
 - **Shortcuts everywhere**, with an **in-app shortcut guide** and informative tooltips
-- **UI responsiveness first**: all heavy operations run at low priority in a cancellable/pausable **task queue**, with a dedicated background lane for content analysis and duplicate hash precomputation that pauses for foreground tasks
+- **UI responsiveness first**: all heavy operations run at low priority in a cancellable/pausable **task queue** (paused or interrupted folder scans resume where they left off after a restart), with a dedicated background lane for content analysis and duplicate hash precomputation that pauses for foreground tasks
 - **Customizable storage location** for database, thumbnails, previews, models, and offline maps (choose an SSD!), plus configurable thumbnail cache resolution & quality
-- **100% Offline mode**: blocks all outbound requests while keeping all core & AI features usable via manual import of face models, content analysis models, and map zones
+- **100% Offline mode**: blocks all outbound requests while keeping all core & AI features usable via manual import of face models, content analysis models, and map zones; fonts and map styles are bundled (no calls to remote CDNs)
+- **Opt-in in-app update checker** (disabled by default) with SHA-256 verified downloads, a persistent update notification, a manual **Check now** even when automatic checks are off, an opt-in beta channel, and **AppImage** support on Linux *(disabled in Offline mode)*
+- Available in **English, French and Spanish** (Windows multi-language `.msi`, Linux `.deb` & `.AppImage`)
 - **In-app update checker** with SHA-256 verified downloads, a persistent update notification, a manual **Check now** even when automatic checks are off, and an opt-in beta channel *(disabled in Offline mode)*
 - Available in **English, French and Spanish** (Windows & Linux)

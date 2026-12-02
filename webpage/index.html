@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111315">
-  <meta name="description" content="photoboggan is a fast, privacy-first desktop photo viewer and manager built in Rust and vanilla JS for libraries of 200,000+ images. Zero copy, atomic metadata writes, optional local AI.">
+  <meta name="description" content="photoboggan: fast, privacy-first desktop photo viewer and manager for 200,000+ images. Zero-copy library, SD-card import, duplicate search, atomic writes, optional local AI.">
   <meta property="og:title" content="photoboggan — Fast, local, privacy-first photo manager">
-  <meta property="og:description" content="Browse, cull, geotag, and rediscover 200,000+ photos directly in your folders. Zero lock-in, atomic metadata writes, and optional 100% local AI.">
+  <meta property="og:description" content="Browse, cull, and rediscover 200,000+ photos directly in your folders. Face recognition, content search, SD-card import, duplicate search, zero lock-in, atomic writes, and 100% local AI.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://alexh3o.github.io/photoboggan/">
   <meta property="og:image" content="https://alexh3o.github.io/photoboggan/screenshots/panel_thumbnails_preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="photoboggan — Fast, local, privacy-first photo manager">
-  <meta name="twitter:description" content="Browse, cull, geotag, and rediscover 200,000+ photos directly in your folders. Zero lock-in, atomic metadata writes, optional 100% local AI.">
+  <meta name="twitter:description" content="Browse, cull, and rediscover 200,000+ photos directly in your folders. Face recognition, content search, SD-card import, duplicate search, zero lock-in, atomic writes, and 100% local AI.">
   <meta name="twitter:image" content="https://alexh3o.github.io/photoboggan/screenshots/panel_thumbnails_preview.jpg">
   <title>photoboggan — Your folders. Your privacy. 200k+ photos.</title>
   <link rel="icon" type="image/png" href="screenshots/logo256.png">
@@ -35,7 +35,7 @@
     "name": "photoboggan",
     "applicationCategory": "MultimediaApplication",
     "operatingSystem": "Windows, Linux",
-    "description": "Fast, privacy-first desktop photo viewer and manager for 200,000+ photo libraries. Zero copy, atomic metadata writes, optional 100% local AI.",
+    "description": "Fast, privacy-first desktop photo viewer and manager for 200,000+ photo libraries. Zero-copy library, SD-card import, duplicate search, atomic metadata writes, and optional 100% local AI.",
     "softwareVersion": "beta",
     "license": "https://www.gnu.org/licenses/gpl-3.0",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -85,6 +85,13 @@
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
     }
+
+    /* Readability: balance headings and short intros, avoid orphans in body text */
+    h1, h2, h3, .hero-copy, .section-head p { text-wrap: balance; }
+    p, li, figcaption { text-wrap: pretty; }
+
+    /* Keep anchored sections clear of the sticky header */
+    section[id] { scroll-margin-top: 5rem; }
 
     a { color: inherit; }
     img, video { max-width: 100%; }
@@ -172,6 +179,10 @@
     }
 
     .nav-links a:hover { color: var(--ink); }
+    .nav-links a.is-current {
+      color: var(--green);
+      font-weight: 620;
+    }
 
     .nav-cta {
       display: inline-flex;
@@ -341,19 +352,6 @@
       color: var(--muted);
     }
 
-    .frame-dots {
-      display: inline-flex;
-      gap: 0.38rem;
-    }
-
-    .frame-dots i {
-      width: 0.56rem;
-      height: 0.56rem;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.18);
-      display: block;
-    }
-
     .hero-media {
       position: relative;
       background: #0d0f11;
@@ -365,7 +363,44 @@
       aspect-ratio: 16 / 10;
       object-fit: cover;
     }
+    .video-toggle {
+      position: absolute;
+      right: 0.75rem;
+      bottom: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.32rem 0.72rem;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: rgba(17, 19, 21, 0.84);
+      color: var(--ink);
+      font-size: 0.74rem;
+      font-weight: 620;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, background 0.16s ease, transform 0.16s ease;
+    }
 
+    .hero-media:hover .video-toggle,
+    .hero-media:focus-within .video-toggle,
+    .video-toggle[aria-pressed="false"] {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .video-toggle:hover {
+      background: rgba(34, 39, 44, 0.94);
+      transform: translateY(-1px);
+    }
+
+    @media (hover: none) {
+      .video-toggle {
+        opacity: 0.85;
+        pointer-events: auto;
+      }
+    }
     .frame-caption {
       display: flex;
       align-items: center;
@@ -459,7 +494,15 @@
       background: var(--bg-elev);
     }
 
-    .spotlight-panel.is-active { display: grid; }
+    .spotlight-panel.is-active {
+      display: grid;
+      animation: fadeSlideUp 0.22s ease;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
     .spotlight-shot {
       position: relative;
@@ -766,6 +809,7 @@
       transform: translateY(-2px);
       border-color: var(--line-strong);
     }
+    .gallery-card[hidden] { display: none; }
 
     .gallery-thumb {
       position: relative;
@@ -1093,14 +1137,22 @@
       position: fixed;
       inset: 0;
       z-index: 100;
-      display: none;
+      display: grid;
       place-items: center;
       padding: 1.5rem;
       background: rgba(8, 10, 11, 0.92);
       backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.18s ease, visibility 0.18s ease;
     }
 
-    .lightbox.is-open { display: grid; }
+    .lightbox.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
 
     .lightbox-inner {
       position: relative;
@@ -1109,6 +1161,18 @@
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
+      transform: scale(0.98);
+      transition: transform 0.18s ease;
+    }
+
+    .lightbox.is-open .lightbox-inner { transform: scale(1); }
+
+    .lightbox-counter {
+      min-width: 3.4rem;
+      text-align: center;
+      color: var(--soft);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
     }
 
     .lightbox-stage {
@@ -1226,14 +1290,13 @@
     html[data-theme="light"] .skip-link { color: #ffffff !important; }
 
     html[data-theme="light"] .frame-chrome { background: #eef1ee; }
-    html[data-theme="light"] .frame-dots i { background: rgba(24, 36, 32, 0.22); }
 
     /* Letterboxing around screenshots and video */
     html[data-theme="light"] .hero-media,
     html[data-theme="light"] .spotlight-shot,
     html[data-theme="light"] .gallery-thumb { background: #e7ebe8; }
 
-    html[data-theme="light"] .shot-zoom-hint { background: rgba(251, 252, 251, 0.9); }
+    html[data-theme="light"] .shot-zoom-hint, html[data-theme="light"] .video-toggle { background: rgba(251, 252, 251, 0.9); }
     html[data-theme="light"] .check-list { color: #2e3d35; }
     html[data-theme="light"] .pillars { background: rgba(24, 36, 32, 0.03); }
     html[data-theme="light"] .safety-section { background: linear-gradient(180deg, rgba(24, 36, 32, 0.025), transparent); }
@@ -1277,10 +1340,20 @@
       .credits-grid { grid-template-columns: 1fr; }
     }
 
+    @media (max-width: 850px) {
+      .nav-hide-sm { display: none; }
+    }
+
     @media (max-width: 640px) {
       .wrap { width: min(100% - 1.5rem, 1160px); }
-      .nav-hide-sm { display: none; }
-      .nav-links { gap: 0.85rem; font-size: 0.84rem; }
+      /* Two-row header: brand on top, remaining links spread below, no horizontal overflow */
+      .nav { flex-wrap: wrap; gap: 0.1rem 0.75rem; min-height: 0; padding: 0.5rem 0 0.4rem; }
+      .brand { font-size: 1rem; }
+      .nav-links { width: 100%; justify-content: flex-start; gap: 0.85rem; font-size: 0.84rem; }
+      .nav-links .theme-toggle { margin-left: auto; }
+      .nav-cta { padding: 0.42rem 0.8rem; }
+      section[id] { scroll-margin-top: 6rem; }
+      .hero-meta { gap: 0.35rem 0.9rem; }
       section { padding: 3.8rem 0; }
       .pillars-grid { grid-template-columns: 1fr; }
       .pillar { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 0.8rem; }
@@ -1295,7 +1368,10 @@
 
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      *, *::before, *::after { transition-duration: 0.01ms !important; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
@@ -1329,30 +1405,30 @@
     <section class="wrap hero" id="home">
       <div>
         <span class="eyebrow">Desktop photo viewer &amp; manager</span>
-        <h1>Your folders.<br>Your metadata.<br><span>Blazing-fast browsing.</span></h1>
+        <h1>Your folders.<br>Your metadata.<br><span>Fast workflow & exploration.</span></h1>
         <p class="hero-copy">
-          Organize once, then enjoy your collection without lag. No proprietary vault, no import step, no cloud lock-in—built in Rust and vanilla JS for speed, interoperability, and file safety.
+          Organize once, then enjoy your collection without lag. No proprietary vault, no mandatory import step, no cloud lock-in. Built in Rust and vanilla JS for speed, interoperability, and file safety.
         </p>
         <div class="hero-actions">
-          <a class="button button-primary" href="https://github.com/alexh3o/photoboggan/releases">Download latest release <span aria-hidden="true">↗</span></a>
+          <a class="button button-primary" href="https://github.com/alexh3o/photoboggan/releases">Download <span aria-hidden="true">↗</span></a>
           <a class="button button-secondary" href="https://github.com/alexh3o/photoboggan">Source on GitHub</a>
           <a class="button button-ghost" href="#workflow">See how it works ↓</a>
         </div>
         <div class="hero-meta">
-          <span><strong>Free &amp; GPL-3.0</strong> open source</span>
+          <span><strong>Free &amp; GPL-3.0</strong></span>
+		  <span>·</span>
+          <span><strong>Offline-first</strong></span>
           <span>·</span>
-          <span><strong>Offline-first</strong> (0 network calls by default)</span>
-          <span>·</span>
-          <span><strong>EN / FR</strong> interface</span>
+          <span><strong>EN / FR / ES</strong></span>
         </div>
-        <div class="platform-chips" aria-label="Available platforms">
+        <div class="platform-chips" aria-label="Platforms and stack">
           <span class="chip">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5l7-1v7H3zM12 4.3 21 3v8.5h-9zM3 13h7v6.5l-7-1zM12 13h9v7.5L12 19z"/></svg>
-            Windows 10+ · .msi
+            Windows 10+
           </span>
           <span class="chip">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>
-            Linux · .deb, AppImage
+            Linux · deb, AppImage
           </span>
           <span class="chip">Tauri v2 · Rust · vanilla JS</span>
         </div>
@@ -1368,6 +1444,7 @@
             <source src="screenshots/photoboggan_quickshow.webm" type="video/webm">
             Your browser does not support embedded video.
           </video>
+          <button type="button" class="video-toggle" id="hero-video-toggle" aria-label="Pause preview video" aria-pressed="true">⏸ Pause</button>
         </div>
         <div class="frame-caption">
           <span><strong>Flexible UI</strong> to adapt your workflow</span>
@@ -1392,8 +1469,8 @@
           <span class="pillar-label">Virtual grid (50k/page), 256-folder cache, DCT scaling, and embedded RAW previews.</span>
         </div>
         <div class="pillar">
-          <span class="pillar-val">100% local AI</span>
-          <span class="pillar-label">Optional face recognition &amp; SigLIP 2 content search run entirely on your machine.</span>
+          <span class="pillar-val">100% local light AI</span>
+          <span class="pillar-label">Optional face recognition &amp; SigLIP 2 content search run entirely on your machine, without demanding GPUs.</span>
         </div>
       </div>
     </div>
@@ -1404,7 +1481,7 @@
         <div class="section-head">
           <span class="eyebrow">Built for daily flow</span>
           <h2>One fluid workspace.<br>Several ways to work &amp; explore.</h2>
-          <p>Toggle only the panels you need: folder tree, albums &amp; filters; preview; keywords, info &amp; description; map — and inspect every screenshot in full resolution.</p>
+          <p>Toggle only the panels you need: <strong>folder tree, albums and filters</strong>; <strong>preview</strong>; <strong>keywords, info &amp; description</strong>; <strong>map</strong>; <strong>list</strong> — and inspect every screenshot in full resolution.</p>
         </div>
 
         <div class="spotlight-tabs" role="tablist" aria-label="Workflow views">
@@ -1482,30 +1559,31 @@
             <h3>Geotagging that never leaks your home</h3>
             <p>Browse photos on vector maps, drag selections onto the map to tag locations, or strip GPS coordinates cleanly before sharing.</p>
             <ul class="check-list">
-              <li>Filter the grid to the visible map area or search places on demand</li>
+              <li>Filter the grid's photos to the visible map area</li>
+              <li>Search places with Nominatim (OpenStreetMap)</li>
               <li><strong>Private Zones</strong>: draw areas (e.g., Home) or import local <code>.mbtiles</code></li>
               <li>Any tile touching a private zone is served from disk—<strong>never</strong> requested online</li>
               <li>Cache map zones locally to eliminate repeat tile provider requests</li>
-              <li>Erase GPS before sharing while keeping a restorable local backup</li>
+              <li>Erase GPS before sharing</li>
             </ul>
           </div>
         </div>
 
         <div class="spotlight-panel" role="tabpanel" id="panel-organize" aria-labelledby="tab-organize">
-          <div class="spotlight-shot is-contain" data-lightbox="screenshots/context_menu_find_similar.jpg" data-title="3-way duplicate search &amp; Find the RAW" data-desc="Find exact image duplicates, perceptual lookalikes, filename matches, or jump straight to a JPEG's RAW.">
+          <div class="spotlight-shot is-contain" data-lightbox="screenshots/context_menu_find_similar.jpg" data-title="3-Way duplicate search &amp; Find the RAW" data-desc="Find exact image duplicates, perceptual lookalikes, filename matches, or jump straight to a JPEG's RAW.">
             <img src="screenshots/context_menu_find_similar.jpg" alt="photoboggan context menu showing Find RAW, Identical, Similar, and Similar content" loading="lazy">
             <span class="shot-zoom-hint">Click to enlarge ↗</span>
           </div>
           <div class="spotlight-copy">
             <span class="spotlight-badge">Clean up &amp; rediscover</span>
-            <h3>3-way Duplicate Finder, Smart Albums &amp; Stats</h3>
-            <p>Uncover duplicates without false positives on burst shots, combine deep EXIF/keyword filters, and organize with zero file duplication.</p>
+            <h3>3-Way Duplicate Finder, Smart Albums &amp; Stats</h3>
+            <p>Uncover duplicates without false positives on burst shots, let hash computation run in the background, and organize with zero file duplication.</p>
             <ul class="check-list">
-              <li><strong>Identical image data</strong> (ignores metadata changes so re-tagged copies match)</li>
-              <li><strong>Perceptual similarity (pHash)</strong> handles resize/rotation while ignoring bursts</li>
-              <li>Rank duplicates with custom <strong>"Best Copy"</strong> rules &amp; jump from JPEG to matching RAW</li>
-              <li>Manual &amp; <strong>nestable smart albums</strong> that inherit and refine parent filters</li>
-              <li>Collection statistics across cameras, lenses, exposure settings, dates, and tags</li>
+              <li><strong>Identical image data</strong> (ignores metadata edits) &amp; optional filename matching</li>
+              <li><strong>Perceptual similarity (pHash)</strong> handles resize/rotation while ignoring bursts, with optional RAW inclusion</li>
+              <li><strong>Pre-flight estimate</strong> &amp; resumable, low-priority background hashing (unreadable files logged and skipped)</li>
+              <li>Rank results with custom <strong>"Best Copy"</strong> rules, <em>Select all except best</em>, and jump from JPEG to matching RAW</li>
+              <li>Manual &amp; <strong>nestable smart albums</strong>, plus hash &amp; analysis coverage in <strong>Collection Statistics</strong></li>
             </ul>
           </div>
         </div>
@@ -1553,7 +1631,7 @@
               Interoperable XMP, IPTC &amp; Sidecars
             </h3>
             <p>
-              <strong>ExifTool</strong> is bundled to write metadata. JPEG and HEIC/HEIF are updated in-container; RAW, PNG, and video metadata live in standard sidecars without overwriting shared <code>photo.xmp</code> pairs. Configure your own read-priority order across digiKam, Lightroom, Media Pro, Microsoft, and ACDSee schemes.
+              <strong>ExifTool</strong> is bundled to write metadata. JPEG and HEIC/HEIF are updated in-container; RAW, PNG, and video metadata live in standard sidecars without overwriting shared <code>photo.xmp</code> pairs. Configure your own read-priority order across digiKam, Lightroom, Media Pro, Microsoft, and ACDSee—while thumbnails, hashes, and embeddings stay valid after metadata-only edits.
             </p>
           </article>
 
@@ -1577,7 +1655,7 @@
               Safe File Moves, Trash &amp; Integrity Scans
             </h3>
             <p>
-              Cross-drive file moves verify <strong>SHA-256 checksums</strong> before removing originals. Deletions go to your OS trash (with explicit warning before permanent deletion on network/removable drives). Built-in <strong>Integrity Check</strong> scans folders for truncated JPEGs or corrupt PNG/WebP/HEIC/RAW previews while generating missing thumbnails in one pass.
+              Cross-drive moves verify <strong>SHA-256 checksums</strong> before deleting originals. Deletions use a strict OS trash check (with upfront warnings on trashless drives), and disk sync flags any temporary files left behind by an interrupted crash. Built-in <strong>Integrity Check</strong> detects truncated JPEGs or corrupt PNG/WebP/HEIC/RAW previews while generating missing thumbnails in one pass.
             </p>
           </article>
 
@@ -1611,17 +1689,17 @@
               </tr>
               <tr>
                 <td>Maps &amp; geocoding</td>
-                <td>Map tiles are fetched from <code>openfreemap.org</code> only while a map panel is open and only for the visible zone. Private Zones are always served from disk—never requested online. Searching places calls Nominatim (OpenStreetMap).</td>
+                <td>Map tiles are fetched from <code>tiles.openfreemap.org</code> only while a map panel is open and only for the visible zone. Private Zones are always served from disk—never requested online. Searching places calls Nominatim (OpenStreetMap).</td>
                 <td><span class="net-tag net-opt">Off by default</span></td>
               </tr>
               <tr>
                 <td>AI models (faces, content search)</td>
-                <td>Model downloads from verified sources only if you enable them. Import files manually instead and the app never connects.</td>
+                <td>Model downloads from the GitHub repository only if you enable them. Import files manually instead and the app never connects.</td>
                 <td><span class="net-tag net-opt">Off by default</span></td>
               </tr>
               <tr>
                 <td>Update check</td>
-                <td>A single GitHub Releases lookup for new versions, with SHA-256 verification. Skip it entirely in Offline Mode.</td>
+                <td>GitHub Releases lookup for new versions; downloaded installers are SHA-256 verified. Skip it entirely in Offline Mode.</td>
                 <td><span class="net-tag net-opt">Opt-in</span></td>
               </tr>
               <tr>
@@ -1644,11 +1722,11 @@
         </div>
 
         <div class="filter-bar" role="group" aria-label="Filter features by category">
-          <button class="filter-btn is-active" data-filter="all">All (20)</button>
-          <button class="filter-btn" data-filter="workflow">Workflow &amp; UI</button>
-          <button class="filter-btn" data-filter="metadata">Metadata &amp; Safety</button>
-          <button class="filter-btn" data-filter="ai">AI, Maps &amp; Search</button>
-          <button class="filter-btn" data-filter="files">Files &amp; Maintenance</button>
+          <button class="filter-btn is-active" data-filter="all" data-label="All" aria-pressed="true">All (24)</button>
+          <button class="filter-btn" data-filter="workflow" data-label="Workflow &amp; UI" aria-pressed="false">Workflow &amp; UI</button>
+          <button class="filter-btn" data-filter="metadata" data-label="Metadata &amp; Safety" aria-pressed="false">Metadata &amp; Safety</button>
+          <button class="filter-btn" data-filter="ai" data-label="AI, Maps &amp; Search" aria-pressed="false">AI, Maps &amp; Search</button>
+          <button class="filter-btn" data-filter="files" data-label="Files &amp; Maintenance" aria-pressed="false">Files &amp; Maintenance</button>
         </div>
 
         <div class="feature-grid">
@@ -1657,8 +1735,17 @@
               <span class="pill-icon pill-green" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>
               <span class="feat-cat">Workflow &amp; UI</span>
             </div>
-            <h3>Virtual Grid &amp; 4 Layouts</h3>
-            <p>Justified (uncropped), masonry, square, and framed views with 50k-photo pagination, date/folder separators, and drag-inertia scrolling.</p>
+            <h3>Virtual Grid, 4 Layouts &amp; Sticky Tree</h3>
+            <p>Justified (uncropped), masonry, square, and framed views with 50k pagination, date/folder separators, sticky parent folders, and <code>Ctrl+Click</code> multi-folder browsing.</p>
+          </article>
+
+          <article class="feat-card" data-category="workflow">
+            <div class="feat-top">
+              <span class="pill-icon pill-green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M9 6v12M15 6v12"/></svg></span>
+              <span class="feat-cat">Workflow &amp; UI</span>
+            </div>
+            <h3>Sortable List Panel</h3>
+            <p>Virtualized table with customizable, resizable columns (file, exposure, gear, ratings, hashes, faces, format), up to 9-level sorting, and optional grid sort sync.</p>
           </article>
 
           <article class="feat-card" data-category="workflow">
@@ -1685,7 +1772,7 @@
               <span class="feat-cat">Workflow &amp; UI</span>
             </div>
             <h3>Fast Culling &amp; 20-Step Undo</h3>
-            <p>Stars, color labels, and pick/reject flags (<code>Shift+P</code>/<code>X</code>) with <code>Alt</code>+key auto-advance, lossless metadata rotation, and 20-step Undo.</p>
+            <p>Stars, color labels, and pick/reject flags (<code>Shift+P</code>/<code>X</code>) with <code>Alt</code>+key auto-advance, Undo history modal (<code>Ctrl+U</code>), and external-edit checks before undoing.</p>
           </article>
 
           <article class="feat-card" data-category="workflow">
@@ -1693,8 +1780,8 @@
               <span class="pill-icon pill-green" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></span>
               <span class="feat-cat">Workflow &amp; UI</span>
             </div>
-            <h3>Customizable Workspace</h3>
-            <p>Toggle every panel, pick dark or light theme, customize accent colors, text/panel sizing, hover dimming, and browse the built-in shortcut guide.</p>
+            <h3>Customizable Workspace &amp; Setup Wizard</h3>
+            <p>Guided first-launch setup, system/dark/light themes, accent colors, bundled fonts, text scaling, auto-hiding toolbar (<code>T</code>), immersive mode (<code>F11</code>), and searchable shortcut guide.</p>
           </article>
 
           <article class="feat-card" data-category="workflow">
@@ -1720,8 +1807,8 @@
               <span class="pill-icon pill-amber" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span>
               <span class="feat-cat">Metadata &amp; Safety</span>
             </div>
-            <h3>Exiftool Writer &amp; Read Priority</h3>
-            <p>Use bundled ExifTool to write metadata into files. Customize source priority per field across EXIF, IPTC, and XMP (digiKam, Lightroom, ACDSee, MS).</p>
+            <h3>ExifTool Writer &amp; Read Priority</h3>
+            <p>Use bundled ExifTool to write metadata into files or standard sidecars. Customize source priority per field across EXIF, IPTC, and XMP (digiKam, Lightroom, ACDSee, MS).</p>
           </article>
 
           <article class="feat-card" data-category="metadata">
@@ -1748,7 +1835,7 @@
               <span class="feat-cat">AI, Maps &amp; Search</span>
             </div>
             <h3>Deep Exhaustive Filtering</h3>
-            <p>Combine or exclude (<code>Alt</code>) filename, format, keywords, date/calendar, camera, lens, focal length, aperture, shutter, ISO, flash, people, and map bounds.</p>
+            <p>Include or exclude (<code>Alt</code>) filename, format, keyword subtrees (<code>~</code>), dates, gear, exposure, flash, author, face count/scan status, map bounds, and failed-write files.</p>
           </article>
 
           <article class="feat-card" data-category="ai">
@@ -1756,8 +1843,8 @@
               <span class="pill-icon pill-purple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v4m18 0V5a2 2 0 0 0-2-2h-4M3 15v4a2 2 0 0 0 2 2h4m6 0h4a2 2 0 0 0 2-2v-4"/><circle cx="12" cy="10" r="3"/><path d="M7 21v-1a5 5 0 0 1 10 0v1"/></svg></span>
               <span class="feat-cat">AI, Maps &amp; Search</span>
             </div>
-            <h3>Local Face Detection &amp; Review</h3>
-            <p>Optional YuNet + SFace pipeline with live threshold tuning, unknown-face clustering, manual boxes, person merging (with undo), and XMP region write-back.</p>
+            <h3>Face Regions &amp; Optional Local AI</h3>
+            <p>Reads existing MWG/Microsoft/ACDSee regions even with AI off. Optional YuNet + SFace detection with People &amp; Faces views, unknown clustering, undoable merges, and non-face region preservation.</p>
           </article>
 
           <article class="feat-card" data-category="ai">
@@ -1784,7 +1871,7 @@
               <span class="feat-cat">AI, Maps &amp; Search</span>
             </div>
             <h3>3-Way Duplicates &amp; Find the RAW</h3>
-            <p>Detect identical pixel payloads, pHash visual lookalikes (ignoring bursts), or matching names. Rank with "Best Copy" rules and match JPEGs to RAWs.</p>
+            <p>Find identical pixel payloads, pHash lookalikes (ignoring bursts), or matching names. Cached, resumable background hashing with "Best Copy" ranking and JPEG-to-RAW matching.</p>
           </article>
 
           <article class="feat-card" data-category="files">
@@ -1792,8 +1879,17 @@
               <span class="pill-icon pill-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 3 14 21l-4-8-8-4 19-6Z"/></svg></span>
               <span class="feat-cat">Files &amp; Maintenance</span>
             </div>
-            <h3>Batch Resize, Rename, Move, Copy</h3>
-            <p>Resize batches preserving ICC profiles &amp; rotated face regions, rename with variables and result preview, copy/move with SHA-256 verification and conflict UI.</p>
+            <h3>Batch Resize, Rename, Move &amp; Clipboard</h3>
+            <p>Resize batches (preserving ICC, rotated face regions &amp; optional folder hierarchy), rename with recipes and preview, copy originals to the OS clipboard, and verify cross-drive moves with SHA-256.</p>
+          </article>
+
+          <article class="feat-card" data-category="files">
+            <div class="feat-top">
+              <span class="pill-icon pill-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h5"/><path d="M9 11h1M12 11h1M15 11h1M9 15h1M12 15h1M15 15h1"/></svg></span>
+              <span class="feat-cat">Files &amp; Maintenance</span>
+            </div>
+            <h3>SD Card &amp; Folder Import</h3>
+            <p>Event-driven card detection, 100% RAM previews (never locks card ejection), safe eject, <em>Since last import</em>, saved recipes, SHA-256 video checks, and chained post-import tasks. Source files stay untouched.</p>
           </article>
 
           <article class="feat-card" data-category="files">
@@ -1801,8 +1897,18 @@
               <span class="pill-icon pill-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6"/><path d="m21 3-9 9"/><path d="M15 3h6v6"/></svg></span>
               <span class="feat-cat">Files &amp; Maintenance</span>
             </div>
-            <h3>Open With your other Applications</h3>
-            <p>Set your favorite applications distinctively of file type (raster, RAW, video) and launch them from photo's context menu. Reorder them so you can launch the favorite by just hitting 'O'.</p>
+            <h3>Open With External Apps</h3>
+            <p>Configure favorite external apps per file type (raster, RAW, video) and launch them from the context menu—or press <code>O</code> to open straight into your top choice.</p>
+          </article>
+
+          <article class="feat-card" data-category="files">
+            <div class="feat-top">
+              <span class="pill-icon pill-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+</svg></span>
+              <span class="feat-cat">Files &amp; Maintenance</span>
+            </div>
+            <h3>Integrity Check</h3>
+            <p>Verify JPEG/PNG/WebP/HEIC/RAW integrity with CSV export and optionally compute duplicate hashes in the same pass. Purge orphan thumbnails, move cache to an SSD.</p>
           </article>
 
           <article class="feat-card" data-category="files">
@@ -1810,8 +1916,8 @@
               <span class="pill-icon pill-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
               <span class="feat-cat">Files &amp; Maintenance</span>
             </div>
-            <h3>Integrity Check &amp; Collection Stats</h3>
-            <p>Verify JPEG/PNG/WebP/HEIC/RAW integrity with CSV export, purge orphan thumbnails, move cache to an SSD, and inspect library statistics.</p>
+            <h3>Filterable Collection Stats</h3>
+            <p>Explore your library by period, camera, folder, or format—with adaptive time charts, top gear &amp; keywords, geolocation, faces, and hash / content-analysis coverage.</p>
           </article>
 
           <article class="feat-card" data-category="files">
@@ -1934,15 +2040,6 @@
             </figcaption>
           </figure>
 
-          <figure class="gallery-card" data-lightbox="screenshots/compare.jpg" data-title="Compare Mode" data-desc="Display preview of 2 to 4 files, zoom synchroneously or not, sub-select to apply ratings, flags or delete.">
-            <div class="gallery-thumb">
-              <img src="screenshots/compare.jpg" alt="Compare Mode" loading="lazy">
-            </div>
-            <figcaption>
-              <strong>Compare Mode</strong>
-              <span>Display preview of 2 to 4 files, zoom synchroneously or not, sub-select to apply ratings, flags or delete.</span>
-            </figcaption>
-          </figure>
 
         </div>
       </div>
@@ -1977,7 +2074,7 @@
             <div class="platform-row">
               <div>
                 <strong>Windows (.msi)</strong>
-                <span>English &amp; French installers. Tested daily on real collections.</span>
+                <span>English, French &amp; Spanish installers.</span>
               </div>
               <span class="status-badge status-ready">Daily driver</span>
             </div>
@@ -2050,13 +2147,13 @@
             </figcaption>
           </figure>
 
-          <figure class="gallery-card" data-lightbox="screenshots/settings_open_with.jpg" data-title="Open with… Settings" data-desc="Choose favorite external apps to open your files, per file type (photos, RAW, Videos).">
+          <figure class="gallery-card" data-lightbox="screenshots/settings_open_with.jpg" data-title="Open with… Settings" data-desc="Choose favorite external apps per file type (photos, RAW, videos).">
             <div class="gallery-thumb">
               <img src="screenshots/settings_open_with.jpg" alt="Open with… Settings" loading="lazy">
             </div>
             <figcaption>
               <strong>Open with…</strong>
-              <span>Choose favorite external apps to open your files, per file type (photos, RAW, Videos).</span>
+              <span>Choose favorite external apps per file type (photos, RAW, videos).</span>
             </figcaption>
           </figure>
 
@@ -2066,17 +2163,17 @@
             </div>
             <figcaption>
               <strong>Display options</strong>
-              <span>Tune interface to your needs and taste</span>
+              <span>Tune interface to your needs and taste.</span>
             </figcaption>
           </figure>
 
-          <figure class="gallery-card" data-lightbox="screenshots/settings-misc-private.jpg" data-title="Private photos" data-desc="Set rules to filter sensitive photos out. They can be called quickly from main view and cumulated.">
+          <figure class="gallery-card" data-lightbox="screenshots/settings-misc-private.jpg" data-title="Private photos" data-desc="Set rules to filter sensitive photos out. Open them quickly from the main view and combine multiple rules.">
             <div class="gallery-thumb">
               <img src="screenshots/settings-misc-private.jpg" alt="Private photos" loading="lazy">
             </div>
             <figcaption>
               <strong>Private photos</strong>
-              <span>Set rules to filter sensitive photos out. They can be called quickly from main view and cumulated.</span>
+              <span>Set rules to filter sensitive photos out. Open them quickly from the main view and combine multiple rules.</span>
             </figcaption>
           </figure>
 
@@ -2107,6 +2204,26 @@
             <figcaption>
               <strong>Collection Statistics</strong>
               <span>See your collection in time and numbers.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card" data-lightbox="screenshots/tasks_queue.jpg" data-title="Running tasks" data-desc="Follow long jobs with live progress, ETA, and Stop; waiting tasks can be removed from the queue.">
+            <div class="gallery-thumb">
+              <img src="screenshots/tasks_queue.jpg" alt="Running tasks window with content analysis progress and a waiting task" loading="lazy">
+            </div>
+            <figcaption>
+              <strong>Running tasks</strong>
+              <span>Live progress, ETA, and queue control for long jobs.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card" data-lightbox="screenshots/update_available_info.jpg" data-title="Update available" data-desc="Release notes, a SHA-256 verified download, and an option to ignore this version.">
+            <div class="gallery-thumb">
+              <img src="screenshots/update_available_info.jpg" alt="Update available dialog with release notes and download options" loading="lazy">
+            </div>
+            <figcaption>
+              <strong>Update available</strong>
+              <span>Release notes and a verified installer, with opt-in beta versions.</span>
             </figcaption>
           </figure>
 
@@ -2167,15 +2284,15 @@
           <details class="faq-item">
             <summary>Is my photo library really safe? Do you ever touch my pixels?</summary>
             <div class="faq-body">
-              <strong>Never.</strong> photoboggan only edits the metadata part of your files (EXIF, IPTC, XMP). Image data is never decoded, recompressed, or rewritten. Every write is atomic (staged to a temporary file first), verified by an immediate read-back, and automatic recovery kicks in if anything fails. Even rotation is lossless: only the orientation tag changes.
+              <strong>Never.</strong> photoboggan only edits the metadata part of your files (EXIF, IPTC, XMP). Image data is never decoded, recompressed, or rewritten. Every write is atomic (staged to a temporary file first), verified by an immediate read-back, and automatic recovery kicks in if anything fails. Undo even checks if a file was modified externally first, and disk sync spots any temporary files left by a crash. Even rotation is lossless: only the orientation tag changes.<br>That said, zero risk doesn't exist—always maintain a 3-2-1 backup of your photo library.
             </div>
           </details>
 
           <details class="faq-item">
             <summary>How is this different from digiKam or Lightroom?</summary>
             <div class="faq-body">
-              Catalog applications like Lightroom ask you to <strong>import</strong> your photos into their own database and workflow. photoboggan does the opposite: your folders on disk stay the single source of truth. There is no import step, no proprietary vault, and nothing to export when you leave—metadata is written in standard formats that digiKam, Lightroom, ACDSee, and Windows Explorer read natively.
-              digiKam does much more than photoboggan, but this has a cost in visuals, simplicity of UI and general responsiveness, while you probably don't need all the features on a daily basis.
+              <p>Catalog applications like Lightroom ask you to <strong>import</strong> your photos into their own database and workflow. photoboggan does the opposite: your folders on disk stay the single source of truth. There is no mandatory import step, no proprietary vault, and nothing to export when you leave—metadata is written in standard formats that digiKam, Lightroom, ACDSee, and Windows Explorer read natively.</p>
+              <p>digiKam does much more than photoboggan, but this has a cost in visuals, simplicity of UI and general responsiveness, while you probably don't need all the features on a daily basis.</p>
             </div>
           </details>
 
@@ -2197,6 +2314,13 @@
             <summary>What file formats are supported?</summary>
             <div class="faq-body">
               All common raster formats (JPEG, PNG, WebP, HEIC/HEIF…), RAW files from major manufacturers via their embedded previews, and videos (thumbnail + open in your OS player). Metadata is written inside JPEG/HEIC files, and into standard <code>.xmp</code> sidecars for RAW, PNG, and videos—compatible with other tools.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Can I import photos from an SD card or another folder?</summary>
+            <div class="faq-body">
+              Yes, optionally and non-destructively. Plug in a card and photoboggan offers to open the import view, or use <strong>Import photos…</strong> from the Folders menu. Thumbnails and previews stay 100% in RAM (no disk cache or file locks preventing safe card ejection on Windows). Filter by type, date, or <strong>Since last import</strong>, apply subfolder &amp; collision recipes, verify video copies with SHA-256, and optionally chain batch rename, integrity check, faces, duplicate hashes, or content analysis. Source files are never modified or deleted.
             </div>
           </details>
 
@@ -2248,6 +2372,7 @@
           <span id="lightbox-desc"></span>
         </div>
         <div class="lightbox-controls">
+          <span class="lightbox-counter" id="lightbox-counter" aria-live="polite"></span>
           <button type="button" class="icon-btn" id="lightbox-prev" aria-label="Previous screenshot">←</button>
           <button type="button" class="icon-btn" id="lightbox-next" aria-label="Next screenshot">→</button>
           <button type="button" class="icon-btn" id="lightbox-close" aria-label="Close lightbox">✕</button>
@@ -2290,48 +2415,99 @@
       });
     });
 
-    // Feature category filter (count label computed, never hardcoded)
-    const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
-    const featureCards = Array.from(document.querySelectorAll('.feat-card'));
-
-    const allBtn = filterButtons.find((btn) => btn.dataset.filter === 'all');
-    if (allBtn) allBtn.textContent = `All (${featureCards.length})`;
-
-    filterButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
+    // Category filter with live item counts (shared by #features and #gallery)
+    function initCategoryFilter(barSelector, itemSelector) {
+      const buttons = Array.from(document.querySelectorAll(`${barSelector} .filter-btn`));
+      const items = Array.from(document.querySelectorAll(itemSelector));
+      buttons.forEach((btn) => {
         const filter = btn.dataset.filter;
-        filterButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
-        featureCards.forEach((card) => {
-          card.hidden = filter !== 'all' && card.dataset.category !== filter;
+        const baseLabel = btn.dataset.label || btn.textContent.replace(/\s*\(\d+\)$/, '');
+        const count = filter === 'all'
+          ? items.length
+          : items.filter((item) => item.dataset.category === filter).length;
+        btn.textContent = `${baseLabel} (${count})`;
+
+        btn.addEventListener('click', () => {
+          buttons.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+          items.forEach((item) => {
+            item.hidden = filter !== 'all' && item.dataset.category !== filter;
+          });
         });
       });
-    });
+    }
 
-    // Screenshot Lightbox
+    initCategoryFilter('#features .filter-bar', '#features .feat-card');
+
+    // Screenshot Lightbox (context-aware: browses the active visible set, preloads neighbors, supports touch swipe)
     const lightbox = document.getElementById('lightbox');
+    const lightboxStage = lightbox.querySelector('.lightbox-stage');
     const lightboxImg = document.getElementById('lightbox-img');
     const lightboxTitle = document.getElementById('lightbox-title');
     const lightboxDesc = document.getElementById('lightbox-desc');
-    const triggers = Array.from(document.querySelectorAll('[data-lightbox]'));
+    const lightboxCounter = document.getElementById('lightbox-counter');
+    const allTriggers = Array.from(document.querySelectorAll('[data-lightbox]'));
+    const preloadNext = new Image();
+    const preloadPrev = new Image();
+    let activeList = [];
     let activeIndex = 0;
     let lastFocused = null;
+    let touchStartX = null;
+
+    const pageChrome = [
+      document.querySelector('.skip-link'),
+      document.querySelector('.site-header'),
+      document.getElementById('main'),
+      document.querySelector('footer'),
+    ];
+
+    function setPageInert(inert) {
+      pageChrome.forEach((element) => {
+        if (element) element.inert = inert;
+      });
+    }
 
     function showLightboxIndex(index) {
-      activeIndex = (index + triggers.length) % triggers.length;
-      const item = triggers[activeIndex];
+      if (!activeList.length) return;
+      activeIndex = (index + activeList.length) % activeList.length;
+      const item = activeList[activeIndex];
       const thumbImg = item.querySelector('img');
       lightboxImg.src = item.dataset.lightbox;
       lightboxImg.alt = thumbImg ? thumbImg.alt : item.dataset.title || '';
       lightboxTitle.textContent = item.dataset.title || '';
       lightboxDesc.textContent = item.dataset.desc || '';
+      if (lightboxCounter) lightboxCounter.textContent = `${activeIndex + 1} / ${activeList.length}`;
+
+      if (activeList.length > 1) {
+        preloadNext.src = activeList[(activeIndex + 1) % activeList.length].dataset.lightbox;
+        preloadPrev.src = activeList[(activeIndex - 1 + activeList.length) % activeList.length].dataset.lightbox;
+      }
     }
 
-    function openLightbox(index) {
+    function openLightboxFor(trigger) {
+      const section = trigger.closest('section');
+      const candidates = section
+        ? Array.from(section.querySelectorAll('[data-lightbox]')).filter((el) => !el.hidden)
+        : allTriggers.filter((el) => !el.hidden);
+
+      const seen = new Set();
+      activeList = candidates.filter((el) => {
+        const src = el.dataset.lightbox;
+        if (seen.has(src)) return false;
+        seen.add(src);
+        return true;
+      });
+
+      const startIndex = Math.max(0, activeList.indexOf(trigger));
       lastFocused = document.activeElement;
-      showLightboxIndex(index);
+      showLightboxIndex(startIndex);
       lightbox.classList.add('is-open');
       lightbox.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
+      setPageInert(true);
       document.getElementById('lightbox-close').focus();
     }
 
@@ -2339,17 +2515,18 @@
       lightbox.classList.remove('is-open');
       lightbox.setAttribute('aria-hidden', 'true');
       document.body.style.overflow = '';
+      setPageInert(false);
       if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
     }
 
-    triggers.forEach((item, index) => {
+    allTriggers.forEach((item) => {
       item.setAttribute('tabindex', '0');
       item.setAttribute('role', 'button');
-      item.addEventListener('click', () => openLightbox(index));
+      item.addEventListener('click', () => openLightboxFor(item));
       item.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          openLightbox(index);
+          openLightboxFor(item);
         }
       });
     });
@@ -2362,6 +2539,17 @@
       if (event.target === lightbox) closeLightbox();
     });
 
+    lightboxStage.addEventListener('touchstart', (event) => {
+      touchStartX = event.touches[0] ? event.touches[0].clientX : null;
+    }, { passive: true });
+
+    lightboxStage.addEventListener('touchend', (event) => {
+      if (touchStartX === null || !event.changedTouches[0]) return;
+      const dx = event.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(dx) >= 45) showLightboxIndex(activeIndex + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+
     document.addEventListener('keydown', (event) => {
       if (!lightbox.classList.contains('is-open')) return;
       if (event.key === 'Escape') closeLightbox();
@@ -2369,13 +2557,59 @@
       else if (event.key === 'ArrowRight') showLightboxIndex(activeIndex + 1);
     });
 
-    // Respect reduced motion for autoplay video
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const heroVideo = document.querySelector('.hero-media video');
-      if (heroVideo) {
+    // Hero video Play/Pause control + reduced-motion handling
+    const heroVideo = document.querySelector('.hero-media video');
+    const videoToggle = document.getElementById('hero-video-toggle');
+
+    function syncVideoButton() {
+      if (!heroVideo || !videoToggle) return;
+      const paused = heroVideo.paused;
+      videoToggle.textContent = paused ? '▶ Play' : '⏸ Pause';
+      videoToggle.setAttribute('aria-label', paused ? 'Play preview video' : 'Pause preview video');
+      videoToggle.setAttribute('aria-pressed', String(!paused));
+    }
+
+    if (heroVideo && videoToggle) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         heroVideo.removeAttribute('autoplay');
         heroVideo.pause();
       }
+      videoToggle.addEventListener('click', () => {
+        if (heroVideo.paused) heroVideo.play().catch(() => {});
+        else heroVideo.pause();
+      });
+      heroVideo.addEventListener('play', syncVideoButton);
+      heroVideo.addEventListener('pause', syncVideoButton);
+      syncVideoButton();
+    }
+
+    // Header scrollspy
+    const navLinks = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'));
+    const observedSections = navLinks
+      .map((link) => document.querySelector(link.getAttribute('href')))
+      .filter(Boolean);
+
+    if ('IntersectionObserver' in window && observedSections.length) {
+      const setCurrentNav = (id) => {
+        navLinks.forEach((link) => {
+          const current = link.getAttribute('href') === `#${id}`;
+          link.classList.toggle('is-current', current);
+          if (current) link.setAttribute('aria-current', 'true');
+          else link.removeAttribute('aria-current');
+        });
+      };
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+          if (visible[0]) setCurrentNav(visible[0].target.id);
+        },
+        { rootMargin: '-20% 0px -55% 0px', threshold: [0, 0.25, 0.5] }
+      );
+
+      observedSections.forEach((section) => observer.observe(section));
     }
 
     // Open external links in a new tab, safely
@@ -2384,15 +2618,7 @@
       link.rel = 'noopener noreferrer';
     });
 
-    // Preload the neighbor screenshots while the lightbox is open
-    const lightboxPreload = new Image();
-    document.getElementById('lightbox-next').addEventListener('click', () => {
-      const next = triggers[(activeIndex + 1) % triggers.length];
-      if (next) lightboxPreload.src = next.dataset.lightbox;
-    });
-
-    // Light / dark theme toggle. The boot script in <head> applies the saved choice
-    // (or the OS preference) before first paint; here we persist clicks and sync the UI.
+    // Light / dark theme toggle
     const themeToggle = document.getElementById('theme-toggle');
     const themeMeta = document.querySelector('meta[name="theme-color"]');
 
@@ -2406,7 +2632,7 @@
       themeToggle.addEventListener('click', () => {
         const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', next);
-        try { localStorage.setItem('pb-theme', next); } catch (e) { /* storage unavailable: session-only choice */ }
+        try { localStorage.setItem('pb-theme', next); } catch (e) { /* storage unavailable */ }
         syncThemeUI();
       });
     }
