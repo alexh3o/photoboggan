@@ -557,3 +557,15 @@ fn case_rename_helpers_preserve_photo_id_without_duplicates() {
         .unwrap();
     assert_eq!((id_after, filename_after.as_str()), (orig_id, "img_001.jpg"));
 }
+
+#[test]
+fn xmp_lookup_key_matches_uppercase_and_lowercase_xmp_extension() {
+    assert_eq!(
+        xmp_lookup_key(Path::new("/Photos/Trip/IMG_001.JPG.XMP")),
+        xmp_lookup_key(Path::new("/Photos/Trip/IMG_001.JPG.xmp"))
+    );
+    assert_eq!(
+        xmp_lookup_key(Path::new("/Photos/Trip/IMG_001.XMP")),
+        xmp_lookup_key(Path::new("/Photos/Trip/IMG_001.xmp"))
+    );
+}

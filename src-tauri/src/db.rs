@@ -229,8 +229,16 @@ pub fn remove_folder(pool: &DbPool, id: i64, folder_path: &str) -> Result<(), St
     let conn = pool.get().map_err(|e| e.to_string())?;
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
     tx.execute("DELETE FROM folders WHERE id = ?", params![id]).map_err(|e| e.to_string())?;
-    // Pre-normalize folder prefixes once outside the photo scan, matching `crate::is_inside_folder` Unicode case-insensitive semantics.
-    let folder_prefix = |value: &str| format!("{}/", value.replace('\\', "/").trim_end_matches('/').to_lowercase());
+    // Pre-normalize folder prefixes once outside the photo scan. Case-insensitive on Windows/macOS, case-sensitive on Linux.
+    let normalize = |value: &str| {
+        let clean = value.replace('\\', "/");
+        let trimmed = clean.trim_end_matches('/');
+        #[cfg(any(windows, target_os = "macos"))]
+        { trimmed.to_lowercase() }
+        #[cfg(not(any(windows, target_os = "macos")))]
+        { trimmed.to_string() }
+    };
+    let folder_prefix = |value: &str| format!("{}/", normalize(value));
     let removed_prefix = folder_prefix(folder_path);
     let remaining_prefixes: Vec<String> = {
         let mut stmt = tx.prepare("SELECT path FROM folders").map_err(|e| e.to_string())?;
@@ -246,7 +254,7 @@ pub fn remove_folder(pool: &DbPool, id: i64, folder_path: &str) -> Result<(), St
         let mut doomed = Vec::new();
         for row in rows {
             let (photo_id, path) = row.map_err(|e| e.to_string())?;
-            let norm_path = path.replace('\\', "/").trim_end_matches('/').to_lowercase();
+            let norm_path = normalize(&path);
             if norm_path.starts_with(&removed_prefix)
                 && !remaining_prefixes.iter().any(|prefix| norm_path.starts_with(prefix))
             {

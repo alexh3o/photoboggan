@@ -2044,18 +2044,67 @@ pub(crate) fn read_sidecar(image_path: &Path) -> Option<String> {
     fs::read_to_string(active_sidecar(image_path)?).ok()
 }
 
+/// Appends `suffix` to `path` at the `OsString` level so non-UTF8 paths on Unix are preserved losslessly.
+pub(crate) fn append_os_suffix(path: &Path, suffix: &str) -> std::path::PathBuf {
+    let mut os = path.as_os_str().to_os_string();
+    os.push(suffix);
+    std::path::PathBuf::from(os)
+}
+
+/// Distinguishes whether an image's active sidecar is its own (`photo.ext.xmp` / `.XMP`)
+/// or the digiKam-compatible form (`photo.xmp` / `.XMP`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum ActiveSidecar {
+    Appended(std::path::PathBuf),
+    Compatible(std::path::PathBuf),
+}
+
+impl ActiveSidecar {
+    pub(crate) fn into_path(self) -> std::path::PathBuf {
+        match self {
+            Self::Appended(path) | Self::Compatible(path) => path,
+        }
+    }
+}
+
+/// Resolves the active XMP sidecar for `image_path` in O(1) without directory listing.
+/// On non-Windows case-sensitive filesystems, checks `.xmp` then uppercase `.XMP` for each form.
+pub(crate) fn active_sidecar_kind(image_path: &Path) -> Option<ActiveSidecar> {
+    let [appended, compatible] = sidecar_candidates(image_path);
+    if appended.is_file() {
+        return Some(ActiveSidecar::Appended(appended));
+    }
+    #[cfg(not(windows))]
+    {
+        let appended_upper = append_os_suffix(image_path, ".XMP");
+        if appended_upper.is_file() {
+            return Some(ActiveSidecar::Appended(appended_upper));
+        }
+    }
+    if compatible.is_file() {
+        return Some(ActiveSidecar::Compatible(compatible));
+    }
+    #[cfg(not(windows))]
+    {
+        let compatible_upper = image_path.with_extension("XMP");
+        if compatible_upper.is_file() {
+            return Some(ActiveSidecar::Compatible(compatible_upper));
+        }
+    }
+    None
+}
+
 /// The sidecar an image reads, if it exists: `photo.ext.xmp`, else `photo.xmp` (the same choice as `read_sidecar`, which reads it). Its
 /// modification date joins the image's in `photos.effective_modified` (`library_sync.rs`), since a sidecar write never touches the image file.
 pub(crate) fn active_sidecar(image_path: &Path) -> Option<std::path::PathBuf> {
-    let [appended, compatible] = sidecar_candidates(image_path);
-    if appended.exists() { Some(appended) } else if compatible.exists() { Some(compatible) } else { None }
+    active_sidecar_kind(image_path).map(ActiveSidecar::into_path)
 }
 
-/// Sidecars XMP possibles d'une image, par ordre de priorité : `photo.ext.xmp`, puis `photo.xmp` (nom compatible digiKam). Seul endroit
-/// où ces noms sont construits, pour que lecture et écriture visent toujours les mêmes fichiers (`with_extension` ne remplace que la
-/// dernière extension : `IMG.2024.cr2` -> `IMG.2024.xmp`).
+/// Possible XMP sidecars of an image in priority order: `photo.ext.xmp`, then `photo.xmp` (digiKam-compatible).
+/// Single place where these names are constructed so read and write always target the same files
+/// (`with_extension` only replaces the last extension: `IMG.2024.cr2` -> `IMG.2024.xmp`).
 pub(crate) fn sidecar_candidates(image_path: &Path) -> [std::path::PathBuf; 2] {
-    [std::path::PathBuf::from(format!("{}.xmp", image_path.display())), image_path.with_extension("xmp")]
+    [append_os_suffix(image_path, ".xmp"), image_path.with_extension("xmp")]
 }
 
 /// Sidecar `.xmp` that still supplies an old value when a JPEG/HEIC file is modified or erased in-place.
@@ -2071,10 +2120,12 @@ pub struct SidecarConflict {
 /// (meaning the mismatch on read-back comes solely from the untouched sidecar).
 pub(crate) fn detect_sidecar_conflict(path: &Path, embedded_matches: impl FnOnce() -> bool) -> Option<SidecarConflict> {
     if !crate::exiftool::writes_in_file(path) { return None; }
-    let sidecar = active_sidecar(path)?;
+    let active = active_sidecar_kind(path)?;
     if !embedded_matches() { return None; }
-    let [appended, _] = sidecar_candidates(path);
-    let shared = if sidecar == appended { false } else { has_same_stem_sibling(path).unwrap_or(true) };
+    let (sidecar, shared) = match active {
+        ActiveSidecar::Appended(sidecar) => (sidecar, false),
+        ActiveSidecar::Compatible(sidecar) => (sidecar, has_same_stem_sibling(path).unwrap_or(true)),
+    };
     let sidecar_name = sidecar.file_name()?.to_string_lossy().into_owned();
     Some(SidecarConflict { sidecar_path: sidecar.to_string_lossy().into_owned(), sidecar_name, shared })
 }

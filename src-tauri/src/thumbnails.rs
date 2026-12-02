@@ -166,6 +166,9 @@ pub fn jpeg_size(path: &Path) -> Result<ThumbnailSize, String> {
 
 use std::io::{Cursor, Read, Seek, SeekFrom};
 
+/// Upper bound on embedded Fujifilm RAF JPEG preview size to guard against malformed headers.
+const MAX_RAF_PREVIEW_BYTES: usize = 32 * 1024 * 1024;
+
 ///////
 /// EXTRACTEURS RAW
 ///////
@@ -185,10 +188,10 @@ pub fn extract_raw_preview(source: &Path) -> Result<Vec<u8>, String> {
         file.read_exact(&mut buf).map_err(|e| e.to_string())?;
         let offset = u64::from(u32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]));
         let length = u32::from_be_bytes([buf[4], buf[5], buf[6], buf[7]]) as usize;
-        // Offset et longueur viennent du fichier : un en-tête corrompu ne doit pas provoquer une allocation énorme.
+        // Offset and length come from the file: a corrupted header must not trigger a huge allocation.
         let file_len = file.metadata().map_err(|e| e.to_string())?.len();
         let fits = offset.checked_add(length as u64).is_some_and(|end| end <= file_len);
-        if offset > 0 && length > 1000 && fits {
+        if offset > 0 && length > 1000 && length <= MAX_RAF_PREVIEW_BYTES && fits {
             file.seek(SeekFrom::Start(offset)).map_err(|e| e.to_string())?;
             let mut jpeg_data = vec![0u8; length];
             file.read_exact(&mut jpeg_data).map_err(|e| e.to_string())?;
@@ -222,7 +225,7 @@ fn tiff_rgb_thumbnail_jpeg(file: &mut File) -> Option<Vec<u8>> {
     let mut header = [0u8; 8];
     file.seek(SeekFrom::Start(0)).ok()?;
     file.read_exact(&mut header).ok()?;
-    let little = match &header[..4] { b"II* " => true, b"MM *" => false, _ => return None };
+    let little = match &header[..4] { b"II*\0" => true, b"MM\0*" => false, _ => return None };
     let short = |b: [u8; 2]| if little { u16::from_le_bytes(b) } else { u16::from_be_bytes(b) };
     let long = |b: [u8; 4]| if little { u32::from_le_bytes(b) } else { u32::from_be_bytes(b) };
     file.seek(SeekFrom::Start(u64::from(long([header[4], header[5], header[6], header[7]])))).ok()?;
@@ -253,7 +256,7 @@ fn tiff_rgb_thumbnail_jpeg(file: &mut File) -> Option<Vec<u8>> {
     let samples = read_values(0x115).and_then(|v| v.first().copied()).unwrap_or(1);
     let planar = read_values(0x11c).and_then(|v| v.first().copied()).unwrap_or(1);
     if compression != 1 || photometric != 2 || samples != 3 || planar != 1 || bits != [8, 8, 8] { return None; }
-    if width == 0 || height == 0 || width * height > 16_000_000 { return None; }
+    if width == 0 || height == 0 || width > u16::MAX as usize || height > u16::MAX as usize || width * height > 16_000_000 { return None; }
     let (offsets, lengths) = (read_values(0x111)?, read_values(0x117)?);
     if offsets.len() != lengths.len() || lengths.iter().map(|&l| l as usize).sum::<usize>() != width * height * 3 { return None; }
     let mut rgb = Vec::with_capacity(width * height * 3);
@@ -394,10 +397,12 @@ fn find_cr3_preview(file: &mut File) -> Result<Vec<u8>, String> {
 ///////
 
 
-/// Décode un flux JPEG en RGB avec réduction DCT d'échelle proportionnelle à `max_side`.
+/// Decodes a JPEG stream to RGB with DCT downscaling proportional to `max_side`.
 pub(crate) fn decode_scaled_jpeg_reader<R: Read>(reader: R, max_side: usize) -> Result<(Vec<u8>, usize, usize), String> {
     let mut decoder = Decoder::new(reader);
     decoder.read_info().map_err(|error| format!("Unreadable JPEG: {error}"))?;
+    let info = decoder.info().ok_or("Missing JPEG header")?;
+    check_pixel_count(u32::from(info.width), u32::from(info.height))?;
     let side = (max_side * 3 / 2) as u16;
     decoder.scale(side, side).map_err(|error| format!("JPEG downscaling failed: {error}"))?;
     let pixels = decoder.decode().map_err(|error| format!("JPEG decoding failed: {error}"))?;
@@ -816,7 +821,7 @@ fn extract_raf_preview_fast(file: &mut File, file_len: u64) -> Option<Vec<u8>> {
     file.read_exact(&mut buf).ok()?;
     let offset = u64::from(u32::from_be_bytes([buf[0], buf[1], buf[2], buf[3]]));
     let length = u32::from_be_bytes([buf[4], buf[5], buf[6], buf[7]]) as usize;
-    if offset == 0 || length < 1000 || offset.checked_add(length as u64).is_none_or(|end| end > file_len) {
+    if offset == 0 || length < 1000 || length > MAX_RAF_PREVIEW_BYTES || offset.checked_add(length as u64).is_none_or(|end| end > file_len) {
         return None;
     }
     file.seek(SeekFrom::Start(offset)).ok()?;
@@ -852,7 +857,10 @@ fn extract_cr3_preview_fast(file: &mut File, file_len: u64) -> Option<Vec<u8>> {
         } else {
             (size32, 8u64)
         };
-        if box_size < hdr_len || pos + box_size > file_len {
+        let Some(box_end) = pos.checked_add(box_size) else {
+            break;
+        };
+        if box_size < hdr_len || box_end > file_len {
             break;
         }
         if &box_type == b"uuid" && box_size >= hdr_len + 24 {
@@ -860,7 +868,6 @@ fn extract_cr3_preview_fast(file: &mut File, file_len: u64) -> Option<Vec<u8>> {
             file.read_exact(&mut uuid).ok()?;
             if uuid == CANON_PRVW_UUID {
                 let mut child_pos = pos + hdr_len + 24;
-                let box_end = pos + box_size;
                 for _ in 0..32 {
                     if child_pos + 8 > box_end {
                         break;
@@ -869,7 +876,10 @@ fn extract_cr3_preview_fast(file: &mut File, file_len: u64) -> Option<Vec<u8>> {
                     let mut chdr = [0u8; 8];
                     file.read_exact(&mut chdr).ok()?;
                     let csize = u64::from(u32::from_be_bytes([chdr[0], chdr[1], chdr[2], chdr[3]]));
-                    if csize < 8 || child_pos + csize > box_end {
+                    let Some(child_end) = child_pos.checked_add(csize) else {
+                        break;
+                    };
+                    if csize < 8 || child_end > box_end {
                         break;
                     }
                     if &chdr[4..8] == b"PRVW" && csize > 24 && csize <= 8 * 1024 * 1024 {
@@ -882,11 +892,11 @@ fn extract_cr3_preview_fast(file: &mut File, file_len: u64) -> Option<Vec<u8>> {
                             }
                         }
                     }
-                    child_pos += csize;
+                    child_pos = child_end;
                 }
             }
         }
-        pos += box_size;
+        pos = box_end;
     }
     None
 }
@@ -1165,7 +1175,10 @@ fn read_cr3_moov_exif_fields(file: &mut File, file_len: u64) -> (String, u32) {
         } else {
             (size32, 8u64)
         };
-        if box_size < hdr_len || pos + box_size > file_len {
+        let Some(box_end) = pos.checked_add(box_size) else {
+            break;
+        };
+        if box_size < hdr_len || box_end > file_len {
             break;
         }
         if &box_type == b"moov" {
@@ -1186,7 +1199,7 @@ fn read_cr3_moov_exif_fields(file: &mut File, file_len: u64) -> (String, u32) {
             let orientation = cmt1.map_or(1, |(_, o)| o);
             return (date, orientation);
         }
-        pos += box_size;
+        pos = box_end;
     }
     (String::new(), 1)
 }

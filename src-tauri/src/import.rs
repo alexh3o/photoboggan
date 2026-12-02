@@ -1191,15 +1191,14 @@ fn check_target_path_limits(
     if batch_rename::too_long(target_dir, file_name) {
         return Err(format!("Chemin cible trop long : {file_name}"));
     }
-    let [src_appended, src_compat] = exif::sidecar_candidates(source);
-    let sidecar_name = if src_appended.is_file() {
-        Some(format!("{file_name}.xmp"))
-    } else if src_compat.is_file() {
-        let stem = Path::new(file_name)
-            .file_stem().map_or_else(|| file_name.to_string(), |s| s.to_string_lossy().into_owned());
-        Some(format!("{stem}.xmp"))
-    } else {
-        None
+    let sidecar_name = match exif::active_sidecar_kind(source) {
+        Some(exif::ActiveSidecar::Appended(_)) => Some(format!("{file_name}.xmp")),
+        Some(exif::ActiveSidecar::Compatible(_)) => {
+            let stem = Path::new(file_name)
+                .file_stem().map_or_else(|| file_name.to_string(), |s| s.to_string_lossy().into_owned());
+            Some(format!("{stem}.xmp"))
+        }
+        None => None,
     };
     if let Some(name) = sidecar_name {
         if batch_rename::too_long(target_dir, &name) {

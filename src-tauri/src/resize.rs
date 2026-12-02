@@ -310,6 +310,7 @@ fn decode_jpeg(bytes: &[u8], options: &ResizeOptions) -> Result<(Raster, (usize,
     let mut decoder = Decoder::new(Cursor::new(bytes));
     decoder.read_info().map_err(|error| format!("JPEG illisible : {error}"))?;
     let info = decoder.info().ok_or("En-tête JPEG absent")?;
+    thumbnails::check_pixel_count(u32::from(info.width), u32::from(info.height))?;
     let (source_width, source_height) = (info.width as usize, info.height as usize);
     let (target_width, target_height) = target_size(options, source_width, source_height);
     if target_width < source_width {
@@ -483,51 +484,54 @@ fn write_u32(bytes: &mut [u8], at: usize, value: u32, little: bool) {
     if let Some(target) = bytes.get_mut(at..at + 4) { target.copy_from_slice(&if little { value.to_le_bytes() } else { value.to_be_bytes() }); }
 }
 
-/// Adapte l'EXIF copié à l'image redimensionnée, en place (la structure et les autres tags ne bougent pas) :
-/// Orientation remise à 1 si les pixels ont été pivotés, `PixelXDimension` / `PixelYDimension` mis à jour,
-/// et lien vers la miniature intégrée (IFD1) coupé, car elle ne correspondrait plus à l'image.
+/// Adapts copied EXIF to the resized image in place (structure and other tags stay untouched):
+/// resets Orientation to 1 if pixels were rotated, updates `PixelXDimension` / `PixelYDimension`,
+/// and clears the IFD1 thumbnail pointer since it would no longer match the image.
 fn patch_exif(segment: &mut [u8], width: u32, height: u32, original_orientation: u32) {
     let tiff = EXIF_HEADER.len();
     let little = match segment.get(tiff..tiff + 2) { Some(b"II") => true, Some(b"MM") => false, _ => return };
     if read_u16(segment, tiff + 2, little) != Some(42) { return; }
-    let Some(ifd0) = read_u32(segment, tiff + 4, little) else { return };
-    let ifd0 = tiff + ifd0 as usize;
+    let Some(ifd0) = read_u32(segment, tiff + 4, little).and_then(|offset| tiff.checked_add(offset as usize)) else { return };
     let Some(count) = read_u16(segment, ifd0, little) else { return };
     let mut exif_ifd = None;
     for index in 0..count as usize {
-        let entry = ifd0 + 2 + index * 12;
+        let Some(entry) = index.checked_mul(12).and_then(|offset| ifd0.checked_add(2)?.checked_add(offset)) else { break };
         match read_u16(segment, entry, little) {
-            Some(0x0112) if original_orientation > 1 => write_u16(segment, entry + 8, 1, little),
-            Some(0x8769) => exif_ifd = read_u32(segment, entry + 8, little),
+            Some(0x0112) if original_orientation > 1 => {
+                if let Some(val_at) = entry.checked_add(8) { write_u16(segment, val_at, 1, little); }
+            }
+            Some(0x8769) => exif_ifd = entry.checked_add(8).and_then(|val_at| read_u32(segment, val_at, little)),
             _ => {}
         }
     }
-    write_u32(segment, ifd0 + 2 + count as usize * 12, 0, little);
-    let Some(exif_ifd) = exif_ifd else { return };
-    let exif_ifd = tiff + exif_ifd as usize;
+    if let Some(next_ifd) = (count as usize).checked_mul(12).and_then(|offset| ifd0.checked_add(2)?.checked_add(offset)) {
+        write_u32(segment, next_ifd, 0, little);
+    }
+    let Some(exif_ifd) = exif_ifd.and_then(|offset| tiff.checked_add(offset as usize)) else { return };
     let Some(count) = read_u16(segment, exif_ifd, little) else { return };
     for index in 0..count as usize {
-        let entry = exif_ifd + 2 + index * 12;
+        let Some(entry) = index.checked_mul(12).and_then(|offset| exif_ifd.checked_add(2)?.checked_add(offset)) else { break };
         let value = match read_u16(segment, entry, little) { Some(0xa002) => width, Some(0xa003) => height, _ => continue };
-        match read_u16(segment, entry + 2, little) {
-            Some(3) => write_u16(segment, entry + 8, value.min(u32::from(u16::MAX)) as u16, little),
-            Some(4) => write_u32(segment, entry + 8, value, little),
+        let (Some(type_at), Some(val_at)) = (entry.checked_add(2), entry.checked_add(8)) else { break };
+        match read_u16(segment, type_at, little) {
+            Some(3) => write_u16(segment, val_at, value.min(u32::from(u16::MAX)) as u16, little),
+            Some(4) => write_u32(segment, val_at, value, little),
             _ => {}
         }
     }
 }
 
-/// Note Windows de l'EXIF (Rating 0x4746, `RatingPercent` 0x4749, IFD0) remise à 0 en place : la structure du segment ne change pas.
+/// Resets Windows EXIF ratings (Rating 0x4746, `RatingPercent` 0x4749, IFD0) to 0 in place without altering segment layout.
 fn clear_exif_rating(segment: &mut [u8]) {
     let tiff = EXIF_HEADER.len();
     let little = match segment.get(tiff..tiff + 2) { Some(b"II") => true, Some(b"MM") => false, _ => return };
-    let Some(ifd0) = read_u32(segment, tiff + 4, little) else { return };
-    let ifd0 = tiff + ifd0 as usize;
+    let Some(ifd0) = read_u32(segment, tiff + 4, little).and_then(|offset| tiff.checked_add(offset as usize)) else { return };
     let Some(count) = read_u16(segment, ifd0, little) else { return };
     for index in 0..count as usize {
-        let entry = ifd0 + 2 + index * 12;
-        if matches!(read_u16(segment, entry, little), Some(0x4746 | 0x4749)) && read_u16(segment, entry + 2, little) == Some(3) {
-            write_u16(segment, entry + 8, 0, little);
+        let Some(entry) = index.checked_mul(12).and_then(|offset| ifd0.checked_add(2)?.checked_add(offset)) else { break };
+        let (Some(type_at), Some(val_at)) = (entry.checked_add(2), entry.checked_add(8)) else { break };
+        if matches!(read_u16(segment, entry, little), Some(0x4746 | 0x4749)) && read_u16(segment, type_at, little) == Some(3) {
+            write_u16(segment, val_at, 0, little);
         }
     }
 }
@@ -550,19 +554,26 @@ fn patch_xmp(segment: &[u8], pixel_orientation: u32, width: usize, height: usize
     [XMP_HEADER, rotated.as_bytes()].concat()
 }
 
-/// Un paquet XMP peut contenir tiff:Orientation : remis à 1 (les pixels sont déjà pivotés), sinon l'image serait pivotée deux fois.
+/// Resets `tiff:Orientation` in an XMP packet to 1 (pixels are already rotated) without panicking on truncated or multi-byte UTF-8 input.
 fn patch_xmp_orientation(segment: &[u8]) -> Vec<u8> {
     let Ok(text) = std::str::from_utf8(segment) else { return segment.to_vec() };
     let mut updated = text.to_string();
-    // Forme attribut : tiff:Orientation="6"
+    // Attribute form: tiff:Orientation="6" or tiff:Orientation='6'
     if let Some(start) = updated.find("tiff:Orientation=") {
-        let value_start = start + "tiff:Orientation=".len() + 1;
-        if let Some(end) = updated[value_start..].find(['"', '\'']) { updated.replace_range(value_start..value_start + end, "1"); }
+        let quote_at = start + "tiff:Orientation=".len();
+        if let Some(quote) = updated.get(quote_at..).and_then(|rest| rest.chars().next()).filter(|&c| c == '"' || c == '\'') {
+            let value_start = quote_at + 1;
+            if let Some(end) = updated.get(value_start..).and_then(|rest| rest.find(quote)) {
+                updated.replace_range(value_start..value_start + end, "1");
+            }
+        }
     }
-    // Forme élément : <tiff:Orientation>6</tiff:Orientation>
+    // Element form: <tiff:Orientation>6</tiff:Orientation>
     if let Some(start) = updated.find("<tiff:Orientation>") {
         let value_start = start + "<tiff:Orientation>".len();
-        if let Some(end) = updated[value_start..].find('<') { updated.replace_range(value_start..value_start + end, "1"); }
+        if let Some(end) = updated.get(value_start..).and_then(|rest| rest.find('<')) {
+            updated.replace_range(value_start..value_start + end, "1");
+        }
     }
     updated.into_bytes()
 }

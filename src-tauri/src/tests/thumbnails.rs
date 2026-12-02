@@ -144,3 +144,71 @@ fn raw_extensions_match_the_frontend() {
     assert!(!is_raw_path(Path::new("a.jpg")) && !is_raw_path(Path::new("raw")));
 }
 
+#[test]
+fn cr3_parsers_handle_u64_max_box_size_without_panic() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("overflow.cr3");
+    // Valid 8-byte ftyp box followed by a 64-bit box declaring u64::MAX bytes (pos + box_size overflows u64).
+    let mut data = Vec::new();
+    data.extend_from_slice(&8u32.to_be_bytes());
+    data.extend_from_slice(b"ftyp");
+    data.extend_from_slice(&1u32.to_be_bytes());
+    data.extend_from_slice(b"moov");
+    data.extend_from_slice(&u64::MAX.to_be_bytes());
+    fs::write(&path, &data).unwrap();
+
+    let mut file = File::open(&path).unwrap();
+    assert!(extract_cr3_preview_fast(&mut file, data.len() as u64).is_none());
+    assert_eq!(read_cr3_moov_exif_fields(&mut file, data.len() as u64), (String::new(), 1));
+}
+
+#[test]
+fn tiff_rgb_thumbnail_jpeg_rejects_width_over_u16_max() {
+    let entry = |tag: u16, kind: u16, count: u32, value: u32| -> [u8; 12] {
+        let mut b = [0u8; 12];
+        b[0..2].copy_from_slice(&tag.to_le_bytes());
+        b[2..4].copy_from_slice(&kind.to_le_bytes());
+        b[4..8].copy_from_slice(&count.to_le_bytes());
+        b[8..12].copy_from_slice(&value.to_le_bytes());
+        b
+    };
+    let mut data = Vec::new();
+    data.extend_from_slice(b"II*\0");
+    data.extend_from_slice(&8u32.to_le_bytes());
+    data.extend_from_slice(&8u16.to_le_bytes());
+    data.extend(entry(0x100, 4, 1, 70_000)); // width > u16::MAX, yet width * height = 70_000 <= 16_000_000
+    data.extend(entry(0x101, 4, 1, 1));
+    data.extend(entry(0x102, 3, 3, 110));
+    data.extend(entry(0x103, 3, 1, 1));
+    data.extend(entry(0x106, 3, 1, 2));
+    data.extend(entry(0x111, 4, 1, 116));
+    data.extend(entry(0x115, 3, 1, 3));
+    data.extend(entry(0x117, 4, 1, 210_000));
+    data.extend_from_slice(&0u32.to_le_bytes());
+    data.extend_from_slice(&[8, 0, 8, 0, 8, 0]);
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("wide.dng");
+    fs::write(&path, &data).unwrap();
+
+    let mut file = File::open(&path).unwrap();
+    assert!(tiff_rgb_thumbnail_jpeg(&mut file).is_none());
+}
+
+#[test]
+fn decode_scaled_jpeg_reader_rejects_excessive_dimensions() {
+    // Minimal JPEG header with SOF0 declaring 20000 x 20000 (400M pixels > MAX_DECODED_PIXELS).
+    let mut jpeg = vec![0xff, 0xd8];
+    jpeg.extend_from_slice(&[
+        0xff, 0xc0, // SOF0
+        0x00, 0x0b, // length = 11 (1 component)
+        0x08,       // precision = 8 bits
+        0x4e, 0x20, // height = 20000
+        0x4e, 0x20, // width = 20000
+        0x01,       // 1 component
+        0x01, 0x11, 0x00,
+    ]);
+    jpeg.extend_from_slice(&[0xff, 0xd9]); // EOI
+    let err = decode_scaled_jpeg_reader(Cursor::new(jpeg), 512).unwrap_err();
+    assert!(err.contains("Unreasonable image dimensions"), "{err}");
+}
+

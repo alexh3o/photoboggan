@@ -111,7 +111,7 @@ fn file_name_of(path: &Path) -> String {
 }
 
 fn appended_sidecar(image: &Path) -> PathBuf {
-    PathBuf::from(format!("{}.xmp", image.display()))
+    crate::exif::append_os_suffix(image, ".xmp")
 }
 
 /// Lower-case names of a folder, read once.
@@ -197,13 +197,10 @@ fn plan_sidecars(active: &[&Cand], cache: &mut HashMap<String, HashSet<String>>)
 
     let kinds: Vec<SidecarKind> = active
         .iter()
-        .map(|c| {
-            let appended = appended_sidecar(&c.source);
-            if appended.is_file() {
-                return SidecarKind::Own(appended);
-            }
-            let compat = c.source.with_extension("xmp");
-            if compat.is_file() { SidecarKind::Compat(compat) } else { SidecarKind::None }
+        .map(|c| match crate::exif::active_sidecar_kind(&c.source) {
+            Some(crate::exif::ActiveSidecar::Appended(path)) => SidecarKind::Own(path),
+            Some(crate::exif::ActiveSidecar::Compatible(path)) => SidecarKind::Compat(path),
+            None => SidecarKind::None,
         })
         .collect();
 
@@ -661,6 +658,7 @@ pub(crate) fn execute(plan: Plan, conn: &rusqlite::Connection, thumbnails_dir: &
         })
         .collect();
     let mut park_counter = 0usize;
+    let mut synced_parents: HashSet<PathBuf> = HashSet::new();
 
     'batch: while !pending.is_empty() {
         let mut progressed = false;
@@ -678,6 +676,9 @@ pub(crate) fn execute(plan: Plan, conn: &rusqlite::Connection, thumbnails_dir: &
                 Step::Wait => index += 1,
                 Step::Done => {
                     let unit = pending.remove(index);
+                    if let Some(parent) = unit.target.parent() {
+                        synced_parents.insert(parent.to_path_buf());
+                    }
                     match commit(&unit, conn, thumbnails_dir, raw_previews_dir) {
                         Ok(()) => outcome.renamed.push((unit.path.clone(), unit.target.to_string_lossy().into_owned())),
                         Err(error) => outcome.failed.push(RenameFailure { path: unit.path.clone(), code: "catalog".into(), detail: error }),
@@ -711,6 +712,10 @@ pub(crate) fn execute(plan: Plan, conn: &rusqlite::Connection, thumbnails_dir: &
             }
             break;
         }
+    }
+    // Flush each modified parent directory once at the end of the batch (no per-file fsync overhead).
+    for parent in synced_parents {
+        crate::sync_parent_dir(&parent.join("."));
     }
     outcome
 }

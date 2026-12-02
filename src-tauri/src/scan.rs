@@ -145,15 +145,18 @@ async fn run_scan(app: tauri::AppHandle, pool: DbPool, scan_path: String, scan_m
             if finished.is_multiple_of(step) || finished == total {
                 publish(finished as f64 / total as f64);
             }
-            let path_str = entry.path().to_string_lossy().to_string();
+            let Some(path_str) = entry.path().to_str() else {
+                eprintln!("Skipping non-UTF8 path during scan: {}", entry.path().display());
+                return;
+            };
             let Ok(metadata) = entry.metadata() else { return; };
             let file_size = metadata.len() as i64;
             let modified = library_sync::modified_millis(&metadata);
             // Resumed scan: already read before the pause (it still counts in the progress above).
-            if library_sync::already_read(&already_read, &path_str, file_size, modified) { return; }
-            // Même lecture que la synchronisation : un fichier illisible ou modifié pendant la lecture est sauté (repris à la synchronisation suivante),
-            // jamais enregistré avec des métadonnées vides.
-            let read = match library_sync::read_photo(&path_str, file_size, modified) {
+            if library_sync::already_read(&already_read, path_str, file_size, modified) { return; }
+            // Same reader as incremental sync: an unreadable or concurrently modified file is skipped (picked up by the next sync),
+            // never stored with empty metadata.
+            let read = match library_sync::read_photo(path_str, file_size, modified) {
                 Ok(read) => read,
                 Err(error) => {
                     eprintln!("File skipped by the scan ({path_str}): {error}");

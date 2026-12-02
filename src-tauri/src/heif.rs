@@ -60,9 +60,11 @@ pub struct Decoded {
     pub icc: Option<Vec<u8>>,
 }
 
-/// Décode la photo en RGB 8 bits, rotations du conteneur appliquées.
+/// Decodes the photo to 8-bit RGB with container rotations applied, after checking pixel bounds.
 pub fn decode(path: &Path) -> Result<Decoded, String> {
     let bytes = read_all(path).ok_or("Unreadable or too large HEIF file")?;
+    let info = heic_rs::probe(&bytes).map_err(|e| format!("Unreadable HEIC header: {e}"))?;
+    crate::thumbnails::check_pixel_count(info.width, info.height)?;
     let image = heic_rs::decode(&bytes, &heic_rs::DecodeOptions::default()).map_err(|e| format!("HEIC decoding failed: {e}"))?;
     if image.layout != heic_rs::PixelLayout::Rgb8 { return Err("Disposition de pixels HEIC inattendue".into()); }
     let (width, height) = (image.width as usize, image.height as usize);
@@ -128,6 +130,9 @@ fn cstr(d: &[u8], p: usize, limit: usize) -> Option<(String, usize)> {
     Some((String::from_utf8_lossy(&d[p..end]).into_owned(), end + 1))
 }
 
+const MAX_ILOC_EXTENTS: usize = 65_536;
+const MAX_ITEM_BYTES: usize = 16 * 1024 * 1024;
+
 fn children(d: &[u8], from: usize, to: usize) -> Option<Vec<BoxRef>> {
     let mut list = Vec::new();
     let mut p = from;
@@ -136,8 +141,8 @@ fn children(d: &[u8], from: usize, to: usize) -> Option<Vec<BoxRef>> {
         let kind: [u8; 4] = d.get(p + 4..p + 8)?.try_into().ok()?;
         let (header, end) = match size {
             0 => (8, to as u64),
-            1 => (16, p as u64 + be64(d, p + 8)?), // taille sur 64 bits : la boîte a une taille connue
-            s => (8, p as u64 + s),
+            1 => (16, (p as u64).checked_add(be64(d, p + 8)?)?), // 64-bit box size
+            s => (8, (p as u64).checked_add(s)?),
         };
         let end = usize::try_from(end).ok()?;
         if end > to || end < p + header { return None; }
@@ -157,7 +162,6 @@ struct Layout {
 
 fn parse(d: &[u8]) -> Option<Layout> {
     let tops = children(d, 0, d.len())?;
-    if tops.iter().any(|b| &b.kind == b"moov") { return None; } // séquences : offsets absolus ailleurs, non gérés
     let meta = *tops.iter().find(|b| &b.kind == b"meta")?;
     let kids = children(d, meta.payload() + 4, meta.end)?;
     let find = |k: &[u8; 4]| kids.iter().find(|b| &b.kind == k).copied();
@@ -203,7 +207,9 @@ fn parse(d: &[u8]) -> Option<Layout> {
     let count = uint(d, p, iloc_count_size)?;
     p += iloc_count_size;
     let mut locs = Vec::new();
+    let mut total_extents = 0usize;
     for _ in 0..count {
+        if p > iloc.end { return None; }
         let id = if iloc_ver < 2 { let v = u32::from(be16(d, p)?); p += 2; v } else { let v = be32(d, p)?; p += 4; v };
         let cm = if iloc_ver >= 1 { let v = (be16(d, p)? & 0xf) as u8; p += 2; v } else { 0 };
         p += 2;
@@ -211,13 +217,17 @@ fn parse(d: &[u8]) -> Option<Layout> {
         p += base_size;
         let ext_count = be16(d, p)?;
         p += 2;
+        if p > iloc.end { return None; }
         let mut extents = Vec::new();
         for _ in 0..ext_count {
-            p += idx_size;
+            if total_extents >= MAX_ILOC_EXTENTS { return None; }
+            total_extents += 1;
+            p = p.checked_add(idx_size)?;
             let off = uint(d, p, off_size)?;
-            p += off_size;
+            p = p.checked_add(off_size)?;
             let len = uint(d, p, len_size)?;
-            p += len_size;
+            p = p.checked_add(len_size)?;
+            if p > iloc.end { return None; }
             extents.push(Extent { off, len });
         }
         locs.push(Loc { id, cm, base, extents });
@@ -232,9 +242,11 @@ fn read_item(d: &[u8], lay: &Layout, loc: &Loc) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     for e in &loc.extents {
         if e.len == 0 { return None; }
+        let len = usize::try_from(e.len).ok()?;
+        if out.len().checked_add(len)? > MAX_ITEM_BYTES { return None; }
         let start = usize::try_from(loc.base.checked_add(e.off)?).ok()?;
         let start = match loc.cm { 0 => start, 1 => lay.idat?.payload().checked_add(start)?, _ => return None };
-        out.extend_from_slice(d.get(start..start.checked_add(usize::try_from(e.len).ok()?)?)?);
+        out.extend_from_slice(d.get(start..start.checked_add(len)?)?);
     }
     Some(out)
 }

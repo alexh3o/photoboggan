@@ -441,6 +441,11 @@ fn decode_thumbnail_base64(encoded: &str) -> Result<Vec<u8>, String> {
     Ok(output)
 }
 
+/// Returns true when `path` exists, is a regular file, and is non-empty (0 extra syscalls vs `is_file()`).
+pub(crate) fn is_non_empty_file(path: &Path) -> bool {
+    fs::metadata(path).is_ok_and(|metadata| metadata.is_file() && metadata.len() > 0)
+}
+
 // Cached thumbnail lookup, batched: one IPC round trip for many thumbnails. `async` so the disk
 // accesses run off Tauri's main thread (otherwise they block the window's event loop).
 // The result follows the order of `source_paths` (None = no cached thumbnail).
@@ -449,7 +454,7 @@ fn get_cached_thumbnail_paths(state: State<'_, AppState>, source_paths: Vec<Stri
     let dir = state.thumbnails_dir();
     source_paths.iter().map(|source_path| {
         thumbnail_cache_file(&dir, source_path).ok()
-            .filter(|path| path.is_file())
+            .filter(|path| is_non_empty_file(path))
             .map(|path| path.to_string_lossy().into_owned())
     }).collect()
 }
@@ -478,8 +483,16 @@ async fn generate_thumbnail(state: State<'_, AppState>, source_path: String, max
     let _permit = THUMBNAIL_GENERATION_GATE.acquire().await.map_err(|error| error.to_string())?;
     tokio::task::spawn_blocking(move || {
         let destination = thumbnail_cache_file(&thumbnails_dir, &source_path)?;
-        let size = if destination.is_file() {
-            thumbnails::jpeg_size(&destination)?
+        let size = if is_non_empty_file(&destination) {
+            match thumbnails::jpeg_size(&destination) {
+                Ok(size) => size,
+                Err(_) => {
+                    // Truncated or corrupted cache entry (e.g. crash without fsync): drop it and regenerate.
+                    let _ = fs::remove_file(&destination);
+                    let _priority = runtime::PriorityGuard::new();
+                    thumbnails::generate_thumbnail(std::path::Path::new(&source_path), &destination, max_side)?
+                }
+            }
         } else {
             let _priority = runtime::PriorityGuard::new(); // the semantic scan waits while the grid needs thumbnails
             thumbnails::generate_thumbnail(std::path::Path::new(&source_path), &destination, max_side)?
@@ -575,7 +588,7 @@ const VIDEO_PREVIEW_MAX_SIDE: usize = 1280;
 #[tauri::command(async)]
 fn get_raw_preview_path(state: State<'_, AppState>, source_path: String) -> Result<String, String> {
     let preview_path = raw_preview_cache_file(&state.raw_previews_dir(), &source_path)?;
-    if preview_path.is_file() {
+    if is_non_empty_file(&preview_path) {
         return Ok(preview_path.to_string_lossy().into_owned());
     }
     if video::is_video_path(Path::new(&source_path)) {
@@ -600,7 +613,7 @@ fn save_thumbnail_cache(state: State<'_, AppState>, source_path: String, data_ur
     let encoded = data_url.strip_prefix("data:image/jpeg;base64,").ok_or("Format de miniature non pris en charge")?;
     let bytes = decode_thumbnail_base64(encoded)?;
     let path = thumbnail_cache_file(&state.thumbnails_dir(), &source_path)?;
-    if path.is_file() { return Ok(path.to_string_lossy().into_owned()); }
+    if is_non_empty_file(&path) { return Ok(path.to_string_lossy().into_owned()); }
     write_cache_file(&path, "thumb", &bytes)?;
     Ok(path.to_string_lossy().into_owned())
 }
@@ -1393,18 +1406,14 @@ fn rename_photo(state: State<'_, AppState>, path: String, new_name: String) -> R
     let already_there = || format!("« {new_file_name} » existe déjà dans ce dossier");
     if target.exists() && !case_only { return Err(already_there()); }
 
-    // Sidecar : (ancien, nouveau, copie seule). Vérifié avant de toucher à la photo, pour ne rien renommer si le sidecar ne peut pas suivre.
-    let appended = PathBuf::from(format!("{}.xmp", source.display()));
-    let sidecar = if appended.is_file() {
-        Some((appended, PathBuf::from(format!("{}.xmp", target.display())), false))
-    } else {
-        let compatible = source.with_extension("xmp");
-        if compatible.is_file() {
+    // Sidecar: (old, new, copy_only). Checked before touching the photo so nothing is renamed if the sidecar cannot follow.
+    let sidecar = match exif::active_sidecar_kind(source) {
+        Some(exif::ActiveSidecar::Appended(from)) => Some((from, exif::append_os_suffix(&target, ".xmp"), false)),
+        Some(exif::ActiveSidecar::Compatible(from)) => {
             let shared = has_same_stem_sibling(source).unwrap_or(true);
-            Some((compatible, target.with_extension("xmp"), shared))
-        } else {
-            None
+            Some((from, target.with_extension("xmp"), shared))
         }
+        None => None,
     };
     let sidecar_there = |to: &Path| format!("Le sidecar XMP « {} » existe déjà", to.file_name().unwrap_or_default().to_string_lossy());
     if let Some((from, to, copy_only)) = &sidecar {
@@ -1454,6 +1463,7 @@ fn rename_photo(state: State<'_, AppState>, path: String, new_name: String) -> R
             return Err(format!("Sidecar XMP non renommé : {error}"));
         }
     }
+    sync_parent_dir(&target);
 
     let new_path = target.to_string_lossy().into_owned();
     carry_cache_file(cache_file, thumbnail_cache_file(&thumbnails_dir, &new_path).ok());
@@ -2164,9 +2174,13 @@ async fn sync_library(state: State<'_, AppState>, excluded: Option<Vec<String>>)
 /// pair: a JPEG of the same name moved there joins it, as intended.
 /// Returns that sidecar.
 fn sidecar_already_taken(candidate: &Path) -> Option<PathBuf> {
-    let [appended, compatible] = exif::sidecar_candidates(candidate);
-    if appended.exists() { return Some(appended); }
-    (compatible.exists() && !has_same_stem_sibling(candidate).unwrap_or(false)).then_some(compatible)
+    match exif::active_sidecar_kind(candidate) {
+        Some(exif::ActiveSidecar::Appended(path)) => Some(path),
+        Some(exif::ActiveSidecar::Compatible(path)) => {
+            (!has_same_stem_sibling(candidate).unwrap_or(false)).then_some(path)
+        }
+        None => None,
+    }
 }
 
 /// Name reserved by `reserve_destination`, and the sidecar that made the first choices unusable (to report: the photo gets another name).
@@ -2229,21 +2243,20 @@ pub(crate) fn copy_sidecar_with(
     overwrite: bool,
     replace: impl FnOnce(&Path, &Path) -> std::io::Result<()>,
 ) -> std::io::Result<()> {
-    let [src_appended, src_compat] = exif::sidecar_candidates(source);
     let [dst_appended, dst_compat] = exif::sidecar_candidates(target);
-    let (from, to) = if src_appended.is_file() {
-        (src_appended, dst_appended)
-    } else if src_compat.is_file() {
-        // Never overwrite or collide with a compatible `photo.xmp` shared with another sibling at the destination;
-        // redirect to `photo.ext.xmp` so the sibling keeps its own sidecar (invariants.md §2.2).
-        let dest = if dst_compat.exists() && has_same_stem_sibling(target).unwrap_or(true) {
-            dst_appended
-        } else {
-            dst_compat
-        };
-        (src_compat, dest)
-    } else {
-        return Ok(());
+    let (from, to) = match exif::active_sidecar_kind(source) {
+        Some(exif::ActiveSidecar::Appended(src_appended)) => (src_appended, dst_appended),
+        Some(exif::ActiveSidecar::Compatible(src_compat)) => {
+            // Never overwrite or collide with a compatible `photo.xmp` shared with another sibling at the destination;
+            // redirect to `photo.ext.xmp` so the sibling keeps its own sidecar (invariants.md §2.2).
+            let dest = if dst_compat.exists() && has_same_stem_sibling(target).unwrap_or(true) {
+                dst_appended
+            } else {
+                dst_compat
+            };
+            (src_compat, dest)
+        }
+        None => return Ok(()),
     };
     if same_existing_file(&from, &to) {
         return Ok(());
@@ -2560,6 +2573,12 @@ pub(crate) fn replace_file_via_trash(temp: &Path, target: &Path) -> Result<(), S
     replace_file_via_trash_with(temp, target, has_trash(&target.to_string_lossy()), trash_strict)
 }
 
+/// Returns true when `error` indicates a cross-volume rename (`CrossesDevices`, Windows `ERROR_NOT_SAME_DEVICE` = 17, or Unix `EXDEV` = 18).
+fn is_cross_device_error(error: &std::io::Error) -> bool {
+    error.kind() == std::io::ErrorKind::CrossesDevices
+        || matches!(error.raw_os_error(), Some(17 | 18))
+}
+
 fn move_file_via_copy(source: &Path, target: &Path) -> std::io::Result<()> {
     let temp = temp_sibling_path(target);
     if let Err(error) = copy_durably(source, &temp) {
@@ -2592,6 +2611,20 @@ fn move_file_via_copy(source: &Path, target: &Path) -> std::io::Result<()> {
     }
     sync_parent_dir(target);
     if let Err(error) = fs::remove_file(source) {
+        // On Windows, a read-only source file cannot be unlinked as-is; clear the attribute and retry before rolling back `target`.
+        #[cfg(windows)]
+        if error.kind() == std::io::ErrorKind::PermissionDenied {
+            if let Ok(metadata) = fs::metadata(source) {
+                let mut permissions = metadata.permissions();
+                if permissions.readonly() {
+                    #[allow(clippy::permissions_set_readonly_false)]
+                    permissions.set_readonly(false);
+                    if fs::set_permissions(source, permissions).is_ok() && fs::remove_file(source).is_ok() {
+                        return Ok(());
+                    }
+                }
+            }
+        }
         remove_copied_target(target);
         return Err(error);
     }
@@ -2599,11 +2632,14 @@ fn move_file_via_copy(source: &Path, target: &Path) -> std::io::Result<()> {
 }
 
 fn move_file(source: &Path, target: &Path) -> std::io::Result<()> {
-    if fs::rename(source, target).is_ok() {
-        sync_parent_dir(target);
-        return Ok(());
+    match fs::rename(source, target) {
+        Ok(()) => {
+            sync_parent_dir(target);
+            Ok(())
+        }
+        Err(error) if is_cross_device_error(&error) => move_file_via_copy(source, target),
+        Err(error) => Err(error),
     }
-    move_file_via_copy(source, target)
 }
 
 // XMP sidecar of a moved photo: `photo.jpg.xmp` is always moved with it. A compatible `photo.xmp` is moved when no sibling
@@ -2612,23 +2648,26 @@ fn move_file(source: &Path, target: &Path) -> std::io::Result<()> {
 // If `photo.xmp` at destination already belongs to a sibling, redirects to `photo.ext.xmp` (invariants.md §2.2).
 #[cfg_attr(not(test), allow(dead_code))]
 fn move_sidecar(source: &Path, target: &Path, source_has_sibling: Option<bool>) -> std::io::Result<()> {
-    let [src_appended, src_compat] = exif::sidecar_candidates(source);
     let [dst_appended, dst_compat] = exif::sidecar_candidates(target);
-    if src_appended.is_file() {
-        reserve_new_file(&dst_appended)?;
-        move_file(&src_appended, &dst_appended).inspect_err(|_| remove_copied_target(&dst_appended))
-    } else if !src_compat.is_file() {
-        Ok(())
-    } else if matches!(source_has_sibling, Some(false)) {
-        let dest = if dst_compat.exists() && has_same_stem_sibling(target).unwrap_or(true) {
-            dst_appended
-        } else {
-            dst_compat
-        };
-        reserve_new_file(&dest)?;
-        move_file(&src_compat, &dest).inspect_err(|_| remove_copied_target(&dest))
-    } else {
-        copy_sidecar(source, target, false)
+    match exif::active_sidecar_kind(source) {
+        Some(exif::ActiveSidecar::Appended(src_appended)) => {
+            reserve_new_file(&dst_appended)?;
+            move_file(&src_appended, &dst_appended).inspect_err(|_| remove_copied_target(&dst_appended))
+        }
+        Some(exif::ActiveSidecar::Compatible(src_compat)) => {
+            if matches!(source_has_sibling, Some(false)) {
+                let dest = if dst_compat.exists() && has_same_stem_sibling(target).unwrap_or(true) {
+                    dst_appended
+                } else {
+                    dst_compat
+                };
+                reserve_new_file(&dest)?;
+                move_file(&src_compat, &dest).inspect_err(|_| remove_copied_target(&dest))
+            } else {
+                copy_sidecar(source, target, false)
+            }
+        }
+        None => Ok(()),
     }
 }
 
@@ -2644,20 +2683,19 @@ fn stage_sidecar_for_move(
     target: &Path,
     source_has_sibling: Option<bool>,
 ) -> std::io::Result<Option<StagedSidecar>> {
-    let [src_appended, src_compat] = exif::sidecar_candidates(source);
     let [dst_appended, dst_compat] = exif::sidecar_candidates(target);
-    let (from, to, remove_source) = if src_appended.is_file() {
-        (src_appended.clone(), dst_appended, Some(src_appended))
-    } else if src_compat.is_file() {
-        let dest = if dst_compat.exists() && has_same_stem_sibling(target).unwrap_or(true) {
-            dst_appended
-        } else {
-            dst_compat
-        };
-        let remove = matches!(source_has_sibling, Some(false)).then(|| src_compat.clone());
-        (src_compat, dest, remove)
-    } else {
-        return Ok(None);
+    let (from, to, remove_source) = match exif::active_sidecar_kind(source) {
+        Some(exif::ActiveSidecar::Appended(src_appended)) => (src_appended.clone(), dst_appended, Some(src_appended)),
+        Some(exif::ActiveSidecar::Compatible(src_compat)) => {
+            let dest = if dst_compat.exists() && has_same_stem_sibling(target).unwrap_or(true) {
+                dst_appended
+            } else {
+                dst_compat
+            };
+            let remove = matches!(source_has_sibling, Some(false)).then(|| src_compat.clone());
+            (src_compat, dest, remove)
+        }
+        None => return Ok(None),
     };
     if same_existing_file(&from, &to) {
         return Ok(None);

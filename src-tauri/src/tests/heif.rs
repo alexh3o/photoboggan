@@ -77,10 +77,50 @@ fn xmp_is_read_from_a_synthetic_container() {
 }
 
 #[test]
-fn sequences_with_a_moov_box_are_not_parsed() {
+fn xmp_is_read_from_container_with_moov_box() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("with_moov.heic");
     let mut bytes = synthetic_heif(Some(XMP));
     bytes.extend_from_slice(&bx(b"moov", b""));
+    fs::write(&path, &bytes).unwrap();
+    assert!(parse(&bytes).is_some());
+    assert_eq!(read_xmp(&path).as_deref(), Some(XMP));
+}
+
+#[test]
+fn parse_rejects_forged_zero_size_iloc_without_oom() {
+    let ftyp = bx(b"ftyp", b"heic\0\0\0\0mif1");
+    let mut iinf = vec![0, 0, 0, 0, 0, 1];
+    iinf.extend_from_slice(&infe(1, b"hvc1", ""));
+
+    // Forge an iloc v0 with off_size = 0, len_size = 0, base_size = 0 and 2 items * 65535 extents (> MAX_ILOC_EXTENTS).
+    let mut iloc = vec![0, 0, 0, 0, 0x00, 0x00, 0, 2];
+    for id in [1u16, 2u16] {
+        iloc.extend_from_slice(&id.to_be_bytes());
+        iloc.extend_from_slice(&[0, 0]); // data_reference_index
+        iloc.extend_from_slice(&u16::MAX.to_be_bytes()); // ext_count = 65535, 0 bytes per extent
+    }
+
+    let mut meta = vec![0, 0, 0, 0];
+    meta.extend_from_slice(&bx(b"pitm", &[0, 0, 0, 0, 0, 1]));
+    meta.extend_from_slice(&bx(b"iinf", &iinf));
+    meta.extend_from_slice(&bx(b"iloc", &iloc));
+    let bytes = [ftyp, bx(b"meta", &meta)].concat();
     assert!(parse(&bytes).is_none());
+}
+
+#[test]
+fn read_item_rejects_item_exceeding_max_item_bytes() {
+    let payload = vec![b'A'; 1024];
+    let repeat = (MAX_ITEM_BYTES / payload.len()) + 2;
+    let lay = Layout { iref: None, idat: None, primary: 1, infe: Vec::new(), locs: Vec::new() };
+    let loc = Loc {
+        id: 1,
+        cm: 0,
+        base: 0,
+        extents: (0..repeat).map(|_| Extent { off: 0, len: payload.len() as u64 }).collect(),
+    };
+    assert!(read_item(&payload, &lay, &loc).is_none());
 }
 
 #[test]

@@ -169,3 +169,30 @@ fn replace_via_backup_rolls_back_when_trash_or_rename_fails() {
     assert_eq!(fs::read(&final_path).unwrap(), b"old");
     assert_eq!(names(dir.path()), ["photo.jpg"]);
 }
+
+#[test]
+fn patch_xmp_orientation_handles_truncated_and_multibyte_utf8_without_panic() {
+    // Truncated attribute, multi-byte UTF-8 immediately after '=', unclosed quote, truncated element.
+    for malformed in [
+        b"tiff:Orientation=".as_slice(),
+        "tiff:Orientation=é".as_bytes(),
+        b"tiff:Orientation=\"6",
+        b"<tiff:Orientation>",
+    ] {
+        assert_eq!(patch_xmp_orientation(malformed), malformed);
+    }
+    // Valid attribute and element forms are still patched to 1.
+    assert_eq!(patch_xmp_orientation(br#"<rdf:Description tiff:Orientation="6"/>"#), br#"<rdf:Description tiff:Orientation="1"/>"#);
+    assert_eq!(patch_xmp_orientation(br#"<rdf:Description tiff:Orientation='8'/>"#), br#"<rdf:Description tiff:Orientation='1'/>"#);
+    assert_eq!(patch_xmp_orientation(b"<tiff:Orientation>3</tiff:Orientation>"), b"<tiff:Orientation>1</tiff:Orientation>");
+}
+
+#[test]
+fn patch_exif_and_clear_rating_handle_u32_max_offset_without_panic() {
+    let mut bad_ifd0 = b"Exif\0\0II*\0".to_vec();
+    bad_ifd0.extend_from_slice(&u32::MAX.to_le_bytes());
+    let original = bad_ifd0.clone();
+    patch_exif(&mut bad_ifd0, 800, 600, 6);
+    clear_exif_rating(&mut bad_ifd0);
+    assert_eq!(bad_ifd0, original);
+}

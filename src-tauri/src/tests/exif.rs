@@ -565,3 +565,35 @@ fn truncated_or_malformed_jpegs_fail_cleanly_without_panicking() {
     assert_eq!(read_marking(&path).rating, 3);
     assert_eq!(read_exif(&path).rating, 3);
 }
+
+#[test]
+fn active_sidecar_kind_and_conflict_handle_uppercase_xmp() {
+    let dir = tempfile::tempdir().unwrap();
+    let jpg = write_sample(dir.path(), "photo.jpg", &crate::test_support::jpeg_bytes(8, 8));
+    let _sibling = write_sample(dir.path(), "photo.cr2", b"raw");
+    let upper_appended = write_sample(
+        dir.path(),
+        "photo.jpg.XMP",
+        br#"<x:xmpmeta><rdf:Description xmp:Rating="4"/></x:xmpmeta>"#,
+    );
+    assert!(upper_appended.is_file());
+
+    let kind = active_sidecar_kind(&jpg).expect("uppercase appended sidecar must be found");
+    assert!(matches!(kind, ActiveSidecar::Appended(_)));
+    assert!(active_sidecar(&jpg).is_some());
+
+    let conflict = detect_sidecar_conflict(&jpg, || true).expect("conflict expected for appended uppercase sidecar");
+    assert!(!conflict.shared, "appended sidecar must never be marked shared even with a sibling");
+
+    fs::remove_file(&upper_appended).unwrap();
+    let upper_compat = write_sample(
+        dir.path(),
+        "photo.XMP",
+        br#"<x:xmpmeta><rdf:Description xmp:Rating="4"/></x:xmpmeta>"#,
+    );
+    assert!(upper_compat.is_file());
+    let kind = active_sidecar_kind(&jpg).expect("uppercase compatible sidecar must be found");
+    assert!(matches!(kind, ActiveSidecar::Compatible(_)));
+    let conflict = detect_sidecar_conflict(&jpg, || true).expect("conflict expected for compatible uppercase sidecar");
+    assert!(conflict.shared, "compatible sidecar with a sibling must be marked shared");
+}

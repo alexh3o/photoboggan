@@ -272,11 +272,18 @@ fn ensure_writable_rejects_symlink_and_readonly() {
 
 #[test]
 fn safe_arg_path_prefixes_leading_dash_only() {
-    let dashed = safe_arg_path(Path::new("-dash.jpg"));
+    let dashed = safe_arg_path(Path::new("-dash.jpg")).unwrap();
     assert!(!dashed.starts_with('-'), "got {dashed:?}");
     assert!(dashed.ends_with("-dash.jpg"), "got {dashed:?}");
-    assert_eq!(safe_arg_path(Path::new("normal.jpg")), "normal.jpg");
-    assert_eq!(safe_arg_path(Path::new("C:/photos/-dash.jpg")), "C:/photos/-dash.jpg");
+    assert_eq!(safe_arg_path(Path::new("normal.jpg")).unwrap(), "normal.jpg");
+    assert_eq!(safe_arg_path(Path::new("C:/photos/-dash.jpg")).unwrap(), "C:/photos/-dash.jpg");
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let non_utf8 = Path::new(std::ffi::OsStr::from_bytes(b"/photos/\xff.jpg"));
+        let err = safe_arg_path(non_utf8).unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput);
+    }
 }
 
 #[test]
@@ -1105,7 +1112,7 @@ fn sidecar_and_shared_seed_preserve_barcode_region_on_face_write() {
         {Area={X=200,Y=150,W=80,H=40,Unit=pixel},BarCodeValue=EAN-9780131103627,Type=BarCode},\
         {Area={X=0.5,Y=0.5,W=0.2,H=0.2,Unit=normalized},Name=Unconfirmed,Type=Face}\
     ]}";
-    run(vec!["-o".into(), safe_arg_path(&own_sidecar), assign("XMP-mwg-rs:RegionInfo#", barcode_struct)]).unwrap();
+    run(vec!["-o".into(), safe_arg_path(&own_sidecar).unwrap(), assign("XMP-mwg-rs:RegionInfo#", barcode_struct)]).unwrap();
 
     write_metadata(
         &raw,
@@ -1133,7 +1140,7 @@ fn sidecar_and_shared_seed_preserve_barcode_region_on_face_write() {
     let shared_struct = "{AppliedToDimensions={W=500,H=400,Unit=pixel},RegionList=[\
         {Area={X=100,Y=100,W=60,H=30,Unit=pixel},BarCodeValue=QR-42,Type=BarCode}\
     ]}";
-    run(vec!["-o".into(), safe_arg_path(&shared), assign("XMP-mwg-rs:RegionInfo#", shared_struct)]).unwrap();
+    run(vec!["-o".into(), safe_arg_path(&shared).unwrap(), assign("XMP-mwg-rs:RegionInfo#", shared_struct)]).unwrap();
     let shared_bytes = std::fs::read(&shared).unwrap();
 
     let photo_cr2 = dir.path().join("photo.cr2");

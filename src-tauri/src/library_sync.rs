@@ -327,7 +327,13 @@ fn xmp_lookup_key(path: &Path) -> String {
     #[cfg(windows)]
     { path.to_string_lossy().replace('\\', "/").to_lowercase() }
     #[cfg(not(windows))]
-    { path.to_string_lossy().into_owned() }
+    {
+        if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("xmp")) {
+            path.with_extension("xmp").to_string_lossy().into_owned()
+        } else {
+            path.to_string_lossy().into_owned()
+        }
+    }
 }
 
 /// Returns true when an active sidecar mtime indicates an external sidecar edit not yet reflected in `effective_modified`.
@@ -487,7 +493,11 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
             if !is_photo_file(entry.path()) {
                 continue;
             }
-            let path = entry.path().to_string_lossy().to_string();
+            let Some(path) = entry.path().to_str() else {
+                eprintln!("Skipping non-UTF8 path during library sync: {}", entry.path().display());
+                continue;
+            };
+            let path = path.to_string();
             let existing = match known.get_mut(&path) {
                 Some(entry) if entry.seen => continue, // nested tracked folders: process each file once
                 Some(entry) => {

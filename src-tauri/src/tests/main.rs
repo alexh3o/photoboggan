@@ -1021,3 +1021,48 @@ fn resolve_tracked_folder_rejects_symlink_escape() {
         assert_eq!(resolve_tracked_folder(&pool, &escape_link.join("nested").to_string_lossy()), None);
     }
 }
+
+#[test]
+fn is_cross_device_error_and_readonly_move_via_copy_behave_correctly() {
+    assert!(is_cross_device_error(&std::io::Error::from(std::io::ErrorKind::CrossesDevices)));
+    assert!(is_cross_device_error(&std::io::Error::from_raw_os_error(17)));
+    assert!(is_cross_device_error(&std::io::Error::from_raw_os_error(18)));
+    assert!(!is_cross_device_error(&std::io::Error::from(std::io::ErrorKind::PermissionDenied)));
+    assert!(!is_cross_device_error(&std::io::Error::from(std::io::ErrorKind::NotFound)));
+
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("readonly_src.jpg");
+    let dst = dir.path().join("moved_dst.jpg");
+    put(&src, b"readonly-photo-data");
+    let mut perms = fs::metadata(&src).unwrap().permissions();
+    perms.set_readonly(true);
+    fs::set_permissions(&src, perms).unwrap();
+
+    move_file_via_copy(&src, &dst).unwrap();
+    assert!(!src.exists(), "readonly source must be removed after verified copy");
+    assert_eq!(fs::read(&dst).unwrap(), b"readonly-photo-data");
+    // Clean up readonly attribute on target if inherited so tempdir drops cleanly on Windows.
+    if let Ok(meta) = fs::metadata(&dst) {
+        let mut p = meta.permissions();
+        if p.readonly() {
+            #[allow(clippy::permissions_set_readonly_false)]
+            p.set_readonly(false);
+            let _ = fs::set_permissions(&dst, p);
+        }
+    }
+}
+
+#[test]
+fn is_non_empty_file_rejects_zero_byte_cache_entry() {
+    let dir = tempfile::tempdir().unwrap();
+    let empty = dir.path().join("empty.jpg");
+    let non_empty = dir.path().join("ok.jpg");
+    let missing = dir.path().join("missing.jpg");
+    fs::write(&empty, b"").unwrap();
+    fs::write(&non_empty, b"jpeg").unwrap();
+
+    assert!(!is_non_empty_file(&empty));
+    assert!(is_non_empty_file(&non_empty));
+    assert!(!is_non_empty_file(&missing));
+    assert!(!is_non_empty_file(dir.path()));
+}

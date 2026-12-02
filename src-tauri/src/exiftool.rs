@@ -711,14 +711,20 @@ fn remove_temp_file(path: &Path) {
     let _ = std::fs::remove_file(path);
 }
 
-/// Prevents `ExifTool` from interpreting a relative path starting with `-` as an option.
+/// Prevents `ExifTool` from interpreting a relative path starting with `-` as an option,
+/// and rejects non-UTF8 paths rather than sending lossy `U+FFFD` replacement characters to `ExifTool`.
 /// `--` cannot be used in `-stay_open True -@ -` mode because `ExifTool` would treat `-execute` and `-stay_open` as filenames.
-fn safe_arg_path(path: &Path) -> String {
-    let raw = path.to_string_lossy();
+fn safe_arg_path(path: &Path) -> std::io::Result<String> {
+    let raw = path.to_str().ok_or_else(|| {
+        std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("Chemin non-UTF8 non pris en charge par ExifTool : {}", path.display()),
+        )
+    })?;
     if raw.starts_with('-') {
-        Path::new(".").join(path).to_string_lossy().into_owned()
+        Ok(format!(".{}{raw}", std::path::MAIN_SEPARATOR))
     } else {
-        raw.into_owned()
+        Ok(raw.to_string())
     }
 }
 
@@ -727,7 +733,7 @@ fn safe_arg_path(path: &Path) -> String {
 fn overwrite_file(file: &Path, tag_args: Vec<String>, track_recovery: bool) -> std::io::Result<()> {
     let mut args = vec!["-overwrite_original".to_string()];
     args.extend(tag_args);
-    args.push(safe_arg_path(file));
+    args.push(safe_arg_path(file)?);
     run(args).map_err(|error| {
         if track_recovery {
             match recover_after_failure(file) {
@@ -751,7 +757,7 @@ fn overwrite_file(file: &Path, tag_args: Vec<String>, track_recovery: bool) -> s
 fn overwrite(file: &Path, tag_args: Vec<String>) -> std::io::Result<()> {
     ensure_writable(file)?;
     overwrite_file(file, tag_args, true)?;
-    let _ = crate::flush_to_disk(file);
+    crate::flush_to_disk(file)?;
     Ok(())
 }
 
@@ -822,7 +828,7 @@ pub fn write_recovery_log(logs_dir: &Path, recoveries: &[Recovery], now: chrono:
 
 /// Temporary file `ExifTool` writes next to `file` with `-overwrite_original`.
 fn exiftool_temp_of(file: &Path) -> PathBuf {
-    PathBuf::from(format!("{}_exiftool_tmp", file.display()))
+    crate::exif::append_os_suffix(file, "_exiftool_tmp")
 }
 
 /// Cleanup after a failed `ExifTool` write on `file`. Returns what was done when something beyond a plain failure happened.
@@ -948,7 +954,7 @@ pub(crate) fn was_written_since(path: &Path, since_epoch: u64) -> bool {
 fn temp_sidecar_path(image_path: &Path) -> PathBuf {
     static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(1);
     let n = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
-    PathBuf::from(format!("{}.photoboggan-{}-{n}.tmp.xmp", image_path.display(), std::process::id()))
+    crate::exif::append_os_suffix(image_path, &format!(".photoboggan-{}-{n}.tmp.xmp", std::process::id()))
 }
 
 /// Publishes `temp` to a new `sidecar` without overwriting one that appeared meanwhile.
@@ -1007,7 +1013,7 @@ fn write_to_resolved(
     }
     if !has_values { return Ok(()); }
     // New sidecar: created under a temporary name (.xmp extension kept so ExifTool infers format), flushed, then published without overwriting.
-    let mut args = vec!["-o".to_string(), safe_arg_path(&temp)];
+    let mut args = vec!["-o".to_string(), safe_arg_path(&temp)?];
     args.extend(tag_args);
     if let Err(error) = run(args) {
         remove_temp_file(&temp);
@@ -1121,7 +1127,7 @@ fn read_preserved_mwg_regions(source: &Path, require_present: bool) -> std::io::
         "-struct".to_string(),
         "-n".to_string(),
         "-XMP-mwg-rs:RegionInfo".to_string(),
-        safe_arg_path(source),
+        safe_arg_path(source)?,
     ];
     let (stdout, _) = run_raw(&args)?;
     parse_preserved_mwg_regions_with(&stdout, require_present)

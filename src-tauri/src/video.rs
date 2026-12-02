@@ -11,9 +11,7 @@
 //!
 //! Si aucune des deux ne fournit d'image, la miniature reste absente : l'interface affiche alors la case avec son icône « Play ».
 
-use std::fs;
 use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Extensions de vidéos cataloguées (sans le point, en minuscules).
 pub const VIDEO_EXTENSIONS: &[&str] = &["mp4", "mov", "avi", "mkv"];
@@ -62,13 +60,25 @@ fn shell_thumbnail(path: &Path, max_side: usize) -> Result<(Vec<u8>, usize, usiz
             let _ = DeleteObject(object);
             return Err("Bitmap de miniature illisible".into());
         }
-        let width = info.bmWidth;
-        let height = info.bmHeight.abs();
+        let width = info.bmWidth as usize;
+        let height = info.bmHeight.unsigned_abs() as usize;
+        crate::thumbnails::check_pixel_count(width as u32, height as u32).map_err(|error| {
+            let _ = DeleteObject(object);
+            error
+        })?;
+        let byte_len = width.checked_mul(height).and_then(|pixels| pixels.checked_mul(4)).ok_or_else(|| {
+            let _ = DeleteObject(object);
+            "Bitmap de miniature trop grand".to_string()
+        })?;
+        let bi_height = i32::try_from(height).ok().and_then(i32::checked_neg).ok_or_else(|| {
+            let _ = DeleteObject(object);
+            "Dimensions de bitmap invalides".to_string()
+        })?;
         let mut header = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
                 biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: width,
-                biHeight: -height, // hauteur négative : lignes lues de haut en bas
+                biWidth: info.bmWidth,
+                biHeight: bi_height, // negative height: top-down scanlines
                 biPlanes: 1,
                 biBitCount: 32,
                 biCompression: 0, // BI_RGB
@@ -76,7 +86,7 @@ fn shell_thumbnail(path: &Path, max_side: usize) -> Result<(Vec<u8>, usize, usiz
             },
             ..Default::default()
         };
-        let mut bgra = vec![0u8; width as usize * height as usize * 4];
+        let mut bgra = vec![0u8; byte_len];
         let device = GetDC(None);
         let lines = GetDIBits(device, bitmap, 0, height as u32, Some(bgra.as_mut_ptr().cast::<c_void>()), &raw mut header, DIB_RGB_COLORS);
         ReleaseDC(None, device);
@@ -85,7 +95,7 @@ fn shell_thumbnail(path: &Path, max_side: usize) -> Result<(Vec<u8>, usize, usiz
             return Err("Lecture des pixels de la miniature impossible".into());
         }
         let rgb: Vec<u8> = bgra.as_chunks::<4>().0.iter().flat_map(|pixel| [pixel[2], pixel[1], pixel[0]]).collect();
-        Ok((rgb, width as usize, height as usize))
+        Ok((rgb, width, height))
     }
 
     unsafe {
@@ -119,45 +129,51 @@ pub fn system_thumbnail(_path: &Path, _max_side: usize) -> Result<(Vec<u8>, usiz
     Err("Pas de miniature vidéo fournie par le système sur cette plateforme".into())
 }
 
-static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
-
-/// Message d'erreur quand `ffmpeg` n'est pas installé (cas normal : pas de log).
+/// Error message when `ffmpeg` is not installed (normal case: not logged).
 const FFMPEG_MISSING: &str = "ffmpeg introuvable";
-/// Délai maximal d'une extraction.
+/// Maximum duration of a single frame extraction.
 const FFMPEG_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
+/// Upper bound on a single JPEG frame read from `ffmpeg` stdout (32 MiB).
+const MAX_FFMPEG_FRAME_BYTES: u64 = 32 * 1024 * 1024;
 
-/// Une extraction `ffmpeg` à la position `seek` (secondes) dans `temp`. Un JPEG n'est renvoyé que si ffmpeg s'est terminé normalement : après un
-/// délai dépassé ou un échec, le fichier (éventuellement partiel) n'est jamais lu. Le processus est toujours arrêté avant de sortir.
-fn run_ffmpeg(source: &Path, seek: &str, temp: &Path, timeout: std::time::Duration) -> Result<Vec<u8>, String> {
+/// Runs `ffmpeg` at position `seek` (seconds), streaming a single JPEG frame directly over stdout (`pipe:1`)
+/// with zero temporary disk files. Bounded to `MAX_FFMPEG_FRAME_BYTES`. The child process is always stopped before returning.
+fn run_ffmpeg(source: &Path, seek: &str, timeout: std::time::Duration) -> Result<Vec<u8>, String> {
     use std::io::Read;
     use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
-    let _ = fs::remove_file(temp);
     let mut command = Command::new("ffmpeg");
     command
-        .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-ss", seek, "-i"])
+        .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-ss", seek, "-i"])
         .arg(source)
-        .args(["-frames:v", "1", "-q:v", "3"])
-        .arg(temp)
+        .args(["-frames:v", "1", "-q:v", "3", "-f", "image2pipe", "-vcodec", "mjpeg", "pipe:1"])
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW : pas de fenêtre de console
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
     let mut child = command.spawn().map_err(|error| {
         if error.kind() == std::io::ErrorKind::NotFound { FFMPEG_MISSING.to_string() } else { format!("ffmpeg impossible à lancer : {error}") }
     })?;
-    // Messages d'erreur de ffmpeg, lus par un fil dédié (une sortie qui se remplirait bloquerait le processus).
-    let (sender, receiver) = std::sync::mpsc::channel();
+    // Drain stdout and stderr on dedicated threads so pipe buffers never deadlock the child process.
+    let (stdout_tx, stdout_rx) = std::sync::mpsc::channel();
+    if let Some(stdout) = child.stdout.take() {
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = stdout.take(MAX_FFMPEG_FRAME_BYTES + 1).read_to_end(&mut bytes);
+            let _ = stdout_tx.send(bytes);
+        });
+    }
+    let (stderr_tx, stderr_rx) = std::sync::mpsc::channel();
     if let Some(stderr) = child.stderr.take() {
         std::thread::spawn(move || {
             let mut text = String::new();
             let _ = stderr.take(8192).read_to_string(&mut text);
-            let _ = sender.send(text);
+            let _ = stderr_tx.send(text);
         });
     }
     let started = Instant::now();
@@ -177,27 +193,27 @@ fn run_ffmpeg(source: &Path, seek: &str, temp: &Path, timeout: std::time::Durati
             }
         }
     };
-    let messages = receiver.recv_timeout(Duration::from_secs(1)).unwrap_or_default();
+    let messages = stderr_rx.recv_timeout(Duration::from_secs(1)).unwrap_or_default();
     let last_message = messages.lines().rev().map(str::trim).find(|line| !line.is_empty()).unwrap_or("");
     if !status.success() { return Err(format!("ffmpeg a échoué ({status}) : {last_message}")); }
-    match fs::read(temp) {
-        Ok(bytes) if bytes.len() > 4 => Ok(bytes),
-        _ => Err(format!("ffmpeg n'a produit aucune image {last_message}").trim_end().to_string()),
+    let bytes = stdout_rx.recv_timeout(Duration::from_secs(1)).unwrap_or_default();
+    if bytes.len() as u64 > MAX_FFMPEG_FRAME_BYTES {
+        return Err("ffmpeg : image produite trop grande".to_string());
+    }
+    if bytes.len() > 4 && bytes.starts_with(&[0xff, 0xd8]) {
+        Ok(bytes)
+    } else {
+        Err(format!("ffmpeg n'a produit aucune image {last_message}").trim_end().to_string())
     }
 }
 
-/// Image fixe d'une vidéo extraite par `ffmpeg` (JPEG pleine taille, réduit ensuite par l'appelant), si `ffmpeg` est installé.
-/// Image prise à 1 s (évite le noir d'ouverture), au début si la vidéo est plus courte. Chaque essai est abandonné après 20 s ; la cause d'un échec
-/// (hors « ffmpeg absent », cas normal) est renvoyée et tracée.
+/// Extracts a still JPEG frame from a video using `ffmpeg` (if installed), streaming via `pipe:1` with no temp file.
+/// Tries at 1 s first (skips black intros), then at 0 s for shorter videos.
 pub fn ffmpeg_frame_jpeg(source: &Path) -> Result<Vec<u8>, String> {
-    let temp = std::env::temp_dir().join(format!("photoboggan-frame-{}-{}.jpg", std::process::id(), TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)));
     let mut last_error = String::new();
     for seek in ["1", "0"] {
-        match run_ffmpeg(source, seek, &temp, FFMPEG_TIMEOUT) {
-            Ok(bytes) => {
-                let _ = fs::remove_file(&temp);
-                return Ok(bytes);
-            }
+        match run_ffmpeg(source, seek, FFMPEG_TIMEOUT) {
+            Ok(bytes) => return Ok(bytes),
             Err(error) => {
                 let missing = error == FFMPEG_MISSING;
                 last_error = error;
@@ -205,7 +221,6 @@ pub fn ffmpeg_frame_jpeg(source: &Path) -> Result<Vec<u8>, String> {
             }
         }
     }
-    let _ = fs::remove_file(&temp);
     if last_error != FFMPEG_MISSING { eprintln!("Video frame extraction failed for {}: {last_error}", source.display()); }
     Err(last_error)
 }
