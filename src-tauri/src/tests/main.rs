@@ -486,7 +486,7 @@ fn marking_and_rotation_mismatch_mark_photo_for_resync() {
     let path_str = png.to_string_lossy().into_owned();
     let id = insert_photo(&pool.get().unwrap(), &path_str);
 
-    let err = write_photo_marking_with(&pool, &dirs, id, &path_str, Some(5), None, None, None, |p, _| {
+    let err = write_photo_marking_with(&pool, &dirs, id, &path_str, Some(5), None, None, None, |p, _, _| {
         fs::write(format!("{p}.xmp"), "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" xmp:Rating=\"1\"/></rdf:RDF></x:xmpmeta>")
     }).unwrap_err();
     assert!(err.message.contains("note"), "{}", err.message);
@@ -516,7 +516,7 @@ fn marking_removal_masked_by_sidecar_reports_sidecar_conflict() {
     let path_str = jpg.to_string_lossy().into_owned();
     let id = insert_photo(&pool.get().unwrap(), &path_str);
 
-    let err = write_photo_marking_with(&pool, &dirs, id, &path_str, None, Some(None), None, Some("none"), |p, _| {
+    let err = write_photo_marking_with(&pool, &dirs, id, &path_str, None, Some(None), None, Some("none"), |p, _, _| {
         fs::write(p, jpeg_bytes(16, 16))
     })
     .unwrap_err();

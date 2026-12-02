@@ -412,8 +412,8 @@ pub(crate) struct WriteEnv {
     pub cache_dirs: crate::ImageCacheDirs,
     /// Progress of the queued task (percent); does nothing for a direct command.
     pub progress: Box<dyn Fn(u32) + Send + Sync>,
-    /// File writer: `exif::write_metadata` (`ExifTool` or internal, by setting); tests pass the internal writer.
-    pub write: fn(&str, &crate::exif::MetadataUpdate) -> std::io::Result<()>,
+    /// File writer called under `exiftool::path_lock`: `exif::write_metadata_locked` in production, stub in tests.
+    pub write: fn(&str, &std::sync::MutexGuard<'static, ()>, &crate::exif::MetadataUpdate) -> std::io::Result<()>,
 }
 
 impl WriteEnv {
@@ -424,9 +424,25 @@ impl WriteEnv {
             progress: Box::new(move |percent| {
                 if let Some(id) = &task_id { let _ = emitter.emit("scan-progress", crate::ScanProgress { task_id: id.clone(), percent }); }
             }),
-            write: crate::exif::write_metadata,
+            write: crate::exif::write_metadata_locked,
         }
     }
+}
+
+struct VerifiedWrite {
+    meta: crate::exif::ExifMetadata,
+    /// `(file_size, image_modified, effective_modified)` read under `path_lock` right after verification.
+    file_info: Option<(i64, i64, i64)>,
+}
+
+enum WriteOutcome {
+    Cancelled,
+    Failed {
+        error: String,
+        sidecar_conflict: Option<crate::exif::SidecarConflict>,
+        needs_resync: bool,
+    },
+    Ok(VerifiedWrite),
 }
 
 fn run_write(
@@ -435,10 +451,20 @@ fn run_write(
     items: Vec<KeywordWriteItem>,
     cancel: Option<Arc<AtomicBool>>,
 ) -> Result<KeywordWriteResult, String> {
-    let _write_guard = WRITE_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let write_guard = WRITE_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    run_write_locked(env, pool, items, cancel, &write_guard)
+}
+
+fn run_write_locked(
+    env: &WriteEnv,
+    pool: &DbPool,
+    items: Vec<KeywordWriteItem>,
+    cancel: Option<Arc<AtomicBool>>,
+    _write_guard: &std::sync::MutexGuard<'static, ()>,
+) -> Result<KeywordWriteResult, String> {
     let _priority = crate::runtime::PriorityGuard::new(); // the semantic scan waits while files are written
     let conn = pool.get().map_err(|error| error.to_string())?;
-    let cache_dirs = &env.cache_dirs; // miniatures et aperçus qui suivent les fichiers réécrits
+    let cache_dirs = &env.cache_dirs; // thumbnails and previews follow rewritten files
     let mut nodes: HashMap<i64, (i64, String)> = HashMap::new();
     {
         let mut statement = conn.prepare("SELECT id, parent_id, name FROM keyword_nodes").map_err(|error| error.to_string())?;
@@ -448,8 +474,7 @@ fn run_write(
         for row in collect_rows(rows)? { nodes.insert(row.0, (row.1, row.2)); }
     }
 
-    // Seules les photos du catalogue sont écrites (identifiant et chemin doivent correspondre). Une photo présente plusieurs fois est fusionnée :
-    // elle n'est écrite qu'une fois, avec les dernières valeurs fournies pour chaque champ.
+    // Only cataloged photos are written (id and path must match). Duplicate photo ids are merged so each file is written once.
     let mut failed: Vec<KeywordFailure> = Vec::new();
     let mut valid: Vec<KeywordWriteItem> = Vec::new();
     let mut position: HashMap<i64, usize> = HashMap::new();
@@ -479,7 +504,7 @@ fn run_write(
         }
     }
 
-    // Visages à écrire avec la photo (demandés, ou en attente) : zones et mots-clés des personnes, calculés avant l'écriture.
+    // Faces to write with each photo (requested or pending): regions and person keywords computed before disk writes.
     let mut face_plans: HashMap<i64, crate::faces::FaceWritePlan> = HashMap::new();
     let mut unplanned: HashSet<i64> = HashSet::new();
     for item in &valid {
@@ -496,31 +521,29 @@ fn run_write(
     }
     valid.retain(|item| !unplanned.contains(&item.photo_id));
 
-    // Écriture des fichiers (3 en parallèle), chacun de façon atomique. Les éléments sont uniques par photo (fusionnés plus haut) et le lot
-    // est protégé par WRITE_LOCK : un fichier n'est jamais écrit deux fois en même temps.
+    // Write, read back, verify, and stat in parallel (3 threads) under `exiftool::path_lock` per file.
+    // Lock order: `WRITE_LOCK` (held by caller) -> `exiftool::path_lock` (one per worker thread).
     let total = valid.len().max(1);
     let done = AtomicUsize::new(0);
     let threads = rayon::ThreadPoolBuilder::new().num_threads(3).build().map_err(|error| error.to_string())?;
-    // None : photo non traitée (tâche arrêtée) ; Some(Ok(modifications écrites)) ; Some(Err(message)).
-    let outcomes: Vec<(KeywordWriteItem, Option<Result<crate::exif::MetadataUpdate, String>>)> = threads.install(|| {
+    let outcomes: Vec<(KeywordWriteItem, WriteOutcome)> = threads.install(|| {
         valid
             .into_par_iter()
             .map(|item| {
                 if cancel.as_ref().is_some_and(|flag| flag.load(Ordering::SeqCst)) {
-                    return (item, None);
+                    return (item, WriteOutcome::Cancelled);
                 }
                 let plan = face_plans.get(&item.photo_id);
-                // Avec des visages : mots-clés du plan (ceux de l'utilisateur, plus ou moins ceux des personnes), écrits s'ils changent.
                 let keyword_ids: Option<&[i64]> = match plan {
                     Some(plan) => plan.keywords_changed.then_some(plan.keyword_ids.as_slice()),
                     None => item.keyword_ids.as_deref(),
                 };
-                // Un mot-clé introuvable dans l'arbre fait échouer la photo : l'ignorer le retirerait du fichier sans que la relecture le voie.
+                // Unknown keyword in tree fails the photo rather than silently dropping it from the file.
                 let mut keyword_paths: Option<Vec<Vec<String>>> = None;
                 for id in keyword_ids.unwrap_or_default() {
                     if let Some(path) = node_path(&nodes, *id) { keyword_paths.get_or_insert_with(Vec::new).push(path) } else {
                         let message = format!("Mot-clé inconnu dans l'arbre (identifiant {id})");
-                        return (item, Some(Err(message)));
+                        return (item, WriteOutcome::Failed { error: message, sidecar_conflict: None, needs_resync: false });
                     }
                 }
                 let update = crate::exif::MetadataUpdate {
@@ -535,20 +558,42 @@ fn run_write(
                     regions: plan.map(|plan| plan.regions.clone()),
                     gps: item.gps.map(Some),
                 };
-                // Métadonnées seules : la miniature et l'aperçu en cache sont renommés pour suivre le fichier, pas régénérés.
-                let result = crate::keep_cached_images(cache_dirs, &item.path, || {
-                    (env.write)(&item.path, &update).map_err(|error| error.to_string())
-                })
-                .map(|()| update);
+                let outcome = {
+                    let path_obj = Path::new(&item.path);
+                    let guard = crate::exiftool::path_lock(path_obj);
+                    match crate::keep_cached_images(cache_dirs, &item.path, || {
+                        (env.write)(&item.path, &guard, &update).map_err(|error| error.to_string())
+                    }) {
+                        Err(error) => WriteOutcome::Failed { error, sidecar_conflict: None, needs_resync: false },
+                        Ok(()) => {
+                            let meta = crate::exif::read_exif(path_obj);
+                            let mismatch = verify_written_metadata(path_obj, &update, item.gps, &meta, crate::exif::read_face_regions);
+                            if let Some(error) = mismatch {
+                                let conflict = crate::exif::detect_sidecar_conflict(path_obj, || {
+                                    let embedded = crate::exif::read_exif_without_sidecar(path_obj);
+                                    verify_written_metadata(path_obj, &update, item.gps, &embedded, crate::exif::read_face_regions_without_sidecar).is_none()
+                                });
+                                WriteOutcome::Failed { error, sidecar_conflict: conflict, needs_resync: true }
+                            } else {
+                                let file_info = std::fs::metadata(path_obj).ok().map(|file| {
+                                    let new_size = file.len() as i64;
+                                    let image_modified = crate::library_sync::modified_millis(&file);
+                                    let effective_modified = crate::library_sync::effective_modified_millis(path_obj, image_modified);
+                                    (new_size, image_modified, effective_modified)
+                                });
+                                WriteOutcome::Ok(VerifiedWrite { meta, file_info })
+                            }
+                        }
+                    }
+                };
                 let finished = done.fetch_add(1, Ordering::SeqCst) + 1;
                 (env.progress)((finished * 100 / total) as u32);
-                (item, Some(result))
+                (item, outcome)
             })
             .collect()
     });
 
-    // Vérification et mise à jour de la base : ce qui est enregistré est ce que le fichier contient réellement après relecture.
-    // Photos, visages et mots-clés sont enregistrés dans une même transaction (annulée en cas d'erreur).
+    // Persist verified read-backs (photos, hierarchical keywords, and faces) in one SQLite transaction.
     let mut written: Vec<KeywordWritten> = Vec::new();
     let mut written_paths: HashMap<i64, String> = HashMap::new();
     let mut keyword_batches: Vec<(String, Vec<Vec<String>>)> = Vec::new();
@@ -559,7 +604,7 @@ fn run_write(
         Ok(tx) => tx,
         Err(error) => {
             for (item, outcome) in outcomes {
-                if matches!(outcome, Some(Ok(_))) {
+                if matches!(outcome, WriteOutcome::Ok(_) | WriteOutcome::Failed { needs_resync: true, .. }) {
                     let _ = conn.execute("UPDATE photos SET file_size = -1 WHERE id = ?1", params![item.photo_id]);
                 }
             }
@@ -568,26 +613,16 @@ fn run_write(
     };
     for (item, outcome) in outcomes {
         match outcome {
-            None => cancelled += 1,
-            Some(Err(error)) => push_failure(&mut failed, item.photo_id, item.path, error),
-            Some(Ok(update)) => {
-                let path_obj = Path::new(&item.path);
-                let meta = crate::exif::read_exif(path_obj);
-                // File modified on disk but read-back differs: mark file_size = -1 so the next sync re-reads photo and sidecar.
-                let mismatch = verify_written_metadata(path_obj, &update, item.gps, &meta, crate::exif::read_face_regions);
-                if let Some(error) = mismatch {
-                    let conflict = crate::exif::detect_sidecar_conflict(path_obj, || {
-                        let embedded = crate::exif::read_exif_without_sidecar(path_obj);
-                        verify_written_metadata(path_obj, &update, item.gps, &embedded, crate::exif::read_face_regions_without_sidecar).is_none()
-                    });
-                    needs_resync.push(item.photo_id);
-                    push_failure_with_conflict(&mut failed, item.photo_id, item.path, error, conflict);
-                    continue;
-                }
+            WriteOutcome::Cancelled => cancelled += 1,
+            WriteOutcome::Failed { error, sidecar_conflict, needs_resync: resync } => {
+                if resync { needs_resync.push(item.photo_id); }
+                push_failure_with_conflict(&mut failed, item.photo_id, item.path, error, sidecar_conflict);
+            }
+            WriteOutcome::Ok(VerifiedWrite { meta, file_info }) => {
                 // `modified` stays the image file's own mtime (a sidecar-only write leaves it unchanged); `effective_modified` also counts the sidecar's.
                 let mut effective_modified = 0i64;
-                let stored = match std::fs::metadata(&item.path) {
-                    Ok(file) => {
+                let stored = match file_info {
+                    Some((new_size, image_modified, eff)) => {
                         let previous: (i64, i64) = tx
                             .query_row(
                                 "SELECT COALESCE(file_size, 0), COALESCE(modified, 0) FROM photos WHERE id = ?1",
@@ -595,9 +630,7 @@ fn run_write(
                                 |row| Ok((row.get(0)?, row.get(1)?)),
                             )
                             .unwrap_or((0, 0));
-                        let new_size = file.len() as i64;
-                        let image_modified = crate::library_sync::modified_millis(&file);
-                        effective_modified = crate::library_sync::effective_modified_millis(Path::new(&item.path), image_modified);
+                        effective_modified = eff;
                         let res = tx.execute(
                             "UPDATE photos SET keywords = ?1, title = ?2, caption = ?3, file_size = ?4, modified = ?5, effective_modified = ?6 WHERE id = ?7",
                             params![meta.keywords, meta.title, meta.caption, new_size, image_modified, effective_modified, item.photo_id],
@@ -607,19 +640,19 @@ fn run_write(
                         }
                         res
                     }
-                    Err(_) => tx.execute(
+                    None => tx.execute(
                         "UPDATE photos SET keywords = ?1, title = ?2, caption = ?3 WHERE id = ?4",
                         params![meta.keywords, meta.title, meta.caption, item.photo_id],
                     ),
                 };
-                // Auteur et droits : la base reflète la relecture du fichier (colonnes hors de la liste des photos, voir rights.rs).
+                // Rights columns follow read-back (see rights.rs).
                 let stored = stored.and_then(|_| {
                     tx.execute(
                         "UPDATE photos SET author = ?1, copyright = ?2, credit = ?3, usage_terms = ?4, author_email = ?5 WHERE id = ?6",
                         params![meta.rights.author, meta.rights.copyright, meta.rights.credit, meta.rights.usage_terms, meta.rights.author_email, item.photo_id],
                     )
                 });
-                // Coordonnées écrites : la base reflète la relecture (le déclencheur de geolocation.rs retire la sauvegarde d'un GPS effacé).
+                // Written coordinates follow read-back (the trigger in geolocation.rs clears erased_locations).
                 let stored = stored.and_then(|_| {
                     if item.gps.is_none() { return Ok(0); }
                     tx.execute("UPDATE photos SET gps_lat = ?1, gps_lon = ?2 WHERE id = ?3", params![meta.gps.map(|gps| gps.0), meta.gps.map(|gps| gps.1), item.photo_id])
@@ -644,18 +677,22 @@ fn run_write(
             }
         }
     }
-    let stored = store_photo_keywords_in(&tx, &keyword_batches).and_then(|()| {
-        for photo in &mut written { photo.keyword_ids = photo_keyword_ids(&tx, photo.photo_id)?; }
-        Ok(())
-    });
+    let stored = store_photo_keywords_in(&tx, &keyword_batches)
+        .and_then(|()| crate::faces::store_photo_faces_in(&tx, &face_batches))
+        .and_then(|()| {
+            for photo in &mut written { photo.keyword_ids = photo_keyword_ids(&tx, photo.photo_id)?; }
+            Ok(())
+        });
     let stored = match stored {
         Ok(()) => {
             let committed = tx.commit();
-            crate::semantic_keywords::on_keywords_changed(); // after the commit (see store_photo_keywords)
+            if committed.is_ok() {
+                crate::semantic_keywords::on_keywords_changed(); // strictly after commit (invariants.md §3)
+            }
             committed
         }
         Err(error) => {
-            drop(tx); // annule la transaction
+            drop(tx); // rolls back the entire batch (photos, keywords, finish_face_write, faces)
             Err(error)
         }
     };
@@ -666,12 +703,10 @@ fn run_write(
             let path = written_paths.remove(&photo.photo_id).unwrap_or_default();
             push_failure(&mut failed, photo.photo_id, path, format!("Base de données non mise à jour : {error}"));
         }
-        face_batches.clear();
     }
     for photo_id in needs_resync {
         let _ = conn.execute("UPDATE photos SET file_size = -1 WHERE id = ?1", params![photo_id]);
     }
-    crate::faces::store_photo_faces(&conn, &face_batches);
     Ok(KeywordWriteResult { written, failed, cancelled, deleted: false, unlinked_persons: Vec::new() })
 }
 
@@ -843,15 +878,17 @@ fn run_delete(
     keyword_id: i64,
     cancel: Option<Arc<AtomicBool>>,
 ) -> Result<KeywordWriteResult, String> {
-    // Pour chaque photo qui porte le mot-clé ou l'un de ses descendants : ses mots-clés actifs moins ceux-là.
+    // Hold WRITE_LOCK across planning, unlinking, disk writes, and subtree deletion so no concurrent batch
+    // sees half-unlinked persons or stale keyword references.
+    let write_guard = WRITE_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let (items, linked) = {
         let conn = pool.get().map_err(|error| error.to_string())?;
         let ids = subtree_ids(&conn, keyword_id)?;
         if ids.is_empty() { return Err("unknown_keyword".to_string()); }
         let removed: HashSet<i64> = ids.iter().copied().collect();
         let items = photos_carrying(&conn, &ids, &removed)?;
-        // Personnes reliées à ces mots-clés : déliées d'abord (elles gardent leur nom et leurs visages), sinon l'écriture de leurs visages
-        // remettrait le mot-clé dans les fichiers (voir faces::plan_face_write). Si la suppression n'aboutit pas, elles sont reliées de nouveau.
+        // Unlink persons before writing so `faces::plan_face_write` does not re-add the deleted keyword;
+        // restored if deletion fails or is cancelled.
         let ids_json = serde_json::to_string(&ids).map_err(|error| error.to_string())?;
         let linked: Vec<PersonLink> = {
             let mut statement = conn
@@ -867,8 +904,7 @@ fn run_delete(
         (items, linked)
     };
 
-    // Écriture des fichiers (même mécanisme que l'application des modifications : écriture atomique, relecture, base mise à jour).
-    let mut result = match run_write(env, pool, items, cancel) {
+    let mut result = match run_write_locked(env, pool, items, cancel, &write_guard) {
         Ok(result) => result,
         Err(error) => {
             restore_person_links(pool, &linked);
@@ -876,7 +912,7 @@ fn run_delete(
         }
     };
 
-    // Le mot-clé ne quitte l'arbre que si plus aucun fichier ne le porte : en cas d'échec ou d'arrêt, il reste pour les fichiers concernés.
+    // Keep the keyword in the tree unless every carrying file succeeded.
     if result.failed.is_empty() && result.cancelled == 0 {
         if let Err(error) = delete_subtree(pool, keyword_id) {
             restore_person_links(pool, &linked);
@@ -915,12 +951,14 @@ fn run_rename(
     cancel: Option<Arc<AtomicBool>>,
 ) -> Result<KeywordWriteResult, String> {
     let name = validate_name(&name)?;
+    // Hold WRITE_LOCK across tree rename, face dirtying, target query, and disk writes.
+    let write_guard = WRITE_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let items = {
         let conn = pool.get().map_err(|error| error.to_string())?;
         let (parent_id, current_name): (i64, String) = conn
             .query_row("SELECT parent_id, name FROM keyword_nodes WHERE id = ?1", params![keyword_id], |row| Ok((row.get(0)?, row.get(1)?)))
             .map_err(|_| "unknown_keyword".to_string())?;
-        // Un frère de même nom (casse ignorée) bloque le renommage ; changer seulement la casse du mot-clé lui-même est permis.
+        // A sibling with the same case-folded name blocks the rename; changing only the case of this node is allowed.
         let key = name_key(&name);
         let duplicate: bool = conn
             .query_row(
@@ -930,25 +968,22 @@ fn run_rename(
             )
             .map_err(|error| error.to_string())?;
         if duplicate { return Err("duplicate".to_string()); }
-        // L'arbre est renommé d'abord : les chemins écrits dans les fichiers sont calculés d'après l'arbre. Appel répété (« Retenter ») sans effet ici.
+        // Rename the tree first so paths written to files reflect the new name (idempotent on retry).
         if current_name != name {
             conn.execute("UPDATE keyword_nodes SET name = ?1, name_key = ?2 WHERE id = ?3", params![name, key, keyword_id])
                 .map_err(|error| error.to_string())?;
-            // The name is read at each keyword → photos request (no stored text embedding); the suggestion model is rebuilt anyway.
             crate::semantic_keywords::on_keywords_changed();
         }
-        // Personne reliée à ce mot-clé : ses zones de visage portent le nom du mot-clé, elles sont à réécrire (avec cette écriture pour les photos
-        // qui portent le mot-clé, à la prochaine écriture des visages pour les autres).
+        // Mark confirmed faces of any linked person dirty so their regions get rewritten with the new name.
         conn.execute(
             "UPDATE faces SET dirty = 1 WHERE state = 'confirmed' AND person_id IN (SELECT id FROM persons WHERE keyword_node_id = ?1)",
             params![keyword_id],
         )
         .map_err(|error| error.to_string())?;
-        // Tous les fichiers dont un chemin passe par ce mot-clé (lui-même ou un descendant) portent l'ancien nom : ils sont réécrits, ensembles de mots-clés inchangés.
         let ids = subtree_ids(&conn, keyword_id)?;
         photos_carrying(&conn, &ids, &HashSet::new())?
     };
-    run_write(env, pool, items, cancel)
+    run_write_locked(env, pool, items, cancel, &write_guard)
 }
 
 /// Renomme un mot-clé dans l'arbre et réécrit les fichiers des photos qui le portent, lui ou l'un de ses descendants (même mécanisme que l'application

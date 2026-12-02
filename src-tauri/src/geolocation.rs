@@ -121,16 +121,26 @@ pub(crate) fn verify_gps_write(restore: Option<(f64, f64)>, read: Option<(f64, f
     }
 }
 
-/// Écriture d'une photo, puis relecture et mise à jour de la base. `restore` : Some(coordonnées) pour restaurer, None pour effacer.
-fn write_one(conn: &rusqlite::Connection, cache_dirs: &crate::ImageCacheDirs, photo_id: i64, path: &str, restore: Option<(f64, f64)>) -> Result<GeoPhoto, GeoWriteError> {
-    let update = crate::exif::MetadataUpdate { gps: Some(restore), ..Default::default() };
-    crate::keep_cached_images(cache_dirs, path, || crate::exif::write_metadata(path, &update).map_err(|error| error.to_string()))?;
+/// Writes GPS coordinates (or erases them when `restore` is None), verifies read-back, and updates the catalog
+/// while holding `exiftool::path_lock(path)`. Marks `file_size = -1` if read-back verification or SQL update fails.
+fn write_one_with(
+    conn: &rusqlite::Connection,
+    cache_dirs: &crate::ImageCacheDirs,
+    photo_id: i64,
+    path: &str,
+    restore: Option<(f64, f64)>,
+    write_fn: impl FnOnce(&str, &std::sync::MutexGuard<'static, ()>, &crate::exif::MetadataUpdate) -> std::io::Result<()>,
+) -> Result<GeoPhoto, GeoWriteError> {
     let path_obj = Path::new(path);
+    let guard = crate::exiftool::path_lock(path_obj);
+    let update = crate::exif::MetadataUpdate { gps: Some(restore), ..Default::default() };
+    crate::keep_cached_images(cache_dirs, path, || write_fn(path, &guard, &update).map_err(|error| error.to_string()))?;
     let meta = crate::exif::read_exif(path_obj);
     if let Some(message) = verify_gps_write(restore, meta.gps) {
         let sidecar_conflict = crate::exif::detect_sidecar_conflict(path_obj, || {
             verify_gps_write(restore, crate::exif::read_exif_without_sidecar(path_obj).gps).is_none()
         });
+        let _ = conn.execute("UPDATE photos SET file_size = -1 WHERE id = ?1", params![photo_id]);
         return Err(GeoWriteError { message, sidecar_conflict });
     }
     let (gps_lat, gps_lon) = (meta.gps.map(|gps| gps.0), meta.gps.map(|gps| gps.1));
@@ -160,8 +170,15 @@ fn write_one(conn: &rusqlite::Connection, cache_dirs: &crate::ImageCacheDirs, ph
         }
         Err(_) => conn.execute("UPDATE photos SET gps_lat = ?1, gps_lon = ?2 WHERE id = ?3", params![gps_lat, gps_lon, photo_id]),
     };
-    stored.map_err(|error| GeoWriteError::from(format!("Base de données non mise à jour : {error}")))?;
+    if let Err(error) = stored {
+        let _ = conn.execute("UPDATE photos SET file_size = -1 WHERE id = ?1", params![photo_id]);
+        return Err(GeoWriteError::from(format!("Base de données non mise à jour : {error}")));
+    }
     Ok(GeoPhoto { photo_id, gps_lat, gps_lon, effective_modified })
+}
+
+fn write_one(conn: &rusqlite::Connection, cache_dirs: &crate::ImageCacheDirs, photo_id: i64, path: &str, restore: Option<(f64, f64)>) -> Result<GeoPhoto, GeoWriteError> {
+    write_one_with(conn, cache_dirs, photo_id, path, restore, crate::exif::write_metadata_locked)
 }
 
 /// Photos visées : (identifiant, chemin, coordonnées en base).

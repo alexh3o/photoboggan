@@ -16,6 +16,7 @@ let host = null; // services de main.js, voir initMetadataWrites
 const editors = [];
 let directWrites = 0; // écritures directes (moins de QUEUE_THRESHOLD fichiers) en cours
 let queuedWrites = 0; // écritures passées par la file de tâches, pas encore terminées (ni retirées de la file)
+let preparingWrites = 0; // pre-write conflict resolution (e.g. face/keyword modal) before runWrite starts
 let inFlightSentBy = null; // Map<editor, Map<photo_id, item>> for the active runWrite batch, null when idle
 const lockListeners = new Set();
 let lastWriteOk = false; // la dernière écriture directe s'est terminée sans échec ni arrêt (utile à la fermeture de l'application)
@@ -139,7 +140,7 @@ export const hasSelectionEdits = () => editors.some(editor => followsSelection(e
 // Tant qu'une écriture est en cours (directe, ou tâche en attente / en cours dans la file), « Appliquer » et Ctrl+Entrée sont inactifs.
 // Le verrou est libéré dès la fin de l'écriture, avant son compte rendu (fenêtre d'échec, « Retenter »).
 export function isWriteLocked() {
-  return directWrites > 0 || queuedWrites > 0;
+  return directWrites > 0 || queuedWrites > 0 || preparingWrites > 0;
 }
 
 // `listener()` est appelé à chaque changement possible du verrou (les onglets mettent leurs boutons à jour).
@@ -329,9 +330,20 @@ export async function applyPending(options = {}) {
     lastWriteOk = true; // rien à écrire : rien n'empêche la fermeture
     return true;
   }
-  const items = await resolveFaceKeywordConflicts([...merged.values()]);
-  if (!items) return false;
-  return runWrite(items, options, sentBy);
+  // Keep isWriteLocked() true during conflict resolution without touching directWrites/queuedWrites,
+  // and start runWrite synchronously before releasing preparingWrites so there is no unlocked gap.
+  let writePromise = null;
+  preparingWrites += 1;
+  notifyLock();
+  try {
+    const items = await resolveFaceKeywordConflicts([...merged.values()]);
+    if (!items) return false;
+    writePromise = runWrite(items, options, sentBy);
+  } finally {
+    preparingWrites -= 1;
+    notifyLock();
+  }
+  return await writePromise;
 }
 
 // Écrit directement des éléments déjà prêts (ex. « Effacer les données de visages ») : même circuit que « Appliquer ».

@@ -152,7 +152,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1347–L1620 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1621–L1792 | 172 | Open, close, and refresh API |
 
-## src/main.js (6529 lines)
+## src/main.js (6540 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -174,16 +174,16 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L4143–L4255 | 113 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
 | L4256–L5013 | 758 | TRI DES MINIATURES |
 | L5014–L5369 | 356 | MARQUAGE (note et couleur de la sélection) |
-| L5370–L5522 | 153 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
-| L5523–L5542 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
-| L5543–L5586 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
-| L5587–L5592 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
-| L5593–L6045 | 453 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
-| L6046–L6072 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
-| L6073–L6098 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L6099–L6263 | 165 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L6264–L6470 | 207 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L6471–L6529 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L5370–L5529 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
+| L5530–L5549 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
+| L5550–L5593 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
+| L5594–L5599 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
+| L5600–L6052 | 453 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
+| L6053–L6079 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
+| L6080–L6105 | 26 | FIND THE RAW (find-raw-mode.js) |
+| L6106–L6270 | 165 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L6271–L6481 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L6482–L6540 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 
@@ -195,14 +195,14 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L279–L387 | 109 | Positions en attente et écriture |
 | L388–L516 | 129 | Ouverture et fermeture du mode |
 
-## src/metadata-writes.js (862 lines)
+## src/metadata-writes.js (874 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L135–L153 | 19 | Verrou d'écriture |
-| L154–L224 | 71 | Fenêtre à choix multiples |
-| L225–L693 | 469 | Écriture dans les fichiers |
-| L694–L862 | 169 | Changement de sélection et fermeture de l'application |
+| L136–L154 | 19 | Verrou d'écriture |
+| L155–L225 | 71 | Fenêtre à choix multiples |
+| L226–L705 | 480 | Écriture dans les fichiers |
+| L706–L874 | 169 | Changement de sélection et fermeture de l'application |
 
 ## src/photo-actions.js (2184 lines)
 
@@ -328,25 +328,25 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L608–L788 | 181 | Candidates and cache |
 | L789–L1109 | 321 | Search |
 
-## src-tauri/src/exif.rs (2413 lines)
+## src-tauri/src/exif.rs (2421 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L413–L423 | 11 | Coordonnées GPS : lues dans l'EXIF et dans le XMP (exif:GPSLatitude / exif:GPSLongitude), la première source valide dan… |
 | L424–L483 | 60 | Flash : tag EXIF Flash (0x9209), entier 16 bits dont le bit 0 indique que le flash s'est déclenché (les autres bits déc… |
 | L484–L519 | 36 | Titre et description : plusieurs sources par fichier, la première non vide dans l'ordre de priorité réglé (Paramètres, … |
-| L520–L1791 | 1272 | Auteur et droits : cinq champs (auteur, mention de copyright, crédit, conditions d'utilisation, e-mail de l'auteur), ch… |
-| L1792–L2157 | 366 | Zones de visage (lot 4) : MWG Regions et Microsoft Photo RegionInfo, mêmes champs que l'écriture par ExifTool (exiftool… |
-| L2158–L2405 | 248 | Détail complet des métadonnées (fenêtre « Infos ») : EXIF, XMP et IPTC tels qu'ils sont dans le fichier. |
+| L520–L1795 | 1276 | Auteur et droits : cinq champs (auteur, mention de copyright, crédit, conditions d'utilisation, e-mail de l'auteur), ch… |
+| L1796–L2165 | 370 | Zones de visage (lot 4) : MWG Regions et Microsoft Photo RegionInfo, mêmes champs que l'écriture par ExifTool (exiftool… |
+| L2166–L2413 | 248 | Détail complet des métadonnées (fenêtre « Infos ») : EXIF, XMP et IPTC tels qu'ils sont dans le fichier. |
 
-## src-tauri/src/exiftool.rs (1441 lines)
+## src-tauri/src/exiftool.rs (1512 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L34–L113 | 80 | Réglages (envoyés par l'interface au démarrage et à chaque changement) |
-| L114–L308 | 195 | Détection de l'exécutable |
-| L309–L631 | 323 | Processus persistants |
-| L632–L1433 | 802 | Écritures (mêmes cibles que l'écriture interne d'exif.rs, plus l'EXIF des JPEG) |
+| L35–L114 | 80 | Réglages (envoyés par l'interface au démarrage et à chaque changement) |
+| L115–L309 | 195 | Détection de l'exécutable |
+| L310–L632 | 323 | Processus persistants |
+| L633–L1504 | 872 | Écritures (mêmes cibles que l'écriture interne d'exif.rs, plus l'EXIF des JPEG) |
 
 ## src-tauri/src/face_detect.rs (791 lines)
 
@@ -358,20 +358,20 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L329–L413 | 85 | Photos à scanner |
 | L414–L787 | 374 | Scan et enregistrement |
 
-## src-tauri/src/faces.rs (2049 lines)
+## src-tauri/src/faces.rs (2065 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L44–L63 | 20 | Réglages : lecture activée, ordre de priorité des formats |
 | L64–L326 | 263 | Lecture des zones dans un paquet XMP |
-| L327–L588 | 262 | Base de données |
-| L589–L815 | 227 | Commandes de l'interface |
-| L816–L1371 | 556 | Vue Visages (lot 3) : liste des visages, statut de scan, révision |
-| L1372–L1589 | 218 | Écriture dans les fichiers (lot 4) : zones de visage et mots-clés des personnes (spec §6.2 à §6.4) |
-| L1590–L1620 | 31 | Regroupement des visages inconnus (lot 5b, spec §5.3) |
-| L1621–L1733 | 113 | Gestion des personnes (lot 5a) : renommer, masquer, visage représentatif, supprimer, vignette de la vue Personnes |
-| L1734–L1905 | 172 | Fusion de personnes et nettoyage (lot 5c, spec §8 et §9.5) |
-| L1906–L2041 | 136 | Zones dessinées à la main en plein écran (lot 5c, spec §9.4) |
+| L327–L589 | 263 | Base de données |
+| L590–L816 | 227 | Commandes de l'interface |
+| L817–L1372 | 556 | Vue Visages (lot 3) : liste des visages, statut de scan, révision |
+| L1373–L1605 | 233 | Écriture dans les fichiers (lot 4) : zones de visage et mots-clés des personnes (spec §6.2 à §6.4) |
+| L1606–L1636 | 31 | Regroupement des visages inconnus (lot 5b, spec §5.3) |
+| L1637–L1749 | 113 | Gestion des personnes (lot 5a) : renommer, masquer, visage représentatif, supprimer, vignette de la vue Personnes |
+| L1750–L1921 | 172 | Fusion de personnes et nettoyage (lot 5c, spec §8 et §9.5) |
+| L1922–L2057 | 136 | Zones dessinées à la main en plein écran (lot 5c, spec §9.4) |
 
 ## src-tauri/src/hash_tasks.rs (913 lines)
 
@@ -413,18 +413,18 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L21–L449 | 429 | Platform-specific removable drive enumeration, free space & ejection |
 | L450–L701 | 252 | OS event-driven device watcher (zero polling at rest) |
 
-## src-tauri/src/keywords.rs (985 lines)
+## src-tauri/src/keywords.rs (1020 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L258–L695 | 438 | Écriture des mots-clés dans les fichiers |
-| L696–L981 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
+| L258–L730 | 473 | Écriture des mots-clés dans les fichiers |
+| L731–L1016 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
 
-## src-tauri/src/main.rs (3945 lines)
+## src-tauri/src/main.rs (3965 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L3034–L3937 | 904 | Programs allowed for "Open with" |
+| L3054–L3957 | 904 | Programs allowed for "Open with" |
 
 ## src-tauri/src/phash.rs (201 lines)
 
@@ -442,12 +442,12 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L636–L793 | 158 | Téléchargement depuis le fournisseur |
 | L794–L1148 | 355 | Commandes |
 
-## src-tauri/src/resize.rs (571 lines)
+## src-tauri/src/resize.rs (573 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L243–L433 | 191 | Décodage, redimensionnement, encodage |
-| L434–L567 | 134 | Métadonnées JPEG : lecture des segments APPn de la source et mise à jour pour l'image redimensionnée |
+| L245–L435 | 191 | Décodage, redimensionnement, encodage |
+| L436–L569 | 134 | Métadonnées JPEG : lecture des segments APPn de la source et mise à jour pour l'image redimensionnée |
 
 ## src-tauri/src/runtime.rs (110 lines)
 

@@ -277,153 +277,160 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `pub pick_values` · L1537 — Valeurs écrites pour un fanion pick : (digiKam:PickLabel, xmpDM:pick, xmpDM:good). `good` est un booléen : sans fanion (ou « en attente »,
 - `remove_xmp_element` · L1547 — Retire une propriété XMP exprimée en élément (`<nom>…</nom>` ou `<nom/>`) ; la forme attribut est traitée par `remove_xmp_attribute`.
 - `pub strip_xmp_marks` · L1570 — Retire d'un paquet XMP tous les marquages (note, couleur, fanions pick / rejet), quelle que soit la forme (attribut ou élément) :
-- `pub write_xmp_metadata` · L1584 — Writes rating, color label and/or pick flag via `ExifTool` (see `XmpEdit`).
-- `xml_escape_text` · L1588
-- `remove_xmp_list_property` · L1594 — Retire tous les éléments XMP de nom local `local_name` (casse ignorée, préfixe quelconque, ou seulement `only_prefix` s'il est donné),
-- `insert_description_children` · L1627 — Insère `children` à la fin du premier `rdf:Description` (rouvert s'il est auto-fermant), en déclarant les namespaces manquants sur cet élém…
-- `matching_description_end` · L1662 — Finds the closing `</rdf:Description>` matching an already-opened `<rdf:Description>`, skipping nested `<rdf:Description>` elements.
-- *struct* `pub MetadataUpdate` · L1693 — Modifications de métadonnées à écrire dans un fichier : un champ `None` est laissé tel quel. Titre ou description vide : retiré de toutes
-- *struct* `pub RegionWrite` · L1713 — Zone de visage à écrire : coin haut-gauche et taille normalisés, repère de l'image STOCKÉE (avant orientation EXIF), nom (None : sans nom).
-- *struct* `pub RegionsUpdate` · L1723 — Zones de visage d'un fichier et dimensions de l'image stockée (`AppliedToDimensions` de MWG ; 0 : inconnues, non écrites).
-- `pub MetadataUpdate::clean_title` · L1731 — Titre à écrire, nettoyé (une ligne) ; chaîne vide pour le retirer.
-- `pub MetadataUpdate::clean_description` · L1736 — Description à écrire, nettoyée ; chaîne vide pour la retirer.
-- `pub MetadataUpdate::adds_values` · L1741 — Vrai si l'écriture ajoute au moins une valeur (sinon elle ne fait que retirer : un sidecar absent n'est pas créé).
-- `pub MetadataUpdate::author_list` · L1751 — Auteurs à écrire (séparés par « ; » dans la saisie), nettoyés ; liste vide pour les retirer.
-- `pub MetadataUpdate::clean_copyright` · L1756 — Mention de copyright, crédit, conditions d'utilisation et e-mail : une seule ligne, espaces de début et de fin retirés ; chaîne vide pour r…
-- `pub MetadataUpdate::clean_credit` · L1760
-- `pub MetadataUpdate::clean_usage_terms` · L1764
-- `pub MetadataUpdate::clean_author_email` · L1768
-- `MetadataUpdate::adds_rights` · L1773 — Vrai si l'écriture ajoute au moins une valeur d'auteur ou de droits (sinon elle ne fait que retirer).
-- `pub keyword_leaves` · L1782 — Noms à plat des mots-clés (dernier niveau de chaque chemin), sans doublon (casse ignorée) : dc:subject, IPTC, `XPKeywords`.
-- `pub update_xmp_regions` · L1807 — Remplace les zones de visage du paquet XMP : les structures MWG (`<préfixe>:Regions`) et Microsoft (`<préfixe>:RegionInfo`) existantes sont
-- `pub read_face_regions` · L1855 — Zones de visage d'un fichier telles qu'il les contient (paquet intégré, sinon sidecar), quel que soit le réglage de lecture des visages :
-- `pub read_face_regions_without_sidecar` · L1864 — Face regions stored inside the image file itself, ignoring any `.xmp` sidecar (used for sidecar conflict detection).
-- `pub rotate_xmp_regions` · L1871 — Resized copies with pixel rotation (resize.rs): only face regions in the XMP packet are rotated to match the output image
-- *struct* `PhotoshopResource` · L1888
-- `parse_photoshop_resources` · L1891 — Ressources « 8BIM » d'un segment Photoshop (contenu après l'en-tête), plus les octets éventuels qui les suivent, conservés tels quels.
-- `pub truncate_utf8` · L1912
-- `pub image_gone` · L1919
-- *struct* `pub SidecarTarget` · L1924 — Sidecar an image's metadata is written to (see `sidecar_target`).
-- `pub sidecar_target` · L1938 — XMP sidecar of an image: `photo.ext.xmp` if it exists; otherwise `photo.xmp` (compatible name: Lightroom, digiKam option) if it exists and
-- `find_case_insensitive_file` · L1961
-- `pub sidecar_target_from_dir_entries` · L1975 — Resolves the write target on case-sensitive filesystems using the single `read_dir` already needed to check siblings.
-- `is_sidecar_writer_photo` · L2009
-- `pub has_same_stem_sibling` · L2016 — True if another file of the folder with the same name without extension (case ignored), not a `.xmp`, shares `photo.xmp` with the image.
-- `shares_sidecar_with_sidecar_writer` · L2022 — Same as `has_same_stem_sibling`, restricted to catalogued images that write to a sidecar (anything but JPEG).
-- `same_stem_siblings` · L2027
-- `pub read_sidecar` · L2039 — Content of the sidecar an image reads: `photo.ext.xmp` if it exists, else `photo.xmp`. Never both merged: once an image has its own
-- `pub active_sidecar` · L2045 — The sidecar an image reads, if it exists: `photo.ext.xmp`, else `photo.xmp` (the same choice as `read_sidecar`, which reads it). Its
-- `pub sidecar_candidates` · L2053 — Sidecars XMP possibles d'une image, par ordre de priorité : `photo.ext.xmp`, puis `photo.xmp` (nom compatible digiKam). Seul endroit
-- *struct* `pub SidecarConflict` · L2059 — Sidecar `.xmp` that still supplies an old value when a JPEG/HEIC file is modified or erased in-place.
-- `pub detect_sidecar_conflict` · L2068 — Returns a `SidecarConflict` when `path` is written in-file (JPEG/HEIC), has an active `.xmp` sidecar,
-- `pub write_metadata` · L2079 — Writes `update` (keywords, title, description, rights, regions, GPS) to the file or its sidecar via `ExifTool`.
-- `pub text_mismatch` · L2085 — Vérification après écriture du titre et de la description : chaque source écrite doit contenir la valeur demandée (coupée à la longueur
-- `rights_mismatch` · L2118 — Vérification après écriture de l'auteur et des droits : mêmes sources que pour le titre (XMP toujours, IPTC pour un JPEG, EXIF pour un JPEG…
-- *struct* `pub MetadataEntry` · L2163
-- *struct* `pub MetadataDetails` · L2169
-- `detail_entry` · L2178
-- `read_exif_entries` · L2188
-- `read_xmp_packet` · L2204 — Paquet XMP du fichier : celui intégré au JPEG, sinon le sidecar (`photo.jpg.xmp` ou `photo.xmp`).
-- `pub xml_tag_end` · L2210 — Fin (position du `>`) de la balise XML qui commence en `start`, en ignorant les `>` des valeurs entre guillemets.
-- `xml_attributes` · L2223
-- `list_xmp_properties` · L2240 — Liste à plat les propriétés d'un paquet XMP : attributs de `rdf:Description` et éléments simples ;
-- `iptc_dataset_name` · L2298
-- `collect_iptc_datasets` · L2312 — Collects IPTC record-2 datasets from a block, grouping repeated values (e.g. keywords).
-- `read_iptc_entries` · L2324
-- `pub jpeg_has_legacy_non_utf8_iptc` · L2341 — Returns true if `path` is a JPEG whose IPTC block contains non-UTF-8 (e.g. Latin-1) record-2 values
-- `pub read_metadata_details` · L2381 — Tout ce que la fenêtre « Infos » affiche : fichier, EXIF, XMP et IPTC. Les clés `file` sont traduites côté interface.
+- `pub write_xmp_metadata_locked` · L1584 — Writes rating, color label and/or pick flag via `ExifTool` while the caller already holds `exiftool::path_lock`.
+- `xml_escape_text` · L1592
+- `remove_xmp_list_property` · L1598 — Retire tous les éléments XMP de nom local `local_name` (casse ignorée, préfixe quelconque, ou seulement `only_prefix` s'il est donné),
+- `insert_description_children` · L1631 — Insère `children` à la fin du premier `rdf:Description` (rouvert s'il est auto-fermant), en déclarant les namespaces manquants sur cet élém…
+- `matching_description_end` · L1666 — Finds the closing `</rdf:Description>` matching an already-opened `<rdf:Description>`, skipping nested `<rdf:Description>` elements.
+- *struct* `pub MetadataUpdate` · L1697 — Modifications de métadonnées à écrire dans un fichier : un champ `None` est laissé tel quel. Titre ou description vide : retiré de toutes
+- *struct* `pub RegionWrite` · L1717 — Zone de visage à écrire : coin haut-gauche et taille normalisés, repère de l'image STOCKÉE (avant orientation EXIF), nom (None : sans nom).
+- *struct* `pub RegionsUpdate` · L1727 — Zones de visage d'un fichier et dimensions de l'image stockée (`AppliedToDimensions` de MWG ; 0 : inconnues, non écrites).
+- `pub MetadataUpdate::clean_title` · L1735 — Titre à écrire, nettoyé (une ligne) ; chaîne vide pour le retirer.
+- `pub MetadataUpdate::clean_description` · L1740 — Description à écrire, nettoyée ; chaîne vide pour la retirer.
+- `pub MetadataUpdate::adds_values` · L1745 — Vrai si l'écriture ajoute au moins une valeur (sinon elle ne fait que retirer : un sidecar absent n'est pas créé).
+- `pub MetadataUpdate::author_list` · L1755 — Auteurs à écrire (séparés par « ; » dans la saisie), nettoyés ; liste vide pour les retirer.
+- `pub MetadataUpdate::clean_copyright` · L1760 — Mention de copyright, crédit, conditions d'utilisation et e-mail : une seule ligne, espaces de début et de fin retirés ; chaîne vide pour r…
+- `pub MetadataUpdate::clean_credit` · L1764
+- `pub MetadataUpdate::clean_usage_terms` · L1768
+- `pub MetadataUpdate::clean_author_email` · L1772
+- `MetadataUpdate::adds_rights` · L1777 — Vrai si l'écriture ajoute au moins une valeur d'auteur ou de droits (sinon elle ne fait que retirer).
+- `pub keyword_leaves` · L1786 — Noms à plat des mots-clés (dernier niveau de chaque chemin), sans doublon (casse ignorée) : dc:subject, IPTC, `XPKeywords`.
+- `pub update_xmp_regions` · L1811 — Remplace les zones de visage du paquet XMP : les structures MWG (`<préfixe>:Regions`) et Microsoft (`<préfixe>:RegionInfo`) existantes sont
+- `pub read_face_regions` · L1859 — Zones de visage d'un fichier telles qu'il les contient (paquet intégré, sinon sidecar), quel que soit le réglage de lecture des visages :
+- `pub read_face_regions_without_sidecar` · L1868 — Face regions stored inside the image file itself, ignoring any `.xmp` sidecar (used for sidecar conflict detection).
+- `pub rotate_xmp_regions` · L1875 — Resized copies with pixel rotation (resize.rs): only face regions in the XMP packet are rotated to match the output image
+- *struct* `PhotoshopResource` · L1892
+- `parse_photoshop_resources` · L1895 — Ressources « 8BIM » d'un segment Photoshop (contenu après l'en-tête), plus les octets éventuels qui les suivent, conservés tels quels.
+- `pub truncate_utf8` · L1916
+- `pub image_gone` · L1923
+- *struct* `pub SidecarTarget` · L1928 — Sidecar an image's metadata is written to (see `sidecar_target`).
+- `pub sidecar_target` · L1942 — XMP sidecar of an image: `photo.ext.xmp` if it exists; otherwise `photo.xmp` (compatible name: Lightroom, digiKam option) if it exists and
+- `find_case_insensitive_file` · L1965
+- `pub sidecar_target_from_dir_entries` · L1979 — Resolves the write target on case-sensitive filesystems using the single `read_dir` already needed to check siblings.
+- `is_sidecar_writer_photo` · L2013
+- `pub has_same_stem_sibling` · L2020 — True if another file of the folder with the same name without extension (case ignored), not a `.xmp`, shares `photo.xmp` with the image.
+- `shares_sidecar_with_sidecar_writer` · L2026 — Same as `has_same_stem_sibling`, restricted to catalogued images that write to a sidecar (anything but JPEG).
+- `same_stem_siblings` · L2031
+- `pub read_sidecar` · L2043 — Content of the sidecar an image reads: `photo.ext.xmp` if it exists, else `photo.xmp`. Never both merged: once an image has its own
+- `pub active_sidecar` · L2049 — The sidecar an image reads, if it exists: `photo.ext.xmp`, else `photo.xmp` (the same choice as `read_sidecar`, which reads it). Its
+- `pub sidecar_candidates` · L2057 — Sidecars XMP possibles d'une image, par ordre de priorité : `photo.ext.xmp`, puis `photo.xmp` (nom compatible digiKam). Seul endroit
+- *struct* `pub SidecarConflict` · L2063 — Sidecar `.xmp` that still supplies an old value when a JPEG/HEIC file is modified or erased in-place.
+- `pub detect_sidecar_conflict` · L2072 — Returns a `SidecarConflict` when `path` is written in-file (JPEG/HEIC), has an active `.xmp` sidecar,
+- `pub write_metadata_locked` · L2083 — Writes `update` (keywords, title, description, rights, regions, GPS) via `ExifTool` while the caller already holds `exiftool::path_lock`.
+- `pub text_mismatch` · L2093 — Vérification après écriture du titre et de la description : chaque source écrite doit contenir la valeur demandée (coupée à la longueur
+- `rights_mismatch` · L2126 — Vérification après écriture de l'auteur et des droits : mêmes sources que pour le titre (XMP toujours, IPTC pour un JPEG, EXIF pour un JPEG…
+- *struct* `pub MetadataEntry` · L2171
+- *struct* `pub MetadataDetails` · L2177
+- `detail_entry` · L2186
+- `read_exif_entries` · L2196
+- `read_xmp_packet` · L2212 — Paquet XMP du fichier : celui intégré au JPEG, sinon le sidecar (`photo.jpg.xmp` ou `photo.xmp`).
+- `pub xml_tag_end` · L2218 — Fin (position du `>`) de la balise XML qui commence en `start`, en ignorant les `>` des valeurs entre guillemets.
+- `xml_attributes` · L2231
+- `list_xmp_properties` · L2248 — Liste à plat les propriétés d'un paquet XMP : attributs de `rdf:Description` et éléments simples ;
+- `iptc_dataset_name` · L2306
+- `collect_iptc_datasets` · L2320 — Collects IPTC record-2 datasets from a block, grouping repeated values (e.g. keywords).
+- `read_iptc_entries` · L2332
+- `pub jpeg_has_legacy_non_utf8_iptc` · L2349 — Returns true if `path` is a JPEG whose IPTC block contains non-UTF-8 (e.g. Latin-1) record-2 values
+- `pub read_metadata_details` · L2389 — Tout ce que la fenêtre « Infos » affiche : fichier, EXIF, XMP et IPTC. Les clés `file` sont traduites côté interface.
 
-## exiftool.rs (89)
+## exiftool.rs (96)
 
-- *struct* `Settings` · L38
-- `pub init` · L49 — À appeler au démarrage avec le dossier des ressources de l'application.
-- `pub set_metadata_writer` · L58 — Sets the user-chosen `ExifTool` executable path (empty/None = auto-detect).
-- *struct* `pub ExifToolStatus` · L72 — État affiché dans les Paramètres.
-- `pub get_exiftool_status` · L85 — Détecte `ExifTool` à nouveau (l'utilisateur a pu l'installer entre-temps) et renvoie son état.
-- `pub exiftool_prewarm` · L102 — Démarre un processus à l'avance (premier mot-clé modifié), pour que « Appliquer » ne paie pas le démarrage d'`ExifTool`.
-- *struct* `Launcher` · L119
-- `Launcher::command` · L128
-- `Launcher::display_path` · L135
-- `hide_console_window` · L145 — Windows : pas de fenêtre de console pour `ExifTool` (application sans console). Sans effet ailleurs.
-- `hide_console_window` · L152
-- `bind_to_app_lifetime` · L158 — Windows : lie le processus `ExifTool` à la vie de l'application (objet Job « `KILL_ON_JOB_CLOSE` »). Si l'application s'arrête sans passer …
-- `bind_to_app_lifetime` · L191
-- `launcher` · L194 — Exécutable à utiliser (détecté une fois, puis gardé).
-- `detect` · L202
-- `pub parse_version` · L245 — Parses an `ExifTool` `-ver` output (e.g. `"12.00"`, `"13.59"`, `"12.76a"`) into `(major, minor)`.
-- `probe` · L261 — Lance `exiftool -ver` : renvoie l'exécutable avec sa version, ou la raison de l'échec (programme ou `perl` absent, version trop ancienne, r…
-- *struct* `Process` · L313
-- `spawn_line_reader` · L324
-- `Process::start` · L343
-- `Process::execute` · L362 — Executes one command (one argument per line) and returns (stdout, stderr). On failure, the process must not be reused.
-- `Process::stop` · L381 — Demande à `ExifTool` de se terminer ; le tue s'il ne l'a pas fait après quelques secondes.
-- `read_until_marker` · L393
-- *struct* `Pool` · L409
-- `lock` · L421
-- `acquire` · L426 — Un processus libre, ou un nouveau si la limite n'est pas atteinte ; sinon attend qu'un processus soit rendu.
-- `release` · L450 — Rend un processus au pool ; il est arrêté s'il a échoué ou si les réglages ont changé depuis son démarrage.
-- `watch_idle` · L465 — Arrête les processus au repos depuis `IDLE_TIMEOUT` (fil unique, vivant tant que l'application tourne).
-- `pub shutdown` · L481 — Stops idle processes; active processes are stopped when returned. Called on app exit and setting changes.
-- *struct* `WriteTracker` · L493 — Tracks in-flight `write_to` calls and coordinates graceful shutdown draining.
-- `WriteTracker::new` · L500
-- `WriteTracker::enter` · L508
-- `WriteTracker::has_active_writes` · L520
-- `WriteTracker::try_begin_shutdown` · L525 — Atomically marks the tracker as closing under the active-write mutex and returns whether any write is in flight.
-- `WriteTracker::wait_for_active_writes` · L532
-- `WriteTracker::begin_shutdown_and_wait` · L541
-- *struct* `WriteTrackerGuard` · L552
-- `WriteTrackerGuard::drop` · L557
-- *struct* `ActiveWriteGuard` · L567 — RAII guard tracking an active `write_to` call (`ExifTool` execution, recovery, flush, rename).
-- `ActiveWriteGuard::enter` · L570
-- `pub has_active_writes` · L576 — Returns true if any `write_to` call is currently in progress.
-- `pub try_begin_shutdown` · L582 — Atomically marks the application as shutting down under the active-write mutex so no new `write_to` call can
-- `wait_for_active_writes` · L588 — Waits up to `timeout` for active writes to reach zero. Returns true if all active writes finished.
-- `pub begin_shutdown_and_wait` · L594 — Rejects any new `write_to` calls, waits up to `timeout` for in-flight writes to finish, and stops idle processes.
-- `run_raw` · L602 — Executes an `ExifTool` command on the persistent pool, rejecting raw newlines, checking for `Error` lines on stderr,
-- `run` · L621 — Exécute une commande d'écriture : succès seulement si `ExifTool` annonce le fichier écrit (ou déjà à jour) sans erreur.
-- *enum* `Target` · L637
-- `target_of` · L646
-- `assign` · L657 — Affectation `-TAG=valeur`, valeur échappée pour l'option -ec d'`ExifTool` (barre oblique inverse doublée, retour à la ligne en `\n`, retour…
-- `push_list` · L662 — Balise de liste : ses valeurs remplacent les anciennes ; liste vide = balise supprimée.
-- `ensure_writable` · L670 — Refuses immediately if `file` is a symlink or read-only so `ExifTool` cannot follow/replace a symlink
-- `make_writable` · L688 — Clears the read-only attribute on a disposable temporary file (e.g., copied from a read-only shared `seed` sidecar).
-- `remove_temp_file` · L700 — Best-effort removal of a disposable temporary file, clearing Windows read-only attribute if needed.
-- `safe_arg_path` · L715 — Prevents `ExifTool` from interpreting a relative path starting with `-` as an option.
-- `overwrite_file` · L726 — Executes `-overwrite_original` on `file` with a dash-safe path.
-- `overwrite` · L750 — Modifies an existing file: checks writability, runs `ExifTool` (`<file>_exiftool_tmp` then replace), tracks recovery on failure, and flushe…
-- *enum* `pub RecoveryKind` · L761 — What `recover_after_failure` had to do beyond removing a leftover: these cases must reach the user (blocking dialog and log file),
-- *struct* `pub Recovery` · L771
-- `Recovery::note` · L783 — Text appended to the error of the file (failure lists, toasts).
-- `pub take_recoveries` · L797
-- `pub write_recovery_log` · L803 — Writes one log file for `recoveries` in `logs_dir` (created if needed), named after `now`: `write-recovery_<date>_<time>.log`
-- `exiftool_temp_of` · L823 — Temporary file `ExifTool` writes next to `file` with `-overwrite_original`.
-- `recover_after_failure` · L835 — Cleanup after a failed `ExifTool` write on `file`. Returns what was done when something beyond a plain failure happened.
-- `normalized_lock_key` · L871
-- `pub path_lock` · L885 — Verrous par « tranche » de chemin, aussi pris par les écritures internes d'exif.rs (HEIC, JPEG, sidecars) : deux écritures sur la même image
-- `temp_sidecar_path` · L898 — Unique temporary sidecar path preserving the `.xmp` extension so `ExifTool` infers XMP format.
-- `publish_new_sidecar` · L907 — Publishes `temp` to a new `sidecar` without overwriting one that appeared meanwhile.
-- `write_to_resolved` · L927 — Writes `tag_args` to the file or its already-resolved XMP sidecar target under `ActiveWriteGuard` + `path_lock`.
-- `write_to_locked` · L974 — Writes `tag_args` to the file or its XMP sidecar while the caller already holds `path_lock(image_path)`.
-- `write_to` · L986 — Writes `tag_args` to the file or its XMP sidecar depending on format. `has_values`: false when only deleting,
-- *struct* `PreservedMwgRegions` · L993 — Preserved non-face MWG regions read from the target's existing `XMP-mwg-rs:RegionInfo`.
-- `is_non_face_region_json` · L999 — Returns true if a JSON MWG region object has a present, non-empty `Type` different from `Face` (case-insensitive).
-- `parse_preserved_mwg_regions_with` · L1012 — Parses `ExifTool` `-j -struct -n -XMP-mwg-rs:RegionInfo` output and keeps only non-face MWG regions.
-- `parse_preserved_mwg_regions` · L1039
-- *enum* `MwgProbe` · L1044
-- `mwg_preservation_probe` · L1052 — Decides whether `write_metadata` needs to invoke `ExifTool` to read non-face MWG regions before writing face regions.
-- `read_preserved_mwg_regions` · L1066 — Reads `XMP-mwg-rs:RegionInfo` from `source` via the persistent `ExifTool` pool using `-j -struct -n`.
-- `iptc_utf8_recode_prefix` · L1093 — Écrit les modifications `update` en une seule commande `ExifTool` :
-- `pub write_metadata` · L1109
-- `struct_value` · L1170 — Escapes a value inside an `ExifTool` structure (`{Field=value,...}`): syntax characters, `#` (comment start),
-- `json_to_exiftool_struct` · L1185 — Serializes a `serde_json::Value` into `ExifTool`'s `{Key=val,...}` / `[...]` struct syntax.
-- `region_args` · L1204 — Zones de visage : la structure entière est remplacée (liste vide : supprimée, sauf si des régions MWG non-visage sont préservées).
-- `lang_alt_tag` · L1245 — Nom d'une propriété XMP « liste de langues » à écrire. Valeur non vide : seule l'entrée `x-default` est remplacée, les traductions
-- `metadata_args` · L1250 — Arguments `ExifTool` des mots-clés, du titre et de la description de `update`.
-- `pub writes_in_file` · L1373 — Le fichier lui-même est écrit (JPEG, HEIC), et pas un sidecar XMP : seul ce cas permet d'effacer le GPS de l'EXIF.
-- `pub write_marking` · L1380 — Note (`xmp:Rating`, `acdsee:rating`, `MicrosoftPhoto:Rating` ; dans les JPEG, aussi EXIF `Rating` et `RatingPercent` de Windows) et/ou
-- `orientation_args` · L1413 — Arguments of a lossless rotation (see orientation.rs): XMP `tiff:Orientation` always, and in a JPEG the EXIF `Orientation` of IFD0 too.
-- `pub write_orientation` · L1421 — Lossless rotation: only the orientation tags change (see `orientation_args`), the image data is never touched.
-- `pub write_orientation_locked` · L1426 — Lossless rotation when the caller already holds `path_lock(image_path)` (e.g. `rotate_photo` reading and writing atomically).
+- *struct* `Settings` · L39
+- `pub init` · L50 — À appeler au démarrage avec le dossier des ressources de l'application.
+- `pub set_metadata_writer` · L59 — Sets the user-chosen `ExifTool` executable path (empty/None = auto-detect).
+- *struct* `pub ExifToolStatus` · L73 — État affiché dans les Paramètres.
+- `pub get_exiftool_status` · L86 — Détecte `ExifTool` à nouveau (l'utilisateur a pu l'installer entre-temps) et renvoie son état.
+- `pub exiftool_prewarm` · L103 — Démarre un processus à l'avance (premier mot-clé modifié), pour que « Appliquer » ne paie pas le démarrage d'`ExifTool`.
+- *struct* `Launcher` · L120
+- `Launcher::command` · L129
+- `Launcher::display_path` · L136
+- `hide_console_window` · L146 — Windows : pas de fenêtre de console pour `ExifTool` (application sans console). Sans effet ailleurs.
+- `hide_console_window` · L153
+- `bind_to_app_lifetime` · L159 — Windows : lie le processus `ExifTool` à la vie de l'application (objet Job « `KILL_ON_JOB_CLOSE` »). Si l'application s'arrête sans passer …
+- `bind_to_app_lifetime` · L192
+- `launcher` · L195 — Exécutable à utiliser (détecté une fois, puis gardé).
+- `detect` · L203
+- `pub parse_version` · L246 — Parses an `ExifTool` `-ver` output (e.g. `"12.00"`, `"13.59"`, `"12.76a"`) into `(major, minor)`.
+- `probe` · L262 — Lance `exiftool -ver` : renvoie l'exécutable avec sa version, ou la raison de l'échec (programme ou `perl` absent, version trop ancienne, r…
+- *struct* `Process` · L314
+- `spawn_line_reader` · L325
+- `Process::start` · L344
+- `Process::execute` · L363 — Executes one command (one argument per line) and returns (stdout, stderr). On failure, the process must not be reused.
+- `Process::stop` · L382 — Demande à `ExifTool` de se terminer ; le tue s'il ne l'a pas fait après quelques secondes.
+- `read_until_marker` · L394
+- *struct* `Pool` · L410
+- `lock` · L422
+- `acquire` · L427 — Un processus libre, ou un nouveau si la limite n'est pas atteinte ; sinon attend qu'un processus soit rendu.
+- `release` · L451 — Rend un processus au pool ; il est arrêté s'il a échoué ou si les réglages ont changé depuis son démarrage.
+- `watch_idle` · L466 — Arrête les processus au repos depuis `IDLE_TIMEOUT` (fil unique, vivant tant que l'application tourne).
+- `pub shutdown` · L482 — Stops idle processes; active processes are stopped when returned. Called on app exit and setting changes.
+- *struct* `WriteTracker` · L494 — Tracks in-flight `write_to` calls and coordinates graceful shutdown draining.
+- `WriteTracker::new` · L501
+- `WriteTracker::enter` · L509
+- `WriteTracker::has_active_writes` · L521
+- `WriteTracker::try_begin_shutdown` · L526 — Atomically marks the tracker as closing under the active-write mutex and returns whether any write is in flight.
+- `WriteTracker::wait_for_active_writes` · L533
+- `WriteTracker::begin_shutdown_and_wait` · L542
+- *struct* `WriteTrackerGuard` · L553
+- `WriteTrackerGuard::drop` · L558
+- *struct* `ActiveWriteGuard` · L568 — RAII guard tracking an active `write_to` call (`ExifTool` execution, recovery, flush, rename).
+- `ActiveWriteGuard::enter` · L571
+- `pub has_active_writes` · L577 — Returns true if any `write_to` call is currently in progress.
+- `pub try_begin_shutdown` · L583 — Atomically marks the application as shutting down under the active-write mutex so no new `write_to` call can
+- `wait_for_active_writes` · L589 — Waits up to `timeout` for active writes to reach zero. Returns true if all active writes finished.
+- `pub begin_shutdown_and_wait` · L595 — Rejects any new `write_to` calls, waits up to `timeout` for in-flight writes to finish, and stops idle processes.
+- `run_raw` · L603 — Executes an `ExifTool` command on the persistent pool, rejecting raw newlines, checking for `Error` lines on stderr,
+- `run` · L622 — Exécute une commande d'écriture : succès seulement si `ExifTool` annonce le fichier écrit (ou déjà à jour) sans erreur.
+- *enum* `Target` · L638
+- `target_of` · L647
+- `assign` · L658 — Affectation `-TAG=valeur`, valeur échappée pour l'option -ec d'`ExifTool` (barre oblique inverse doublée, retour à la ligne en `\n`, retour…
+- `push_list` · L663 — Balise de liste : ses valeurs remplacent les anciennes ; liste vide = balise supprimée.
+- `ensure_writable` · L671 — Refuses immediately if `file` is a symlink or read-only so `ExifTool` cannot follow/replace a symlink
+- `make_writable` · L689 — Clears the read-only attribute on a disposable temporary file (e.g., copied from a read-only shared `seed` sidecar).
+- `remove_temp_file` · L701 — Best-effort removal of a disposable temporary file, clearing Windows read-only attribute if needed.
+- `safe_arg_path` · L716 — Prevents `ExifTool` from interpreting a relative path starting with `-` as an option.
+- `overwrite_file` · L727 — Executes `-overwrite_original` on `file` with a dash-safe path.
+- `overwrite` · L751 — Modifies an existing file: checks writability, runs `ExifTool` (`<file>_exiftool_tmp` then replace), tracks recovery on failure, and flushe…
+- *enum* `pub RecoveryKind` · L762 — What `recover_after_failure` had to do beyond removing a leftover: these cases must reach the user (blocking dialog and log file),
+- *struct* `pub Recovery` · L772
+- `Recovery::note` · L784 — Text appended to the error of the file (failure lists, toasts).
+- `pub take_recoveries` · L798
+- `pub write_recovery_log` · L804 — Writes one log file for `recoveries` in `logs_dir` (created if needed), named after `now`: `write-recovery_<date>_<time>.log`
+- `exiftool_temp_of` · L824 — Temporary file `ExifTool` writes next to `file` with `-overwrite_original`.
+- `recover_after_failure` · L836 — Cleanup after a failed `ExifTool` write on `file`. Returns what was done when something beyond a plain failure happened.
+- `normalized_lock_key` · L872
+- `pub path_lock` · L886 — Verrous par « tranche » de chemin, aussi pris par les écritures internes d'exif.rs (HEIC, JPEG, sidecars) : deux écritures sur la même image
+- `recent_writes` · L903
+- `write_path_key` · L907
+- `pub write_epoch` · L915 — Returns the current metadata-write epoch (lock-free).
+- `pub record_path_write` · L921 — Records that a metadata write started on `path`, advancing `WRITE_EPOCH`.
+- `pub was_written_since` · L938 — Returns true if a metadata write touched `path` after `since_epoch`.
+- `temp_sidecar_path` · L948 — Unique temporary sidecar path preserving the `.xmp` extension so `ExifTool` infers XMP format.
+- `publish_new_sidecar` · L957 — Publishes `temp` to a new `sidecar` without overwriting one that appeared meanwhile.
+- `write_to_resolved` · L977 — Writes `tag_args` to the file or its already-resolved XMP sidecar target under `ActiveWriteGuard` + `path_lock`.
+- `write_to_locked` · L1025 — Writes `tag_args` to the file or its XMP sidecar while the caller already holds `path_lock(image_path)`.
+- `write_to` · L1038 — Writes `tag_args` to the file or its XMP sidecar depending on format. `has_values`: false when only deleting,
+- *struct* `PreservedMwgRegions` · L1045 — Preserved non-face MWG regions read from the target's existing `XMP-mwg-rs:RegionInfo`.
+- `is_non_face_region_json` · L1051 — Returns true if a JSON MWG region object has a present, non-empty `Type` different from `Face` (case-insensitive).
+- `parse_preserved_mwg_regions_with` · L1064 — Parses `ExifTool` `-j -struct -n -XMP-mwg-rs:RegionInfo` output and keeps only non-face MWG regions.
+- `parse_preserved_mwg_regions` · L1091
+- *enum* `MwgProbe` · L1096
+- `mwg_preservation_probe` · L1104 — Decides whether `write_metadata` needs to invoke `ExifTool` to read non-face MWG regions before writing face regions.
+- `read_preserved_mwg_regions` · L1118 — Reads `XMP-mwg-rs:RegionInfo` from `source` via the persistent `ExifTool` pool using `-j -struct -n`.
+- `iptc_utf8_recode_prefix` · L1145 — Écrit les modifications `update` en une seule commande `ExifTool` :
+- `pub write_metadata` · L1162
+- `pub write_metadata_locked` · L1168 — Writes `update` to `image_path` (or its sidecar) while the caller already holds `path_lock(image_path)`.
+- `struct_value` · L1232 — Escapes a value inside an `ExifTool` structure (`{Field=value,...}`): syntax characters, `#` (comment start),
+- `json_to_exiftool_struct` · L1247 — Serializes a `serde_json::Value` into `ExifTool`'s `{Key=val,...}` / `[...]` struct syntax.
+- `region_args` · L1266 — Zones de visage : la structure entière est remplacée (liste vide : supprimée, sauf si des régions MWG non-visage sont préservées).
+- `lang_alt_tag` · L1307 — Nom d'une propriété XMP « liste de langues » à écrire. Valeur non vide : seule l'entrée `x-default` est remplacée, les traductions
+- `metadata_args` · L1312 — Arguments `ExifTool` des mots-clés, du titre et de la description de `update`.
+- `pub writes_in_file` · L1435 — Le fichier lui-même est écrit (JPEG, HEIC), et pas un sidecar XMP : seul ce cas permet d'effacer le GPS de l'EXIF.
+- `pub write_marking` · L1441 — Writes rating, color label and/or pick flag via `ExifTool`, acquiring `path_lock(image_path)`.
+- `pub write_marking_locked` · L1447 — Writes rating, color label and/or pick flag while the caller already holds `path_lock(image_path)`.
+- `orientation_args` · L1484 — Arguments of a lossless rotation (see orientation.rs): XMP `tiff:Orientation` always, and in a JPEG the EXIF `Orientation` of IFD0 too.
+- `pub write_orientation` · L1492 — Lossless rotation: only the orientation tags change (see `orientation_args`), the image data is never touched.
+- `pub write_orientation_locked` · L1497 — Lossless rotation when the caller already holds `path_lock(image_path)` (e.g. `rotate_photo` reading and writing atomically).
 
 ## face_detect.rs (34)
 
@@ -497,7 +504,7 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `pub AttributionSummary` · L208
 - `pub attribute_faces` · L216 — Attribue les visages non confirmés qui ont une empreinte (« inconnu », « suggéré », « auto ») : ceux des photos `photo_ids`, ou tous.
 
-## faces.rs (105)
+## faces.rs (106)
 
 - *struct* `pub FaceRegion` · L22 — Zone de visage lue dans un fichier : coin haut-gauche et taille normalisés, repère de l'image stockée. `name` : None pour un visage sans no…
 - *struct* `pub PhotoFaces` · L31 — Ce que la lecture d'un fichier apprend sur ses visages : orientation EXIF (1 à 8) et zones (None : lecture des visages désactivée).
@@ -526,86 +533,87 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `auto_link_person` · L463 — Liaison automatique d'une personne non liée : au nœud de l'arbre qui porte son nom, s'il est le seul et n'est lié à aucune autre personne.
 - `pub has_face_scans` · L486 — Returns true when at least one face scan record exists, so callers can skip per-photo geometry checks otherwise.
 - `mark_geometry_change` · L491 — Marks a re-read photo's face scan for review if its aspect ratio changed since the scan (pixel rotation, crop).
-- `pub store_photo_faces` · L505 — Persists orientation, geometry change status, and imported face regions for each photo by path.
-- `pub store_photo_faces_by_id` · L515 — Checks face scan geometry (when `check_geometry` is true) and reconciles imported face regions for one `photo_id`.
-- `pub finish_touched_persons` · L570 — Runs automatic person-to-keyword linking for all persons touched during a batch.
-- `store_photo_faces_in` · L576 — Body of `store_photo_faces`, inside the caller's transaction: any database error aborts the whole batch.
-- *struct* `pub FaceCover` · L595 — Visage représentatif d'une personne : de quoi découper sa vignette dans la miniature de la photo (orientation à appliquer à la zone).
-- *struct* `pub PersonInfo` · L607
-- `pub get_persons` · L623 — Toutes les personnes, avec leur nombre de photos au catalogue (0 pour une personne en attente d'attribution) et leur visage représentatif
-- `pub get_face_index` · L694 — Paires (photo, personne) de tout le catalogue : sert au filtre « Personnes » de la grille.
-- `pub get_face_counts` · L715 — Number of faces per photo (every photo of the catalogue that has at least one; a photo absent from the list has none): feeds the face-count
-- *struct* `pub FaceInfo` · L731
-- *struct* `pub PhotoFacesInfo` · L743
-- `pub get_photo_faces` · L752 — Visages d'une photo (repère de l'image stockée) et son orientation EXIF. Les visages « filtrés » ne sont jamais renvoyés ; les « ignorés » …
-- `pub link_person_keyword` · L798 — Relie une personne à un nœud de l'arbre des mots-clés (None : la délie). Un nœud ne peut être lié qu'à une seule personne
-- *struct* `pub FaceItem` · L823 — Visage de la vue Visages : de quoi découper sa vignette (chemin de la photo, orientation), son état et son nom (personne attribuée,
-- `pub get_faces_for_photos` · L846 — Visages des photos `photo_ids` (celles affichées dans la vue Photos). Les photos « à revérifier » sont écartées jusqu'à leur rescan (§4.2).
-- `pub get_face_scan_index` · L892 — Statut de scan des photos (filtre de la vue Photos) : (photo, à revérifier ?) pour les photos scannées avec le modèle actuel ou à revérifie…
-- `pub in_transaction` · L906 — Exécute `body` dans une transaction : validée si `body` réussit, annulée sinon (y compris en cas de panique). Une erreur de validation est
-- `ids_json` · L913
-- `pub confirm_faces` · L919 — Valider : les visages attribués automatiquement ou suggérés deviennent « confirmés » pour leur personne. Renvoie le nombre de visages valid…
-- `valid_person_name` · L933 — Caractères refusés dans un nom de personne (mêmes règles que les mots-clés : séparateurs de niveaux et de liste).
-- `resolve_person` · L942 — Personne désignée pour « Nommer » : une personne existante (`person_id`), la personne d'un mot-clé de l'arbre (`keyword_id` : créée et reli…
-- `pub assign_faces` · L995 — Nommer : les visages deviennent « confirmés » pour la personne désignée (voir `resolve_person`). Renvoie l'identifiant de la personne.
-- `set_faces_unknown_in` · L1020 — Inconnu : la personne attribuée ou suggérée est retirée ; le visage reste inconnu (`unknown_locked`) : l'attribution ne le propose plus à
-- `pub set_faces_unknown` · L1031
-- `pub ignore_faces` · L1039 — Ignorer : visage écarté volontairement (inconnu dans la foule, faux visage) ; il n'est plus attribué ni proposé.
-- `pub unignore_faces` · L1053 — Ne plus ignorer : le visage redevient « inconnu » (la prochaine attribution peut le reconnaître).
-- `pub mark_faces_not_a_face` · L1066 — N'est pas un visage : fausse détection. Comme « ignoré », le visage n'est ni attribué, ni proposé, ni écrit dans les fichiers (une zone déjà
-- `pub unmark_faces_not_a_face` · L1080 — Annule « N'est pas un visage » : le visage redevient « inconnu » (la prochaine attribution peut le reconnaître).
-- *struct* `pub FaceSnapshot` · L1092 — Review state of one face, as captured before an action so that the action can be undone (Ctrl+Z in the Faces view).
-- `pub snapshot_faces` · L1104 — Captures the review state of `face_ids` (see `restore_faces`).
-- `person_exists` · L1129
-- `pub restore_faces_in` · L1139 — Puts faces back in the state captured by `snapshot_faces`. A person deleted since then is dropped (a confirmed face whose person was
-- `pub restore_faces` · L1175
-- *struct* `pub DeletedFaceSnapshot` · L1183 — Full row of a deleted face, captured before `delete_faces` so an undo can re-insert it with its original id, embeddings and write state.
-- `pub snapshot_full_faces_in` · L1210
-- `pub snapshot_full_faces` · L1256 — Captures full face rows before `delete_faces` (see `restore_deleted_faces`).
-- `pub restore_deleted_faces_in` · L1263 — Re-inserts faces captured by `snapshot_full_faces`, keeping their original id and recomputing pending write flags (`dirty` / `photo_face_wr…
-- `pub restore_deleted_faces` · L1332
-- `pub undo_manual_face_in` · L1339 — Undoes `add_manual_face`: deletes the inserted face without queuing a spurious `photo_face_writes` entry if it was never written to disk.
-- `pub undo_manual_face` · L1357
-- `pub recognize_faces` · L1366 — Attribution sans nouveau scan (après une révision ou un changement de seuil) : seulement les empreintes en base, pas d'ONNX.
-- *struct* `pub FaceWritePlan` · L1377 — Ce qu'une écriture doit mettre dans un fichier pour ses visages : zones nommées et mots-clés actifs qui en découlent.
-- `pub has_pending_face_write` · L1390 — La photo a des visages à écrire (visage modifié, ou zone à retirer).
-- `id_set` · L1399
-- `pub plan_face_write` · L1409 — Plan d'écriture des visages d'une photo :
-- `pub finish_face_write` · L1445 — Après une écriture vérifiée : mots-clés posés par la reconnaissance notés (ou oubliés), visages de la photo écrits.
-- `pub mark_photo_for_write` · L1458 — Photo dont un visage nommé disparaît de la base (rescan, effacement) : sa zone est à retirer du fichier.
-- `pub get_pending_face_writes` · L1464 — Photos dont les visages attendent d'être écrits dans les fichiers : (identifiant, chemin).
-- `pub discard_pending_face_writes` · L1475 — Abandonner les visages en attente d'écriture : chaque photo concernée retrouve les visages que son fichier contient. Les modifications
-- `pending_face_writes` · L1514 — Photos dont les visages attendent d'être écrits : (identifiant, chemin).
-- *struct* `pub KeywordChange` · L1526
-- *struct* `pub FaceKeywordConflict` · L1533 — Mot-clé d'une personne retiré à la main d'une photo alors qu'un de ses visages nommés y reste (spec §6.3).
-- `pub face_keyword_conflicts` · L1543 — Avant d'appliquer des mots-clés modifiés : retraits qui contredisent un visage nommé (mot-clé présent sur la photo, absent de la nouvelle l…
-- `pub erase_face_data` · L1576 — « Effacer les données de visages » : les visages des photos sont supprimés de la base, les photos redeviennent « non scannées » et sont
-- `pub cluster_unknown_faces` · L1601 — Groupes de visages inconnus qui se ressemblent, parmi ceux des photos `photo_ids` (vue de gestion) : DBSCAN sur leurs empreintes. Deux visa…
-- `pub rename_person` · L1628 — Renomme une personne non reliée à un mot-clé (pour une personne reliée, le nom affiché et écrit est celui du mot-clé : c'est lui qu'on reno…
-- `pub set_person_alias` · L1652 — Alias d'une personne (None ou texte vide : retiré). Affichage seulement : les fichiers et le filtre Personnes gardent le nom du mot-clé.
-- `pub set_person_hidden` · L1662 — Masque ou affiche une personne : masquée, elle n'est plus attribuée ni proposée (`face_recognize::attribute_faces`), et l'interface la cach…
-- `pub set_person_cover` · L1671 — Visage représentatif choisi par l'utilisateur (vue de gestion) : il doit être attribué à cette personne.
-- *struct* `pub PersonDeleteInfo` · L1684 — Ce que la suppression d'une personne touche (fenêtre d'alerte) : visages encore rattachés et photos qui les portent.
-- `pub person_delete_info` · L1691
-- `pub delete_person` · L1711 — Supprime une personne et ses caractéristiques de reconnaissance (ses visages confirmés ne servent plus de référence). Ses visages restants
-- `delete_person_rows` · L1720 — Suppression d'une personne en base (voir `delete_person`), dans la transaction de l'appelant.
-- `merge_rows` · L1739 — Fusion en base (voir `merge_persons`), dans la transaction de l'appelant.
-- `undo_merge_rows` · L1772 — Annulation en base (voir `undo_person_merge`), dans la transaction de l'appelant. `person` : nom, clé du nom, mot-clé lié, visage représent…
-- *struct* `pub MergeResult` · L1807 — Résultat d'une fusion : identifiant du journal (pour l'annuler) et nombre de visages passés à la personne gardée.
-- `pub merge_persons` · L1816 — Fusionne `from_person_id` dans `into_person_id` : les visages de la première passent à la seconde (à réécrire : nom des zones et mot-clé
-- *struct* `pub MergeInfo` · L1831 — Fusion annulable, absorbée par une personne (menu de cette personne).
-- `pub get_person_merges` · L1839
-- `pub undo_person_merge` · L1860 — Annule une fusion : la personne absorbée est recréée (même identifiant, nom, masquage ; mot-clé lié s'il existe encore et n'a pas été relié
-- `pub get_persons_without_faces` · L1882 — Personnes sans aucun visage attribué (« Nettoyer les personnes sans visage », Paramètres > Visages) : (identifiant, nom affiché).
-- `pub delete_persons` · L1897 — Supprime plusieurs personnes (nettoyage), comme `delete_person`. Renvoie le nombre de personnes supprimées.
-- `pub add_manual_face` · L1915 — Ajoute une zone dessinée à la main sur une photo (`rect` : x, y, w, h normalisés, repère de l'image STOCKÉE) pour la personne désignée
-- `pub delete_faces` · L1948 — Supprime des zones de visage (plein écran) : les photos dont une zone nommée disparaît sont à réécrire. Un visage détecté supprimé peut
-- `pub person_covers_dir` · L1964 — Dossier des vignettes de la vue Personnes (dans les données de l'application, déplacé avec elles).
-- `remove_person_covers` · L1969 — Supprime les vignettes d'une personne, sauf `keep` (la vignette à jour).
-- `pub get_person_cover` · L1984 — Vignette d'une personne pour la vue Personnes : son visage représentatif (choisi, à défaut le plus grand), recadré en carré autour du visage
-- `render_face_cover` · L2014 — Recadre le visage `rect` (normalisé, repère de l'image stockée) dans un carré de 1,6 fois son plus grand côté, depuis l'original décodé à u…
+- `pub store_photo_faces` · L506 — Persists orientation, geometry change status, and imported face regions for each photo by path.
+- `pub store_photo_faces_by_id` · L516 — Checks face scan geometry (when `check_geometry` is true) and reconciles imported face regions for one `photo_id`.
+- `pub finish_touched_persons` · L571 — Runs automatic person-to-keyword linking for all persons touched during a batch.
+- `pub store_photo_faces_in` · L577 — Body of `store_photo_faces`, inside the caller's transaction: any database error aborts the whole batch.
+- *struct* `pub FaceCover` · L596 — Visage représentatif d'une personne : de quoi découper sa vignette dans la miniature de la photo (orientation à appliquer à la zone).
+- *struct* `pub PersonInfo` · L608
+- `pub get_persons` · L624 — Toutes les personnes, avec leur nombre de photos au catalogue (0 pour une personne en attente d'attribution) et leur visage représentatif
+- `pub get_face_index` · L695 — Paires (photo, personne) de tout le catalogue : sert au filtre « Personnes » de la grille.
+- `pub get_face_counts` · L716 — Number of faces per photo (every photo of the catalogue that has at least one; a photo absent from the list has none): feeds the face-count
+- *struct* `pub FaceInfo` · L732
+- *struct* `pub PhotoFacesInfo` · L744
+- `pub get_photo_faces` · L753 — Visages d'une photo (repère de l'image stockée) et son orientation EXIF. Les visages « filtrés » ne sont jamais renvoyés ; les « ignorés » …
+- `pub link_person_keyword` · L799 — Relie une personne à un nœud de l'arbre des mots-clés (None : la délie). Un nœud ne peut être lié qu'à une seule personne
+- *struct* `pub FaceItem` · L824 — Visage de la vue Visages : de quoi découper sa vignette (chemin de la photo, orientation), son état et son nom (personne attribuée,
+- `pub get_faces_for_photos` · L847 — Visages des photos `photo_ids` (celles affichées dans la vue Photos). Les photos « à revérifier » sont écartées jusqu'à leur rescan (§4.2).
+- `pub get_face_scan_index` · L893 — Statut de scan des photos (filtre de la vue Photos) : (photo, à revérifier ?) pour les photos scannées avec le modèle actuel ou à revérifie…
+- `pub in_transaction` · L907 — Exécute `body` dans une transaction : validée si `body` réussit, annulée sinon (y compris en cas de panique). Une erreur de validation est
+- `ids_json` · L914
+- `pub confirm_faces` · L920 — Valider : les visages attribués automatiquement ou suggérés deviennent « confirmés » pour leur personne. Renvoie le nombre de visages valid…
+- `valid_person_name` · L934 — Caractères refusés dans un nom de personne (mêmes règles que les mots-clés : séparateurs de niveaux et de liste).
+- `resolve_person` · L943 — Personne désignée pour « Nommer » : une personne existante (`person_id`), la personne d'un mot-clé de l'arbre (`keyword_id` : créée et reli…
+- `pub assign_faces` · L996 — Nommer : les visages deviennent « confirmés » pour la personne désignée (voir `resolve_person`). Renvoie l'identifiant de la personne.
+- `set_faces_unknown_in` · L1021 — Inconnu : la personne attribuée ou suggérée est retirée ; le visage reste inconnu (`unknown_locked`) : l'attribution ne le propose plus à
+- `pub set_faces_unknown` · L1032
+- `pub ignore_faces` · L1040 — Ignorer : visage écarté volontairement (inconnu dans la foule, faux visage) ; il n'est plus attribué ni proposé.
+- `pub unignore_faces` · L1054 — Ne plus ignorer : le visage redevient « inconnu » (la prochaine attribution peut le reconnaître).
+- `pub mark_faces_not_a_face` · L1067 — N'est pas un visage : fausse détection. Comme « ignoré », le visage n'est ni attribué, ni proposé, ni écrit dans les fichiers (une zone déjà
+- `pub unmark_faces_not_a_face` · L1081 — Annule « N'est pas un visage » : le visage redevient « inconnu » (la prochaine attribution peut le reconnaître).
+- *struct* `pub FaceSnapshot` · L1093 — Review state of one face, as captured before an action so that the action can be undone (Ctrl+Z in the Faces view).
+- `pub snapshot_faces` · L1105 — Captures the review state of `face_ids` (see `restore_faces`).
+- `person_exists` · L1130
+- `pub restore_faces_in` · L1140 — Puts faces back in the state captured by `snapshot_faces`. A person deleted since then is dropped (a confirmed face whose person was
+- `pub restore_faces` · L1176
+- *struct* `pub DeletedFaceSnapshot` · L1184 — Full row of a deleted face, captured before `delete_faces` so an undo can re-insert it with its original id, embeddings and write state.
+- `pub snapshot_full_faces_in` · L1211
+- `pub snapshot_full_faces` · L1257 — Captures full face rows before `delete_faces` (see `restore_deleted_faces`).
+- `pub restore_deleted_faces_in` · L1264 — Re-inserts faces captured by `snapshot_full_faces`, keeping their original id and recomputing pending write flags (`dirty` / `photo_face_wr…
+- `pub restore_deleted_faces` · L1333
+- `pub undo_manual_face_in` · L1340 — Undoes `add_manual_face`: deletes the inserted face without queuing a spurious `photo_face_writes` entry if it was never written to disk.
+- `pub undo_manual_face` · L1358
+- `pub recognize_faces` · L1367 — Attribution sans nouveau scan (après une révision ou un changement de seuil) : seulement les empreintes en base, pas d'ONNX.
+- *struct* `pub FaceWritePlan` · L1378 — Ce qu'une écriture doit mettre dans un fichier pour ses visages : zones nommées et mots-clés actifs qui en découlent.
+- `photo_faces_snapshot` · L1393
+- `pub has_pending_face_write` · L1400 — La photo a des visages à écrire (visage modifié, ou zone à retirer).
+- `id_set` · L1409
+- `pub plan_face_write` · L1419 — Plan d'écriture des visages d'une photo :
+- `pub finish_face_write` · L1459 — After a verified write: updates `face_keywords` to match what was written, and clears `dirty` / `photo_face_writes`
+- `pub mark_photo_for_write` · L1474 — Photo dont un visage nommé disparaît de la base (rescan, effacement) : sa zone est à retirer du fichier.
+- `pub get_pending_face_writes` · L1480 — Photos dont les visages attendent d'être écrits dans les fichiers : (identifiant, chemin).
+- `pub discard_pending_face_writes` · L1491 — Abandonner les visages en attente d'écriture : chaque photo concernée retrouve les visages que son fichier contient. Les modifications
+- `pending_face_writes` · L1530 — Photos dont les visages attendent d'être écrits : (identifiant, chemin).
+- *struct* `pub KeywordChange` · L1542
+- *struct* `pub FaceKeywordConflict` · L1549 — Mot-clé d'une personne retiré à la main d'une photo alors qu'un de ses visages nommés y reste (spec §6.3).
+- `pub face_keyword_conflicts` · L1559 — Avant d'appliquer des mots-clés modifiés : retraits qui contredisent un visage nommé (mot-clé présent sur la photo, absent de la nouvelle l…
+- `pub erase_face_data` · L1592 — « Effacer les données de visages » : les visages des photos sont supprimés de la base, les photos redeviennent « non scannées » et sont
+- `pub cluster_unknown_faces` · L1617 — Groupes de visages inconnus qui se ressemblent, parmi ceux des photos `photo_ids` (vue de gestion) : DBSCAN sur leurs empreintes. Deux visa…
+- `pub rename_person` · L1644 — Renomme une personne non reliée à un mot-clé (pour une personne reliée, le nom affiché et écrit est celui du mot-clé : c'est lui qu'on reno…
+- `pub set_person_alias` · L1668 — Alias d'une personne (None ou texte vide : retiré). Affichage seulement : les fichiers et le filtre Personnes gardent le nom du mot-clé.
+- `pub set_person_hidden` · L1678 — Masque ou affiche une personne : masquée, elle n'est plus attribuée ni proposée (`face_recognize::attribute_faces`), et l'interface la cach…
+- `pub set_person_cover` · L1687 — Visage représentatif choisi par l'utilisateur (vue de gestion) : il doit être attribué à cette personne.
+- *struct* `pub PersonDeleteInfo` · L1700 — Ce que la suppression d'une personne touche (fenêtre d'alerte) : visages encore rattachés et photos qui les portent.
+- `pub person_delete_info` · L1707
+- `pub delete_person` · L1727 — Supprime une personne et ses caractéristiques de reconnaissance (ses visages confirmés ne servent plus de référence). Ses visages restants
+- `delete_person_rows` · L1736 — Suppression d'une personne en base (voir `delete_person`), dans la transaction de l'appelant.
+- `merge_rows` · L1755 — Fusion en base (voir `merge_persons`), dans la transaction de l'appelant.
+- `undo_merge_rows` · L1788 — Annulation en base (voir `undo_person_merge`), dans la transaction de l'appelant. `person` : nom, clé du nom, mot-clé lié, visage représent…
+- *struct* `pub MergeResult` · L1823 — Résultat d'une fusion : identifiant du journal (pour l'annuler) et nombre de visages passés à la personne gardée.
+- `pub merge_persons` · L1832 — Fusionne `from_person_id` dans `into_person_id` : les visages de la première passent à la seconde (à réécrire : nom des zones et mot-clé
+- *struct* `pub MergeInfo` · L1847 — Fusion annulable, absorbée par une personne (menu de cette personne).
+- `pub get_person_merges` · L1855
+- `pub undo_person_merge` · L1876 — Annule une fusion : la personne absorbée est recréée (même identifiant, nom, masquage ; mot-clé lié s'il existe encore et n'a pas été relié
+- `pub get_persons_without_faces` · L1898 — Personnes sans aucun visage attribué (« Nettoyer les personnes sans visage », Paramètres > Visages) : (identifiant, nom affiché).
+- `pub delete_persons` · L1913 — Supprime plusieurs personnes (nettoyage), comme `delete_person`. Renvoie le nombre de personnes supprimées.
+- `pub add_manual_face` · L1931 — Ajoute une zone dessinée à la main sur une photo (`rect` : x, y, w, h normalisés, repère de l'image STOCKÉE) pour la personne désignée
+- `pub delete_faces` · L1964 — Supprime des zones de visage (plein écran) : les photos dont une zone nommée disparaît sont à réécrire. Un visage détecté supprimé peut
+- `pub person_covers_dir` · L1980 — Dossier des vignettes de la vue Personnes (dans les données de l'application, déplacé avec elles).
+- `remove_person_covers` · L1985 — Supprime les vignettes d'une personne, sauf `keep` (la vignette à jour).
+- `pub get_person_cover` · L2000 — Vignette d'une personne pour la vue Personnes : son visage représentatif (choisi, à défaut le plus grand), recadré en carré autour du visage
+- `render_face_cover` · L2030 — Recadre le visage `rect` (normalisé, repère de l'image stockée) dans un carré de 1,6 fois son plus grand côté, depuis l'original décodé à u…
 
-## geolocation.rs (17)
+## geolocation.rs (18)
 
 - `pub init_schema` · L22
 - *struct* `pub GeoPhoto` · L38
@@ -618,12 +626,13 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `GeoWriteError` · L102
 - `GeoWriteError::from` · L108
 - `pub verify_gps_write` · L113
-- `write_one` · L125 — Écriture d'une photo, puis relecture et mise à jour de la base. `restore` : Some(coordonnées) pour restaurer, None pour effacer.
-- `load_targets` · L168 — Photos visées : (identifiant, chemin, coordonnées en base).
-- `run` · L182
-- `run_command` · L238
-- `pub erase_geolocation` · L249 — Efface la géolocalisation des photos (coordonnées sauvegardées avant). Avec `task_id`, tâche de la file (progression, arrêt).
-- `pub restore_geolocation` · L255 — Réécrit les coordonnées sauvegardées des photos. Avec `task_id`, tâche de la file (progression, arrêt).
+- `write_one_with` · L126 — Writes GPS coordinates (or erases them when `restore` is None), verifies read-back, and updates the catalog
+- `write_one` · L180
+- `load_targets` · L185 — Photos visées : (identifiant, chemin, coordonnées en base).
+- `run` · L199
+- `run_command` · L255
+- `pub erase_geolocation` · L266 — Efface la géolocalisation des photos (coordonnées sauvegardées avant). Avec `task_id`, tâche de la file (progression, arrêt).
+- `pub restore_geolocation` · L272 — Réécrit les coordonnées sauvegardées des photos. Avec `task_id`, tâche de la file (progression, arrêt).
 
 ## hash_tasks.rs (37)
 
@@ -833,7 +842,7 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `csv_field` · L728 — Champ CSV entre guillemets. Une valeur qui commence par = + - @ est précédée d'une apostrophe : sinon Excel la prendrait pour une formule.
 - `pub write_report` · L738 — Écrit le rapport dans `directory` (« photoboggan-integrity-AAAAMMJJ-HHMMSS.txt », jamais d'écrasement) et renvoie le chemin du fichier.
 
-## keywords.rs (44)
+## keywords.rs (47)
 
 - *struct* `pub KeywordNode` · L26 — Nœud de l'arbre envoyé à l'interface (`parent_id` 0 = premier niveau).
 - `pub init_schema` · L34 — Crée les tables à l'ouverture de la base (sans toucher aux données existantes). Appelée par `db::init_db`, après la création de `photos`.
@@ -864,23 +873,26 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `push_failure` · L404
 - *struct* `pub WriteEnv` · L410 — What a batch write needs from the application, given by the commands (`WriteEnv::of`) so that the write logic (`run_write`, `run_rename`,
 - `WriteEnv::of` · L420
-- `run_write` · L432
-- `pub apply_metadata_changes` · L682 — Écrit dans les fichiers, en une seule écriture par fichier, ce que chaque élément demande : l'ensemble final de ses mots-clés, son titre,
-- `validate_name` · L704 — Nom nettoyé (espaces de début et de fin retirés) ; `invalid_name` s'il est vide ou contient un caractère refusé.
-- `pub create_keyword` · L713 — Crée un mot-clé sous `parent_id` (0 = premier niveau). Erreurs : `invalid_name`, `unknown_parent`, `duplicate` (un frère de même nom existe…
-- `subtree_ids` · L736 — Le mot-clé et tous ses descendants.
-- *struct* `pub KeywordDeleteInfo` · L753
-- `pub get_keyword_delete_info` · L762 — Ce que supprimer un mot-clé (et son sous-arbre) entraînerait : de quoi remplir la fenêtre de confirmation.
-- `photos_carrying` · L781 — Photos du catalogue qui portent au moins un des mots-clés `ids`, chacune avec l'ensemble de ses mots-clés actifs moins ceux de `dropped`
-- `restore_person_links` · L810 — Relie de nouveau les personnes déliées par une suppression qui n'a pas abouti (le mot-clé reste dans l'arbre). Au mieux : un échec est trac…
-- `pub delete_subtree` · L825 — Retire de l'arbre le mot-clé et ses descendants, avec leurs associations (une seule transaction).
-- `run_delete` · L840
-- `pub delete_keyword` · L896 — Supprime un mot-clé et son sous-arbre : il est retiré des fichiers de toutes les photos qui le portent, puis de l'arbre.
-- `run_rename` · L910
-- `pub rename_keyword` · L958 — Renomme un mot-clé dans l'arbre et réécrit les fichiers des photos qui le portent, lui ou l'un de ses descendants (même mécanisme que l'app…
-- `pub set_metadata_read_order` · L978 — Sets the reading priority of one metadata kind (`kind`: "keywords", "title", "description", "rating", "color", "pick", "gps", "faces",
+- *struct* `VerifiedWrite` · L432
+- *enum* `WriteOutcome` · L438
+- `run_write` · L448
+- `run_write_locked` · L458
+- `pub apply_metadata_changes` · L717 — Écrit dans les fichiers, en une seule écriture par fichier, ce que chaque élément demande : l'ensemble final de ses mots-clés, son titre,
+- `validate_name` · L739 — Nom nettoyé (espaces de début et de fin retirés) ; `invalid_name` s'il est vide ou contient un caractère refusé.
+- `pub create_keyword` · L748 — Crée un mot-clé sous `parent_id` (0 = premier niveau). Erreurs : `invalid_name`, `unknown_parent`, `duplicate` (un frère de même nom existe…
+- `subtree_ids` · L771 — Le mot-clé et tous ses descendants.
+- *struct* `pub KeywordDeleteInfo` · L788
+- `pub get_keyword_delete_info` · L797 — Ce que supprimer un mot-clé (et son sous-arbre) entraînerait : de quoi remplir la fenêtre de confirmation.
+- `photos_carrying` · L816 — Photos du catalogue qui portent au moins un des mots-clés `ids`, chacune avec l'ensemble de ses mots-clés actifs moins ceux de `dropped`
+- `restore_person_links` · L845 — Relie de nouveau les personnes déliées par une suppression qui n'a pas abouti (le mot-clé reste dans l'arbre). Au mieux : un échec est trac…
+- `pub delete_subtree` · L860 — Retire de l'arbre le mot-clé et ses descendants, avec leurs associations (une seule transaction).
+- `run_delete` · L875
+- `pub delete_keyword` · L932 — Supprime un mot-clé et son sous-arbre : il est retiré des fichiers de toutes les photos qui le portent, puis de l'arbre.
+- `run_rename` · L946
+- `pub rename_keyword` · L993 — Renomme un mot-clé dans l'arbre et réécrit les fichiers des photos qui le portent, lui ou l'un de ses descendants (même mécanisme que l'app…
+- `pub set_metadata_read_order` · L1013 — Sets the reading priority of one metadata kind (`kind`: "keywords", "title", "description", "rating", "color", "pick", "gps", "faces",
 
-## library_sync.rs (22)
+## library_sync.rs (30)
 
 - `pub is_running` · L24 — Une synchronisation est en cours (le changement d'emplacement des données est alors refusé).
 - *struct* `RunningGuard` · L28
@@ -896,16 +908,24 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `pub find_externally_modified` · L102 — Returns the paths from `targets` whose current `effective_modified_millis` differs from `expected_effective_modified`.
 - `pub store_modified` · L117 — Stores the modification date (ms) of files, by path (one transaction: all or nothing), without marking them as read.
 - *struct* `pub ReadPhoto` · L130 — Photo metadata read from disk on a worker thread, ready to persist in one SQLite transaction.
-- `pub read_since` · L140 — Files under `root` read since `since` (ms), with the size and modification date they had then: path -> (size, modified).
-- `pub already_read` · L152 — The file was read by the scan being resumed and has not changed since (same size and modification date): it can be skipped.
-- `pub store_read_batch` · L158 — Persists a batch of read photos (rows, orientation, dates, hierarchical keywords, faces) in one SQLite transaction.
-- `delete_photos` · L204 — Retire des photos du catalogue, par chemin (une transaction : tout ou rien).
-- `pub is_photo_file` · L219
-- `pub read_photo` · L231 — Reads a photo's metadata from disk, along with its timestamps, hierarchical keywords, and face regions.
-- `is_excluded` · L280 — The path is one of the `excluded` folders or lies inside one.
-- `pub sync_library` · L296 — Compare les dossiers suivis au catalogue :
+- `pub read_since` · L142 — Files under `root` read since `since` (ms), with the size and modification date they had then: path -> (size, modified).
+- `pub already_read` · L154 — The file was read by the scan being resumed and has not changed since (same size and modification date): it can be skipped.
+- `pub store_read_batch` · L161 — Persists a batch of read photos (rows, orientation, dates, hierarchical keywords, faces) in one SQLite transaction.
+- `delete_photos` · L222 — Retire des photos du catalogue, par chemin (une transaction : tout ou rien).
+- `pub is_photo_file` · L237
+- `pub active_sidecar_snapshot` · L248 — Snapshot of an image's active XMP sidecar `(path, len, modified_millis)`, if any.
+- `pub read_photo` · L256 — Reads a photo's metadata from disk, along with its timestamps, hierarchical keywords, and face regions.
+- `read_photo_with` · L260
+- *struct* `KnownPhoto` · L319
+- `xmp_lookup_key` · L326
+- `sidecar_needs_reread` · L334 — Returns true when an active sidecar mtime indicates an external sidecar edit not yet reflected in `effective_modified`.
+- *enum* `CaseRenameMatch` · L342
+- `resolve_case_rename` · L352 — Resolves a walked `new_path` against `known` on case-insensitive filesystems (Windows):
+- `apply_case_renames` · L377 — Applies case-only path renames in one transaction so photos keep their `id` (albums, faces, embeddings, hashes).
+- `is_excluded` · L391 — The path is one of the `excluded` folders or lies inside one.
+- `pub sync_library` · L407 — Compare les dossiers suivis au catalogue :
 
-## main.rs (198)
+## main.rs (199)
 
 - *struct* `pub AppDataPaths` · L62
 - `pub AppDataPaths::from_base` · L71
@@ -977,134 +997,135 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `update_photos_marking` · L956 — Note, couleur et/ou fanion pick d'un lot de photos, en une commande (directe, ou tâche de la file avec `task_id` : progression et arrêt).
 - `mark_photo_for_resync` · L1031 — Marks `id` in the catalog (`file_size = -1`) so the next incremental sync re-reads the photo and its sidecar.
 - `write_photo_marking_with` · L1041 — Marquage d'une photo : fichier (ou sidecar), puis base. `label` et `pick` déjà vérifiés ; `color_flag` : valeur enregistrée en base.
-- `write_photo_marking` · L1100
-- *struct* `RotatedPhoto` · L1115 — Photo turned by `rotate_photos`: its new `view_fix` (see `orientation::Resolved`), which the interface applies to the original it shows.
-- *struct* `RotationResult` · L1124
-- `rotate_photos` · L1135 — Lossless rotation of a batch of photos by `quarter_turns` (1: clockwise, -1: counterclockwise, 2: 180°): only the orientation tag changes
-- `rotate_photo_with` · L1187 — Rotation of one photo: tag written, read back, cached images dropped (they are oriented), then catalog. Returns the new `orientation`, `vie…
-- `rotate_photo` · L1231
-- *struct* `pub FileFailure` · L1236
-- *struct* `DeleteResult` · L1242
-- *struct* `CopyResult` · L1248
-- *struct* `pub CopyConflict` · L1260 — Fichier à copier dont le nom existe déjà dans le dossier de destination : de quoi poser la question à l'utilisateur (tailles, dates en mill…
-- *struct* `pub MovedFile` · L1270
-- *struct* `MoveResult` · L1276
-- `get_photo_details` · L1288 — Contenu de la fenêtre « Infos » du menu contextuel : fichier, EXIF, XMP et IPTC.
-- *struct* `PhotoSidecar` · L1293
-- `get_photo_sidecar` · L1300 — Active `.xmp` sidecar of `path`, if one exists on disk (used by the Info tab).
-- *struct* `FileDates` · L1309 — File dates read from the disk (milliseconds since 1970). `None` when the system does not provide them (creation date on some Linux file sys…
-- `get_file_dates` · L1315
-- `sidecar_to_trash` · L1329 — Sidecar XMP à supprimer avec une photo. « photo.jpg.xmp » (extension complète + .xmp) appartient à ce seul fichier. « photo.xmp » (nom comp…
-- `pub validate_new_name` · L1341 — Nom de fichier ou de dossier saisi par l'utilisateur : un seul niveau, sans caractère interdit par Windows (le même nom reste valide sous L…
-- `pub same_existing_file` · L1356 — True if both paths exist and are the very same file or folder: a case-only rename on Windows or macOS (`img.jpg` -> `IMG.jpg`), which is
-- `reserve_new_file` · L1362 — Creates `path` empty, only if nothing is there (atomic): the name is ours until a rename or copy replaces this placeholder. A file that
-- `rename_photo` · L1370 — Renomme une photo dans son dossier (l'extension est conservée : « IMG.2024.cr2 » + « vacances » -> « vacances.cr2 »). Son sidecar suit : « …
-- `rename_folder` · L1472 — Renomme un dossier de l'arborescence (sous-dossier d'un dossier suivi) sur place. Les photos qu'il contient (sous-dossiers compris) gardent…
-- `delete_photos_with` · L1542 — Suppression vers la corbeille de l'OS (crate `trash`) : le fichier est restaurable depuis la corbeille. Seules les photos du catalogue
-- `delete_photos` · L1605
-- *enum* `WindowsRoot` · L1621 — Windows : la corbeille n'existe que sur les disques fixes (HDD et SSD, y compris les disques externes que Windows voit comme fixes). Une cl…
-- `windows_root` · L1629 — Lecteur (« D:\ ») ou partage UNC d'un chemin, avec « / » ou « \ » et préfixes « \\?\ » acceptés.
-- `will_recycle_from_pre_delete_flags` · L1649 — Returns true when Windows Shell `PreDeleteItem` flags confirm the item will go to the Recycle Bin.
-- `is_windows_absolute_str` · L1656 — Returns true if `path` is an absolute Windows path (UNC/verbatim `\\...` or `//...`, or `<drive>:\` / `<drive>:/`),
-- `windows_shell_path` · L1664
-- `has_trash_for_root` · L1688
-- `pub has_trash` · L1710
-- `pub has_trash` · L1721
-- `trash_strict_on_sta` · L1726
-- `trash_strict` · L1810 — Moves `path` to the Windows Recycle Bin and aborts before deletion if Windows would permanently delete it.
-- `trash_strict` · L1844
-- `trash_or_delete_if_confirmed` · L1849 — Uses strict verified recycle when `has_trash` promised a Recycle Bin; falls back to `trash::delete` only when the UI already warned of perm…
-- `count_permanent_deletions` · L1860 — Nombre de ces chemins (fichiers ou dossiers) que la suppression n'enverra PAS à la corbeille mais effacera définitivement, d'après leur sup…
-- `is_folder_empty` · L1896 — Vrai si le dossier ne contient aucun fichier (sous-dossiers vides acceptés). Fichiers cachés compris, sauf les fichiers que l'OS recrée seul
-- `get_folder_unrecognized_files` · L1911 — Recense les fichiers présents dans le dossier qui ne sont ni des photos/vidéos gérées par l'application,
-- `delete_folder` · L1950 — Supprime un dossier de l'arborescence (sous-dossier d'un dossier suivi) vers la corbeille de l'OS, avec tout son contenu : sous-dossiers et
-- `tracked_root_is_reachable` · L2001 — A tracked folder is reachable only if the folder itself exists as a directory.
-- `pub is_inside_folder` · L2005
-- `remove_missing_photos` · L2013 — Lazy disk sync: the UI reports photos that failed to load; only genuinely missing files inside a reachable
-- `is_disposable_temp_leftover` · L2036 — Returns true for disposable temporary files (never the sole copy of an original).
-- `format_temp_leftovers_log` · L2045 — Formats the `temp-leftovers` log content, separating protected items (which may be the sole copy of an original)
-- `log_temp_leftovers` · L2090 — Logs crash-leftover temporary items found during sync to `<storage>/logs`, once per distinct set in a session.
-- `check_external_modifications` · L2114 — Checks whether any undo target file or its active sidecar was modified externally since the original action.
-- `sync_library` · L2124 — `excluded`: folders of paused scans, left for the scan to read when it is resumed.
-- `sidecar_already_taken` · L2146 — Réserve dans le dossier de destination le premier nom libre (« photo.jpg », puis « photo (1).jpg », « photo (2).jpg »…) en y créant un fich…
-- *struct* `pub Reserved` · L2153 — Name reserved by `reserve_destination`, and the sidecar that made the first choices unusable (to report: the photo gets another name).
-- `pub Reserved::sidecar_rename` · L2159
-- `pub reserve_destination` · L2168
-- `pub copy_sidecar_with` · L2206 — Copie aussi le sidecar XMP (`photo.jpg.xmp` ou `photo.xmp`) : note, couleur et mots-clés des formats autres que JPEG y sont stockés.
-- `pub copy_sidecar` · L2243
-- `pub lowercase_segments` · L2247
-- `set_verify_cross_drive_moves` · L2255
-- `pub flush_to_disk` · L2260 — Asks the system to write `path` physically to its disk (data and size), not just to its write cache.
-- `pub sync_parent_dir` · L2291 — Linux / macOS: a new or renamed file is durable only once its directory entry is, so the folder is flushed too (best effort: some file
-- `source_snapshot` · L2300
-- `copy_durably_with` · L2307 — Copies `source` to `target` (which must be a disposable temporary path), verifies that `source` kept the same
-- `copy_durably` · L2342 — `fs::copy`, then verifies source stability and flushes the copy to disk: once this returns, the copy is coherent and survives a power cut.
-- `file_sha256` · L2347 — Somme SHA-256 d'un fichier, lue par blocs (jamais le fichier entier en mémoire).
-- `pub files_have_same_hash` · L2361
-- `pub remove_copied_target` · L2372 — Déplace un fichier : renommage, ou copie puis suppression de l'original quand le renommage est impossible (autre disque, par exemple).
-- `temp_sibling_path` · L2385
-- `pub copy_atomically_to_reserved_verified` · L2397 — Copies `source` to a unique temporary file in `reserved_target`'s folder, flushes it to disk,
-- `pub copy_atomically_to_reserved` · L2418 — Copies `source` to a unique temporary file in `reserved_target`'s folder, flushes it to disk,
-- `rename_with_retry` · L2423 — Retries a rollback rename briefly in case an antivirus or indexer transiently holds a handle.
-- `pub replace_file_via_backup_with_rename` · L2439
-- `pub replace_file_via_backup` · L2516 — Replaces an existing `target` with `temp` in three reversible steps so the original is never lost on failure
-- `pub replace_file_via_trash_with` · L2524
-- `pub replace_file_via_trash` · L2539 — Replaces an existing `target` with `temp` by sending the previous file to the OS trash.
-- `move_file_via_copy` · L2543
-- `move_file` · L2581
-- `move_sidecar` · L2594 — XMP sidecar of a moved photo: `photo.jpg.xmp` is always moved with it. A compatible `photo.xmp` is moved when no sibling
-- *struct* `StagedSidecar` · L2615
-- `stage_sidecar_for_move` · L2622 — Phase 1 of a photo move: copies the source sidecar atomically to its reserved destination
-- `move_photo_with_sidecar_using` · L2652 — Moves a photo together with its sidecar in two phases: stage sidecar -> move photo -> remove source sidecar (if unshared).
-- *struct* `FileTaskProgress` · L2686 — Suivi d'une tâche de fichiers (déplacement, copie) lancée depuis la file de l'interface : publie l'avancement dans « scan-progress » (pondé…
-- `FileTaskProgress::new` · L2695
-- `FileTaskProgress::cancelled` · L2702
-- `FileTaskProgress::advance` · L2707 — À appeler après chaque fichier traité (réussi ou non) avec sa taille.
-- `FileTaskProgress::drop` · L2717
-- `carry_cache_file` · L2724 — Reporte un fichier du cache (miniature, aperçu RAW) sous son nouveau nom après un déplacement de la photo. Sans nouveau nom, ou si le renom…
-- `move_photos` · L2739 — Déplace des photos du catalogue vers un dossier de l'arborescence (suivi ou sous-dossier d'un dossier suivi), par glisser-déposer.
-- `pub find_copy_conflicts` · L2836 — Fichiers à copier dont le nom existe déjà dans `destination` (le fichier de la destination et celui à copier sont décrits pour la question …
-- `pub copy_replacing_verified_with` · L2863 — Copy that replaces an existing file: written under a temporary name in the destination folder, flushed to the disk,
-- `pub copy_replacing_verified` · L2895
-- `copy_replacing_with` · L2910
-- `pub copy_replacing` · L2918
-- `copy_photos_with_progress` · L2926 — Copie des fichiers originaux (pas des miniatures) dans un dossier. Un fichier déjà présent n'est écrasé que si l'utilisateur l'a demandé :
-- `copy_conflicts` · L2988 — Question « le fichier existe déjà » avant une copie vers un dossier choisi dans la boîte de dialogue de l'OS : liste des fichiers en confli…
-- `copy_photos` · L2993
-- `tracked_copy_conflicts` · L3002 — Même question pour une copie par glisser-déposer (dossier suivi ou sous-dossier).
-- `copy_photos_to_tracked_folder` · L3012 — Copie par glisser-déposer (Ctrl) vers un dossier de l'arborescence : même copie que « Copier vers… » (écrasement seulement sur choix de l'u…
-- `resize_photo` · L3025 — Redimensionne une photo selon les options de la fenêtre « Redimensionner… » (voir resize.rs) : un appel par photo, l'interface pilote le lot
-- `same_program` · L3041
-- `is_allowed_program` · L3045
-- `allow_programs` · L3049
-- `pick_program` · L3062 — OS dialog to choose a program, opened by the backend: the chosen program is allowed for `open_with`. None if the user cancels.
-- `register_existing_programs` · L3076 — Programs already in the Settings before this check existed: allowed once, at the first start that has no list yet; ignored afterwards.
-- `open_with` · L3082 — Ouvre les fichiers avec un programme externe (liste des Paramètres ou programme choisi dans la boîte de dialogue de l'OS).
-- `reveal_in_file_manager` · L3096 — Affiche le fichier dans le gestionnaire de fichiers par défaut de l'OS : dossier ouvert avec le fichier sélectionné
-- `pub write_timestamped_log` · L3103 — Writes `text` to a new file of `logs_dir` (created if needed) named `<prefix>_<date>_<time>.log` after `now`; `-2`, `-3`... are added if the
-- *struct* `pub SidecarRename` · L3125 — Photo moved or copied under another name because a sidecar not its own was already at the destination (see `reserve_destination`).
-- `pub log_sidecar_renames` · L3132 — Log of the renames of one move or copy, in `<storage>/logs`. Returns its path (None if nothing to log, or with the error traced).
-- *struct* `WriteRecoveryReport` · L3153 — Recoveries after failed `ExifTool` writes (see `exiftool::recover_after_failure`), reported once a write operation is over.
-- `log_write_recoveries` · L3160 — Writes every recovery not yet reported to one timestamped file of `<storage folder>/logs`. None when there was nothing to report.
-- `take_write_recoveries` · L3175 — Called by the interface after each metadata write operation: all recoveries since the last call, in a single log file and a single dialog.
-- `open_video_externally` · L3182 — Ouvre une vidéo du catalogue dans le lecteur multimédia par défaut de l'OS (plugin opener déjà intégré) : l'application n'embarque aucun le…
-- `copy_files_to_clipboard` · L3203
-- `read_clipboard_text` · L3228 — Texte du presse-papiers, pour « Coller » dans le menu des champs de saisie (le navigateur intégré demanderait une autorisation pour le lire…
-- `write_clipboard_text` · L3239 — Copie un texte dans le presse-papiers (coordonnées du groupe Lieu) : l'écriture par le navigateur intégré peut être refusée.
-- `clipboard_entry` · L3251 — Format attendu par clipboard-rs pour set_files : sous Windows, les chemins tels quels (la crate construit elle-même la liste CF_HDROP ;
-- `clipboard_entry` · L3256
-- `file_uri` · L3262 — URI « file:/// » avec caractères spéciaux encodés en %XX (ex. /home/x/a b.jpg -> file:///home/x/a%20b.jpg).
-- `pub init_catalog` · L3277 — Opens the core SQLite pool (`db::init_core`) and initializes every feature module's schema.
-- `main` · L3326
-- `move_file_or_copy` · L3684 — Fonctions de déplacmeents des fichiers de base
-- `copy_dir_recursive` · L3705 — `durable`: each copy is flushed to the disk (see `copy_durably`), for data that cannot be rebuilt once the old location is removed.
-- `remove_storage` · L3723 — Supprime les fichiers et dossiers de données d'un dossier de stockage (au mieux : un échec est tracé, rien n'est jamais bloquant).
-- `copy_storage` · L3740 — Copie (sans rien supprimer à la source) la base et les dossiers de données vers `to`. La base est copiée pendant qu'une transaction d'écrit…
-- *struct* `StorageLocationInfo` · L3768
-- `get_storage_location` · L3775
-- `canonicalize_or_nearest_ancestor` · L3786 — Canonicalizes `path` if it exists, or canonicalizes its nearest existing ancestor and appends the remaining
-- `validate_storage_target_dir` · L3821 — Rejects any storage target equal to, inside, or an ancestor of `current_base`
-- `change_storage_location` · L3843
+- `write_photo_marking` · L1102
+- *struct* `RotatedPhoto` · L1117 — Photo turned by `rotate_photos`: its new `view_fix` (see `orientation::Resolved`), which the interface applies to the original it shows.
+- *struct* `RotationResult` · L1126
+- `rotate_photos` · L1137 — Lossless rotation of a batch of photos by `quarter_turns` (1: clockwise, -1: counterclockwise, 2: 180°): only the orientation tag changes
+- `rotate_photo_with` · L1189 — Rotation of one photo: tag written, read back, cached images dropped (they are oriented), then catalog. Returns the new `orientation`, `vie…
+- `rotate_photo` · L1233
+- *struct* `pub FileFailure` · L1238
+- *struct* `DeleteResult` · L1244
+- *struct* `CopyResult` · L1250
+- *struct* `pub CopyConflict` · L1262 — Fichier à copier dont le nom existe déjà dans le dossier de destination : de quoi poser la question à l'utilisateur (tailles, dates en mill…
+- *struct* `pub MovedFile` · L1272
+- *struct* `MoveResult` · L1278
+- `get_photo_details` · L1290 — Contenu de la fenêtre « Infos » du menu contextuel : fichier, EXIF, XMP et IPTC.
+- *struct* `PhotoSidecar` · L1295
+- `get_photo_sidecar` · L1302 — Active `.xmp` sidecar of `path`, if one exists on disk (used by the Info tab).
+- *struct* `FileDates` · L1311 — File dates read from the disk (milliseconds since 1970). `None` when the system does not provide them (creation date on some Linux file sys…
+- `get_file_dates` · L1317
+- `sidecar_to_trash` · L1331 — Sidecar XMP à supprimer avec une photo. « photo.jpg.xmp » (extension complète + .xmp) appartient à ce seul fichier. « photo.xmp » (nom comp…
+- `pub validate_new_name` · L1343 — Nom de fichier ou de dossier saisi par l'utilisateur : un seul niveau, sans caractère interdit par Windows (le même nom reste valide sous L…
+- `pub same_existing_file` · L1358 — True if both paths exist and are the very same file or folder: a case-only rename on Windows or macOS (`img.jpg` -> `IMG.jpg`), which is
+- `reserve_new_file` · L1364 — Creates `path` empty, only if nothing is there (atomic): the name is ours until a rename or copy replaces this placeholder. A file that
+- `rename_photo` · L1372 — Renomme une photo dans son dossier (l'extension est conservée : « IMG.2024.cr2 » + « vacances » -> « vacances.cr2 »). Son sidecar suit : « …
+- `lock_folder_mutation` · L1472 — Non-blocking guard refusing folder rename/delete while a library sync or metadata write is active.
+- `rename_folder` · L1490 — Renomme un dossier de l'arborescence (sous-dossier d'un dossier suivi) sur place. Les photos qu'il contient (sous-dossiers compris) gardent…
+- `delete_photos_with` · L1561 — Suppression vers la corbeille de l'OS (crate `trash`) : le fichier est restaurable depuis la corbeille. Seules les photos du catalogue
+- `delete_photos` · L1624
+- *enum* `WindowsRoot` · L1640 — Windows : la corbeille n'existe que sur les disques fixes (HDD et SSD, y compris les disques externes que Windows voit comme fixes). Une cl…
+- `windows_root` · L1648 — Lecteur (« D:\ ») ou partage UNC d'un chemin, avec « / » ou « \ » et préfixes « \\?\ » acceptés.
+- `will_recycle_from_pre_delete_flags` · L1668 — Returns true when Windows Shell `PreDeleteItem` flags confirm the item will go to the Recycle Bin.
+- `is_windows_absolute_str` · L1675 — Returns true if `path` is an absolute Windows path (UNC/verbatim `\\...` or `//...`, or `<drive>:\` / `<drive>:/`),
+- `windows_shell_path` · L1683
+- `has_trash_for_root` · L1707
+- `pub has_trash` · L1729
+- `pub has_trash` · L1740
+- `trash_strict_on_sta` · L1745
+- `trash_strict` · L1829 — Moves `path` to the Windows Recycle Bin and aborts before deletion if Windows would permanently delete it.
+- `trash_strict` · L1863
+- `trash_or_delete_if_confirmed` · L1868 — Uses strict verified recycle when `has_trash` promised a Recycle Bin; falls back to `trash::delete` only when the UI already warned of perm…
+- `count_permanent_deletions` · L1879 — Nombre de ces chemins (fichiers ou dossiers) que la suppression n'enverra PAS à la corbeille mais effacera définitivement, d'après leur sup…
+- `is_folder_empty` · L1915 — Vrai si le dossier ne contient aucun fichier (sous-dossiers vides acceptés). Fichiers cachés compris, sauf les fichiers que l'OS recrée seul
+- `get_folder_unrecognized_files` · L1930 — Recense les fichiers présents dans le dossier qui ne sont ni des photos/vidéos gérées par l'application,
+- `delete_folder` · L1969 — Supprime un dossier de l'arborescence (sous-dossier d'un dossier suivi) vers la corbeille de l'OS, avec tout son contenu : sous-dossiers et
+- `tracked_root_is_reachable` · L2021 — A tracked folder is reachable only if the folder itself exists as a directory.
+- `pub is_inside_folder` · L2025
+- `remove_missing_photos` · L2033 — Lazy disk sync: the UI reports photos that failed to load; only genuinely missing files inside a reachable
+- `is_disposable_temp_leftover` · L2056 — Returns true for disposable temporary files (never the sole copy of an original).
+- `format_temp_leftovers_log` · L2065 — Formats the `temp-leftovers` log content, separating protected items (which may be the sole copy of an original)
+- `log_temp_leftovers` · L2110 — Logs crash-leftover temporary items found during sync to `<storage>/logs`, once per distinct set in a session.
+- `check_external_modifications` · L2134 — Checks whether any undo target file or its active sidecar was modified externally since the original action.
+- `sync_library` · L2144 — `excluded`: folders of paused scans, left for the scan to read when it is resumed.
+- `sidecar_already_taken` · L2166 — Réserve dans le dossier de destination le premier nom libre (« photo.jpg », puis « photo (1).jpg », « photo (2).jpg »…) en y créant un fich…
+- *struct* `pub Reserved` · L2173 — Name reserved by `reserve_destination`, and the sidecar that made the first choices unusable (to report: the photo gets another name).
+- `pub Reserved::sidecar_rename` · L2179
+- `pub reserve_destination` · L2188
+- `pub copy_sidecar_with` · L2226 — Copie aussi le sidecar XMP (`photo.jpg.xmp` ou `photo.xmp`) : note, couleur et mots-clés des formats autres que JPEG y sont stockés.
+- `pub copy_sidecar` · L2263
+- `pub lowercase_segments` · L2267
+- `set_verify_cross_drive_moves` · L2275
+- `pub flush_to_disk` · L2280 — Asks the system to write `path` physically to its disk (data and size), not just to its write cache.
+- `pub sync_parent_dir` · L2311 — Linux / macOS: a new or renamed file is durable only once its directory entry is, so the folder is flushed too (best effort: some file
+- `source_snapshot` · L2320
+- `copy_durably_with` · L2327 — Copies `source` to `target` (which must be a disposable temporary path), verifies that `source` kept the same
+- `copy_durably` · L2362 — `fs::copy`, then verifies source stability and flushes the copy to disk: once this returns, the copy is coherent and survives a power cut.
+- `file_sha256` · L2367 — Somme SHA-256 d'un fichier, lue par blocs (jamais le fichier entier en mémoire).
+- `pub files_have_same_hash` · L2381
+- `pub remove_copied_target` · L2392 — Déplace un fichier : renommage, ou copie puis suppression de l'original quand le renommage est impossible (autre disque, par exemple).
+- `temp_sibling_path` · L2405
+- `pub copy_atomically_to_reserved_verified` · L2417 — Copies `source` to a unique temporary file in `reserved_target`'s folder, flushes it to disk,
+- `pub copy_atomically_to_reserved` · L2438 — Copies `source` to a unique temporary file in `reserved_target`'s folder, flushes it to disk,
+- `rename_with_retry` · L2443 — Retries a rollback rename briefly in case an antivirus or indexer transiently holds a handle.
+- `pub replace_file_via_backup_with_rename` · L2459
+- `pub replace_file_via_backup` · L2536 — Replaces an existing `target` with `temp` in three reversible steps so the original is never lost on failure
+- `pub replace_file_via_trash_with` · L2544
+- `pub replace_file_via_trash` · L2559 — Replaces an existing `target` with `temp` by sending the previous file to the OS trash.
+- `move_file_via_copy` · L2563
+- `move_file` · L2601
+- `move_sidecar` · L2614 — XMP sidecar of a moved photo: `photo.jpg.xmp` is always moved with it. A compatible `photo.xmp` is moved when no sibling
+- *struct* `StagedSidecar` · L2635
+- `stage_sidecar_for_move` · L2642 — Phase 1 of a photo move: copies the source sidecar atomically to its reserved destination
+- `move_photo_with_sidecar_using` · L2672 — Moves a photo together with its sidecar in two phases: stage sidecar -> move photo -> remove source sidecar (if unshared).
+- *struct* `FileTaskProgress` · L2706 — Suivi d'une tâche de fichiers (déplacement, copie) lancée depuis la file de l'interface : publie l'avancement dans « scan-progress » (pondé…
+- `FileTaskProgress::new` · L2715
+- `FileTaskProgress::cancelled` · L2722
+- `FileTaskProgress::advance` · L2727 — À appeler après chaque fichier traité (réussi ou non) avec sa taille.
+- `FileTaskProgress::drop` · L2737
+- `carry_cache_file` · L2744 — Reporte un fichier du cache (miniature, aperçu RAW) sous son nouveau nom après un déplacement de la photo. Sans nouveau nom, ou si le renom…
+- `move_photos` · L2759 — Déplace des photos du catalogue vers un dossier de l'arborescence (suivi ou sous-dossier d'un dossier suivi), par glisser-déposer.
+- `pub find_copy_conflicts` · L2856 — Fichiers à copier dont le nom existe déjà dans `destination` (le fichier de la destination et celui à copier sont décrits pour la question …
+- `pub copy_replacing_verified_with` · L2883 — Copy that replaces an existing file: written under a temporary name in the destination folder, flushed to the disk,
+- `pub copy_replacing_verified` · L2915
+- `copy_replacing_with` · L2930
+- `pub copy_replacing` · L2938
+- `copy_photos_with_progress` · L2946 — Copie des fichiers originaux (pas des miniatures) dans un dossier. Un fichier déjà présent n'est écrasé que si l'utilisateur l'a demandé :
+- `copy_conflicts` · L3008 — Question « le fichier existe déjà » avant une copie vers un dossier choisi dans la boîte de dialogue de l'OS : liste des fichiers en confli…
+- `copy_photos` · L3013
+- `tracked_copy_conflicts` · L3022 — Même question pour une copie par glisser-déposer (dossier suivi ou sous-dossier).
+- `copy_photos_to_tracked_folder` · L3032 — Copie par glisser-déposer (Ctrl) vers un dossier de l'arborescence : même copie que « Copier vers… » (écrasement seulement sur choix de l'u…
+- `resize_photo` · L3045 — Redimensionne une photo selon les options de la fenêtre « Redimensionner… » (voir resize.rs) : un appel par photo, l'interface pilote le lot
+- `same_program` · L3061
+- `is_allowed_program` · L3065
+- `allow_programs` · L3069
+- `pick_program` · L3082 — OS dialog to choose a program, opened by the backend: the chosen program is allowed for `open_with`. None if the user cancels.
+- `register_existing_programs` · L3096 — Programs already in the Settings before this check existed: allowed once, at the first start that has no list yet; ignored afterwards.
+- `open_with` · L3102 — Ouvre les fichiers avec un programme externe (liste des Paramètres ou programme choisi dans la boîte de dialogue de l'OS).
+- `reveal_in_file_manager` · L3116 — Affiche le fichier dans le gestionnaire de fichiers par défaut de l'OS : dossier ouvert avec le fichier sélectionné
+- `pub write_timestamped_log` · L3123 — Writes `text` to a new file of `logs_dir` (created if needed) named `<prefix>_<date>_<time>.log` after `now`; `-2`, `-3`... are added if the
+- *struct* `pub SidecarRename` · L3145 — Photo moved or copied under another name because a sidecar not its own was already at the destination (see `reserve_destination`).
+- `pub log_sidecar_renames` · L3152 — Log of the renames of one move or copy, in `<storage>/logs`. Returns its path (None if nothing to log, or with the error traced).
+- *struct* `WriteRecoveryReport` · L3173 — Recoveries after failed `ExifTool` writes (see `exiftool::recover_after_failure`), reported once a write operation is over.
+- `log_write_recoveries` · L3180 — Writes every recovery not yet reported to one timestamped file of `<storage folder>/logs`. None when there was nothing to report.
+- `take_write_recoveries` · L3195 — Called by the interface after each metadata write operation: all recoveries since the last call, in a single log file and a single dialog.
+- `open_video_externally` · L3202 — Ouvre une vidéo du catalogue dans le lecteur multimédia par défaut de l'OS (plugin opener déjà intégré) : l'application n'embarque aucun le…
+- `copy_files_to_clipboard` · L3223
+- `read_clipboard_text` · L3248 — Texte du presse-papiers, pour « Coller » dans le menu des champs de saisie (le navigateur intégré demanderait une autorisation pour le lire…
+- `write_clipboard_text` · L3259 — Copie un texte dans le presse-papiers (coordonnées du groupe Lieu) : l'écriture par le navigateur intégré peut être refusée.
+- `clipboard_entry` · L3271 — Format attendu par clipboard-rs pour set_files : sous Windows, les chemins tels quels (la crate construit elle-même la liste CF_HDROP ;
+- `clipboard_entry` · L3276
+- `file_uri` · L3282 — URI « file:/// » avec caractères spéciaux encodés en %XX (ex. /home/x/a b.jpg -> file:///home/x/a%20b.jpg).
+- `pub init_catalog` · L3297 — Opens the core SQLite pool (`db::init_core`) and initializes every feature module's schema.
+- `main` · L3346
+- `move_file_or_copy` · L3704 — Fonctions de déplacmeents des fichiers de base
+- `copy_dir_recursive` · L3725 — `durable`: each copy is flushed to the disk (see `copy_durably`), for data that cannot be rebuilt once the old location is removed.
+- `remove_storage` · L3743 — Supprime les fichiers et dossiers de données d'un dossier de stockage (au mieux : un échec est tracé, rien n'est jamais bloquant).
+- `copy_storage` · L3760 — Copie (sans rien supprimer à la source) la base et les dossiers de données vers `to`. La base est copiée pendant qu'une transaction d'écrit…
+- *struct* `StorageLocationInfo` · L3788
+- `get_storage_location` · L3795
+- `canonicalize_or_nearest_ancestor` · L3806 — Canonicalizes `path` if it exists, or canonicalizes its nearest existing ancestor and appends the remaining
+- `validate_storage_target_dir` · L3841 — Rejects any storage target equal to, inside, or an ancestor of `current_base`
+- `change_storage_location` · L3863
 
 ## model_files.rs (11)
 
@@ -1277,32 +1298,32 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `Raster` · L96 — Image décodée : RGB 8 bits (+ canal alpha éventuel), dans l'orientation stockée dans le fichier.
 - *struct* `SourceMetadata` · L105 — Ce qui est repris du JPEG source quand il est converti en JPEG.
 - `pub resize_photo` · L112
-- `validate_options` · L163
-- `path_text` · L175
-- `target_path` · L178 — Chemin de sortie : dossier choisi (ou dossier source) + nom d'origine sans extension + suffixe + extension du format.
-- `is_same_file` · L203 — Les deux chemins désignent-ils le même fichier ? Fichiers existants : comparaison des chemins canoniques. Cible pas encore créée : même dos…
-- *enum* `Resolution` · L214
-- `incremented_name` · L221 — « `photo_s.jpg` » existe : « `photo_s_1.jpg` », « `photo_s_2.jpg` »… (premier nom libre).
-- `resolve_conflict` · L233
-- `is_raw_extension` · L247
-- `target_size` · L252 — Dimensions finales pour des dimensions sources données (jamais plus grandes que la source).
-- `render` · L265 — Renvoie les octets du fichier de sortie et ses dimensions.
-- `decode_jpeg` · L307
-- `decode_png` · L330
-- `resize_raster` · L335
-- `orient_raster` · L355
-- `encode_jpeg` · L367 — `pixel_orientation` : rotation appliquée aux pixels (les zones de visage du XMP la suivent, voir patch_xmp).
-- `encode_png` · L408
-- `read_jpeg_metadata` · L444 — Parcourt les segments de l'en-tête (jusqu'au début des données image) : EXIF, XMP, IPTC et profil ICC (reconstitué s'il est en plusieurs mo…
-- `read_u16` · L466
-- `read_u32` · L471
-- `write_u16` · L476
-- `write_u32` · L480
-- `patch_exif` · L487 — Adapte l'EXIF copié à l'image redimensionnée, en place (la structure et les autres tags ne bougent pas) :
-- `clear_exif_rating` · L519 — Note Windows de l'EXIF (Rating 0x4746, `RatingPercent` 0x4749, IFD0) remise à 0 en place : la structure du segment ne change pas.
-- `clear_xmp_marks` · L534 — Retire du paquet XMP (précédé de son en-tête `http://ns.adobe.com/xap/1.0/\0`) les marquages : note, couleur, fanions.
-- `patch_xmp` · L542 — XMP recopié : orientation remise à 1 et, si les pixels ont été tournés, zones de visage (MWG, Microsoft) tournées de la même façon, avec les
-- `patch_xmp_orientation` · L552 — Un paquet XMP peut contenir tiff:Orientation : remis à 1 (les pixels sont déjà pivotés), sinon l'image serait pivotée deux fois.
+- `validate_options` · L165
+- `path_text` · L177
+- `target_path` · L180 — Chemin de sortie : dossier choisi (ou dossier source) + nom d'origine sans extension + suffixe + extension du format.
+- `is_same_file` · L205 — Les deux chemins désignent-ils le même fichier ? Fichiers existants : comparaison des chemins canoniques. Cible pas encore créée : même dos…
+- *enum* `Resolution` · L216
+- `incremented_name` · L223 — « `photo_s.jpg` » existe : « `photo_s_1.jpg` », « `photo_s_2.jpg` »… (premier nom libre).
+- `resolve_conflict` · L235
+- `is_raw_extension` · L249
+- `target_size` · L254 — Dimensions finales pour des dimensions sources données (jamais plus grandes que la source).
+- `render` · L267 — Renvoie les octets du fichier de sortie et ses dimensions.
+- `decode_jpeg` · L309
+- `decode_png` · L332
+- `resize_raster` · L337
+- `orient_raster` · L357
+- `encode_jpeg` · L369 — `pixel_orientation` : rotation appliquée aux pixels (les zones de visage du XMP la suivent, voir patch_xmp).
+- `encode_png` · L410
+- `read_jpeg_metadata` · L446 — Parcourt les segments de l'en-tête (jusqu'au début des données image) : EXIF, XMP, IPTC et profil ICC (reconstitué s'il est en plusieurs mo…
+- `read_u16` · L468
+- `read_u32` · L473
+- `write_u16` · L478
+- `write_u32` · L482
+- `patch_exif` · L489 — Adapte l'EXIF copié à l'image redimensionnée, en place (la structure et les autres tags ne bougent pas) :
+- `clear_exif_rating` · L521 — Note Windows de l'EXIF (Rating 0x4746, `RatingPercent` 0x4749, IFD0) remise à 0 en place : la structure du segment ne change pas.
+- `clear_xmp_marks` · L536 — Retire du paquet XMP (précédé de son en-tête `http://ns.adobe.com/xap/1.0/\0`) les marquages : note, couleur, fanions.
+- `patch_xmp` · L544 — XMP recopié : orientation remise à 1 et, si les pixels ont été tournés, zones de visage (MWG, Microsoft) tournées de la même façon, avec les
+- `patch_xmp_orientation` · L554 — Un paquet XMP peut contenir tiff:Orientation : remis à 1 (les pixels sont déjà pivotés), sinon l'image serait pivotée deux fois.
 
 ## rights.rs (19)
 

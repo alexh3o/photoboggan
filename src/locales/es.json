@@ -2288,5 +2288,6 @@
   "Select files taken since the last import from this media (same dates as “Since last import”)": "Seleccionar los archivos tomados **desde la última importación de este soporte** (mismas fechas que «Desde la última importación»)",
   "Select files that are not in collection and never imported": "Archivos que **no están en la colección** y **nunca fueron importados**",
   "None masculine": "Ninguno",
-  "Sort and group": "Orden y agrupación"
+  "Sort and group": "Orden y agrupación",
+  "Library synchronization in progress…": "Sincronización de la biblioteca en curso…"
 }

@@ -150,6 +150,8 @@ pub fn resize_photo(source: &Path, options: &ResizeOptions) -> Result<ResizeOutc
     }
     // "Replace": the existing file (possibly an original of the same name in the chosen folder) goes to the trash, where it can be restored,
     // instead of being overwritten for good. No trash on that drive (network share, some removable media): nothing is replaced.
+    // Acquire `path_lock(&final_path)` (never locking `source` at the same time) so an in-flight metadata write cannot collide with replacement.
+    let _path_guard = crate::exiftool::path_lock(&final_path);
     if final_path.exists() {
         crate::replace_file_via_trash(&temp, &final_path)?;
     } else if let Err(error) = fs::rename(&temp, &final_path) {

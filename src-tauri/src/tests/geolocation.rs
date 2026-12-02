@@ -76,3 +76,47 @@ fn gps_erasure_masked_by_sidecar_detects_sidecar_conflict() {
     assert_eq!(conflict.sidecar_name, "geo.jpg.xmp");
     assert!(!conflict.shared);
 }
+
+#[test]
+fn write_one_marks_photo_for_resync_on_verification_or_db_failure() {
+    let (dir, pool) = temp_catalog();
+    let conn = pool.get().unwrap();
+    let cache_dirs = crate::ImageCacheDirs {
+        thumbnails: dir.path().join("thumbnails"),
+        raw_previews: dir.path().join("raw_previews"),
+    };
+    std::fs::create_dir_all(&cache_dirs.thumbnails).unwrap();
+    std::fs::create_dir_all(&cache_dirs.raw_previews).unwrap();
+
+    let png = dir.path().join("geo.png");
+    std::fs::write(&png, png_bytes(8, 8)).unwrap();
+    let path = png.to_string_lossy().into_owned();
+    let photo_id = insert_photo(&conn, &path);
+    conn.execute("UPDATE photos SET file_size = 123 WHERE id = ?1", params![photo_id]).unwrap();
+
+    // 1. Verification mismatch: writer writes an empty sidecar while coordinates were expected -> file_size = -1.
+    let err = write_one_with(&conn, &cache_dirs, photo_id, &path, Some((48.8566, 2.3522)), |p, _guard, _| {
+        std::fs::write(format!("{p}.xmp"), "<x:xmpmeta/>")
+    })
+    .unwrap_err();
+    assert!(err.message.contains("coordonnées"), "{}", err.message);
+    let size_after_mismatch: i64 = conn.query_row("SELECT file_size FROM photos WHERE id = ?1", params![photo_id], |r| r.get(0)).unwrap();
+    assert_eq!(size_after_mismatch, -1);
+
+    // 2. SQL UPDATE failure after verified write -> file_size = -1.
+    conn.execute("UPDATE photos SET file_size = 123 WHERE id = ?1", params![photo_id]).unwrap();
+    conn.execute_batch(
+        "CREATE TRIGGER fail_geo_update BEFORE UPDATE OF gps_lat ON photos BEGIN SELECT RAISE(ABORT, 'geo db failure'); END;",
+    )
+    .unwrap();
+    let err = write_one_with(&conn, &cache_dirs, photo_id, &path, Some((48.8566, 2.3522)), |p, _guard, _| {
+        std::fs::write(
+            format!("{p}.xmp"),
+            "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description xmlns:exif=\"http://ns.adobe.com/exif/1.0/\" exif:GPSLatitude=\"48.8566\" exif:GPSLongitude=\"2.3522\"/></rdf:RDF></x:xmpmeta>",
+        )
+    })
+    .unwrap_err();
+    assert!(err.message.contains("geo db failure"), "{}", err.message);
+    let size_after_sql_err: i64 = conn.query_row("SELECT file_size FROM photos WHERE id = ?1", params![photo_id], |r| r.get(0)).unwrap();
+    assert_eq!(size_after_sql_err, -1);
+}

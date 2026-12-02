@@ -1047,13 +1047,15 @@ fn write_photo_marking_with(
     label: Option<Option<&'static str>>,
     pick: Option<&'static str>,
     color_flag: Option<&str>,
-    write_fn: impl FnOnce(&str, exif::XmpEdit) -> std::io::Result<()>,
+    write_fn: impl FnOnce(&str, &std::sync::MutexGuard<'static, ()>, exif::XmpEdit) -> std::io::Result<()>,
 ) -> Result<Option<i64>, MarkingError> {
     if rating.is_none() && label.is_none() && pick.is_none() { return Ok(None); }
-    keep_cached_images(dirs, path, || write_fn(path, exif::XmpEdit { rating, label, pick }).map_err(|e| e.to_string()))?;
+    // Hold one non-reentrant `path_lock` across write, cache update, read-back, and SQL commit.
+    let path_obj = Path::new(path);
+    let guard = exiftool::path_lock(path_obj);
+    keep_cached_images(dirs, path, || write_fn(path, &guard, exif::XmpEdit { rating, label, pick }).map_err(|e| e.to_string()))?;
     // The file is read back before the catalog is updated: a write that did not put the value where the interface reads it (ignored field,
     // read order, sidecar of another file) is a failure, never shown as written. Only the marking is read (exif::read_marking): negligible cost.
-    let path_obj = Path::new(path);
     if let Some(difference) = exif::marking_mismatch(&exif::read_marking(path_obj), rating, color_flag, pick) {
         let sidecar_conflict = exif::detect_sidecar_conflict(path_obj, || {
             exif::marking_mismatch(&exif::read_marking_without_sidecar(path_obj), rating, color_flag, pick).is_none()
@@ -1071,7 +1073,7 @@ fn write_photo_marking_with(
         // `modified` = the image file's mtime (unchanged when only the sidecar was written); `effective_modified` also counts the sidecar's.
         let new_size = metadata.len() as i64;
         let image_modified = library_sync::modified_millis(&metadata);
-        let effective_modified = library_sync::effective_modified_millis(Path::new(path), image_modified);
+        let effective_modified = library_sync::effective_modified_millis(path_obj, image_modified);
         tx.execute("UPDATE photos SET file_size = ?, modified = ?, effective_modified = ? WHERE id = ?", params![new_size, image_modified, effective_modified, id])
             .map_err(|error| error.to_string())?;
         restamp_photo_caches(&tx, id, previous.0, previous.1, new_size, image_modified);
@@ -1107,7 +1109,7 @@ fn write_photo_marking(
     pick: Option<&'static str>,
     color_flag: Option<&str>,
 ) -> Result<Option<i64>, MarkingError> {
-    write_photo_marking_with(pool, dirs, id, path, rating, label, pick, color_flag, exif::write_xmp_metadata)
+    write_photo_marking_with(pool, dirs, id, path, rating, label, pick, color_flag, exif::write_xmp_metadata_locked)
 }
 
 /// Photo turned by `rotate_photos`: its new `view_fix` (see `orientation::Resolved`), which the interface applies to the original it shows.
@@ -1465,11 +1467,28 @@ fn rename_photo(state: State<'_, AppState>, path: String, new_name: String) -> R
     Ok(MovedFile { from: path, to: new_path })
 }
 
+/// Non-blocking guard refusing folder rename/delete while a library sync or metadata write is active.
+/// Acquires `keywords::WRITE_LOCK` via `try_lock` before `state.pool()` (preserving acyclic lock order).
+fn lock_folder_mutation() -> Result<std::sync::MutexGuard<'static, ()>, String> {
+    let guard = match keywords::WRITE_LOCK.try_lock() {
+        Ok(guard) => guard,
+        Err(std::sync::TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
+        Err(std::sync::TryLockError::WouldBlock) => {
+            return Err("Synchronisation ou écriture de métadonnées en cours : réessayez dans un instant".into());
+        }
+    };
+    if library_sync::is_running() || exiftool::has_active_writes() {
+        return Err("Synchronisation ou écriture de métadonnées en cours : réessayez dans un instant".into());
+    }
+    Ok(guard)
+}
+
 // Renomme un dossier de l'arborescence (sous-dossier d'un dossier suivi) sur place. Les photos qu'il contient (sous-dossiers compris) gardent leur ligne dans
 // la base (id, note, couleur, mots-clés) avec leur nouveau chemin, et leurs miniatures en cache suivent. Renvoie les anciens et nouveaux chemins des photos.
 // Mêmes refus que delete_folder : dossier suivi (ou qui en contient un), dossier des données de l'application. Jamais d'écrasement.
 #[tauri::command(async)]
 fn rename_folder(state: State<'_, AppState>, path: String, new_name: String) -> Result<Vec<MovedFile>, String> {
+    let _write_guard = lock_folder_mutation()?;
     let new_name = validate_new_name(&new_name)?;
     let pool = state.pool();
     let folder = resolve_tracked_folder(&pool, &path).ok_or_else(|| format!("Dossier non suivi : {path}"))?;
@@ -1950,6 +1969,7 @@ fn get_folder_unrecognized_files(state: State<'_, AppState>, path: String) -> Re
 fn delete_folder(state: State<'_, AppState>, path: String) -> Result<Vec<String>, String> {
     // Hidden photos would be deleted unseen with their folder: refused as long as a privacy set is active (the interface also disables the menu entry).
     if privacy::is_active() { return Err("La suppression de dossiers est interdite tant qu'un ensemble de confidentialité est actif".into()); }
+    let _write_guard = lock_folder_mutation()?;
     let pool = state.pool();
     let folder = resolve_tracked_folder(&pool, &path).ok_or_else(|| format!("Dossier non suivi : {path}"))?;
     if !folder.is_dir() { return Err(format!("Dossier introuvable : {path}")); }

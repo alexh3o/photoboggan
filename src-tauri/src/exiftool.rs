@@ -9,6 +9,7 @@
 //! then replaces the original (`-overwrite_original`): never writes in place. Verification read-back is done by the caller.
 
 use std::collections::hash_map::DefaultHasher;
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::hash::{Hash, Hasher};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -894,6 +895,55 @@ pub(crate) fn path_lock(path: &Path) -> std::sync::MutexGuard<'static, ()> {
     lock(&LOCKS[(hasher.finish() % LOCKS.len() as u64) as usize])
 }
 
+/// Monotonic write counter used by `library_sync::store_read_batch` to skip overwriting rows updated by a newer write.
+static WRITE_EPOCH: AtomicU64 = AtomicU64::new(0);
+static RECENT_WRITES: OnceLock<Mutex<HashMap<String, u64>>> = OnceLock::new();
+const MAX_RECENT_WRITES: usize = 4096;
+
+fn recent_writes() -> &'static Mutex<HashMap<String, u64>> {
+    RECENT_WRITES.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn write_path_key(path: &Path) -> String {
+    #[cfg(windows)]
+    { normalized_lock_key(path) }
+    #[cfg(not(windows))]
+    { path.to_string_lossy().into_owned() }
+}
+
+/// Returns the current metadata-write epoch (lock-free).
+pub(crate) fn write_epoch() -> u64 {
+    WRITE_EPOCH.load(Ordering::Acquire)
+}
+
+/// Records that a metadata write started on `path`, advancing `WRITE_EPOCH`.
+/// Bounded to `MAX_RECENT_WRITES` entries to keep memory constant over long sessions.
+pub(crate) fn record_path_write(path: &Path) {
+    let key = write_path_key(path);
+    let mut map = lock(recent_writes());
+    let epoch = WRITE_EPOCH.load(Ordering::Relaxed) + 1;
+    if map.len() >= MAX_RECENT_WRITES && !map.contains_key(&key) {
+        let cutoff = epoch.saturating_sub((MAX_RECENT_WRITES / 2) as u64);
+        map.retain(|_, &mut recorded| recorded >= cutoff);
+        if map.len() >= MAX_RECENT_WRITES {
+            map.clear();
+        }
+    }
+    map.insert(key, epoch);
+    WRITE_EPOCH.store(epoch, Ordering::Release);
+}
+
+/// Returns true if a metadata write touched `path` after `since_epoch`.
+/// Lock-free fast path when no write occurred since `since_epoch`.
+pub(crate) fn was_written_since(path: &Path, since_epoch: u64) -> bool {
+    if WRITE_EPOCH.load(Ordering::Acquire) == since_epoch {
+        return false;
+    }
+    let key = write_path_key(path);
+    let map = lock(recent_writes());
+    map.get(&key).is_some_and(|&epoch| epoch > since_epoch)
+}
+
 /// Unique temporary sidecar path preserving the `.xmp` extension so `ExifTool` infers XMP format.
 fn temp_sidecar_path(image_path: &Path) -> PathBuf {
     static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(1);
@@ -931,6 +981,7 @@ fn write_to_resolved(
     tag_args: Vec<String>,
     has_values: bool,
 ) -> std::io::Result<()> {
+    record_path_write(image_path);
     if !matches!(target, Target::Sidecar) { return overwrite(image_path, tag_args); }
     // See exif::write_xmp_sidecar_with: never a sidecar for an image that is no longer there.
     if !image_path.is_file() { return Err(crate::exif::image_gone(image_path)); }
@@ -983,6 +1034,7 @@ fn write_to_locked(
 
 /// Writes `tag_args` to the file or its XMP sidecar depending on format. `has_values`: false when only deleting,
 /// in which case a missing sidecar is not created.
+#[cfg(test)]
 fn write_to(image_path: &Path, tag_args: Vec<String>, has_values: bool) -> std::io::Result<()> {
     let guard = path_lock(image_path);
     write_to_locked(image_path, &guard, tag_args, has_values)
@@ -1106,14 +1158,24 @@ fn iptc_utf8_recode_prefix(update: &crate::exif::MetadataUpdate) -> Vec<String> 
     prefix
 }
 
+#[cfg(test)]
 pub fn write_metadata(image_path: &Path, update: &crate::exif::MetadataUpdate) -> std::io::Result<()> {
+    let guard = path_lock(image_path);
+    write_metadata_locked(image_path, &guard, update)
+}
+
+/// Writes `update` to `image_path` (or its sidecar) while the caller already holds `path_lock(image_path)`.
+pub(crate) fn write_metadata_locked(
+    image_path: &Path,
+    _guard: &std::sync::MutexGuard<'static, ()>,
+    update: &crate::exif::MetadataUpdate,
+) -> std::io::Result<()> {
     let mut args = metadata_args(image_path, update);
     if args.is_empty() && update.regions.is_none() {
         return Ok(());
     }
 
     let _active_write = ActiveWriteGuard::enter()?;
-    let _guard = path_lock(image_path);
     let target = target_of(image_path);
 
     if matches!(target, Target::Jpeg)
@@ -1374,10 +1436,19 @@ pub fn writes_in_file(image_path: &Path) -> bool {
     !matches!(target_of(image_path), Target::Sidecar)
 }
 
-/// Note (`xmp:Rating`, `acdsee:rating`, `MicrosoftPhoto:Rating` ; dans les JPEG, aussi EXIF `Rating` et `RatingPercent` de Windows) et/ou
-/// couleur (`xmp:Label`, `photoshop:Urgency`, `digiKam:ColorLabel`) et/ou fanion pick (`digiKam:PickLabel`, `xmpDM:pick`, `xmpDM:good`) : seules
-/// les valeurs fournies sont modifiées ; `Some(None)` retire la couleur. Mêmes valeurs que l'écriture interne, qui ne touche pas à l'EXIF.
+/// Writes rating, color label and/or pick flag via `ExifTool`, acquiring `path_lock(image_path)`.
+#[cfg(test)]
 pub fn write_marking(image_path: &Path, edit: crate::exif::XmpEdit) -> std::io::Result<()> {
+    let guard = path_lock(image_path);
+    write_marking_locked(image_path, &guard, edit)
+}
+
+/// Writes rating, color label and/or pick flag while the caller already holds `path_lock(image_path)`.
+pub(crate) fn write_marking_locked(
+    image_path: &Path,
+    guard: &std::sync::MutexGuard<'static, ()>,
+    edit: crate::exif::XmpEdit,
+) -> std::io::Result<()> {
     let crate::exif::XmpEdit { rating, label, pick } = edit;
     let mut args = Vec::new();
     let has_values = edit.adds_values();
@@ -1402,10 +1473,10 @@ pub fn write_marking(image_path: &Path, edit: crate::exif::XmpEdit) -> std::io::
         let (digikam, xmpdm_pick, xmpdm_good) = crate::exif::pick_values(pick);
         args.push(assign("XMP-digiKam:PickLabel", &digikam.to_string()));
         args.push(assign("XMP-xmpDM:Pick", &xmpdm_pick.to_string()));
-        args.push(assign("XMP-xmpDM:Good", xmpdm_good.unwrap_or_default())); // valeur vide : balise supprimée
+        args.push(assign("XMP-xmpDM:Good", xmpdm_good.unwrap_or_default())); // empty value removes the tag
     }
     if args.is_empty() { return Ok(()); }
-    write_to(image_path, args, has_values)
+    write_to_locked(image_path, guard, args, has_values)
 }
 
 /// Arguments of a lossless rotation (see orientation.rs): XMP `tiff:Orientation` always, and in a JPEG the EXIF `Orientation` of IFD0 too.

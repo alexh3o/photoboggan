@@ -24,7 +24,7 @@ import {
   renderRawSearchBanner, abandonRawSearch, exitRawSearch, findRawFor,
 } from './find-raw-mode.js';
 import { initMarkingSettings, isColorEnabled, isPickEnabled, onMarkingSettingsChange } from './marking-settings.js';
-import { initMetadataWrites, confirmCloseWithPendingEdits, hasSelectionEdits, resolvePendingSelection, runLocked, isWriteLocked, photosMoved, photosRemoved, keepFocusInModal, failureDetailsAction, formatFailureError } from './metadata-writes.js';
+import { initMetadataWrites, confirmCloseWithPendingEdits, hasSelectionEdits, resolvePendingSelection, runLocked, isWriteLocked, onLockChange, photosMoved, photosRemoved, keepFocusInModal, failureDetailsAction, formatFailureError } from './metadata-writes.js';
 import { initGuide } from './guide.js';
 import { initSetupWizard, openSetupWizard, maybeOpenSetupWizard, notifyWizardFoldersChanged } from './setup-wizard.js';
 import { initBatchRename, openBatchRename } from './batch-rename.js';
@@ -5265,7 +5265,7 @@ initTaskQueue({
   onRescanComplete: () => reloadPhotosAfterRescan(),
   onPausedScan: () => refreshAfterPausedScan(),
   onFolderScanComplete: path => scheduleAutoHash({ kind: 'folder', path, recursive: true }),
-  onMainQueueIdle: () => { if (syncAfterTasks && foregroundTaskCount() === 0) runRequestedSync(); },
+  onMainQueueIdle: () => { if (syncAfterTasks && canRunLibrarySync()) runRequestedSync(); },
   onShowReadyTask: task => showReadyDuplicateResults(task),
   getTrackedFolders: () => folders,
 });
@@ -5391,6 +5391,7 @@ function applyDeletedFolder(deletedPath, removedPaths) {
 // photo-actions.js, qui a aussi demandé la confirmation). Le même indicateur que le déplacement suspend la synchronisation automatique pendant l'opération.
 async function deleteFolderToTrash(path, { permanent = false } = {}) {
   if (photoMoveRunning || hasFileTask()) return;
+  if (librarySyncRunning) { showWriteToast(t('Library synchronization in progress…')); return; }
   if (isWriteLocked()) { showWriteToast(t('Metadata writing in progress…')); return; }
   // Hidden photos would be deleted unseen with their folder (the backend refuses too, privacy.rs).
   if (hasActivePrivacy()) { showWriteToast(t('Folders cannot be deleted while a privacy set is active')); return; }
@@ -5413,6 +5414,7 @@ async function deleteFolderToTrash(path, { permanent = false } = {}) {
 // automatique est suspendue par le même indicateur, sinon elle verrait le fichier disparaître sous son ancien nom.
 async function renamePhotoOnDisk(photo, newName) {
   if (photoMoveRunning || hasFileTask()) return t('Wait for the running file task to finish.');
+  if (librarySyncRunning) return t('Library synchronization in progress…');
   // Écriture de métadonnées en cours : elle remplacerait le fichier sous son ancien nom (ou échouerait).
   if (isWriteLocked()) return t('Metadata writing in progress…');
   photoMoveRunning = true;
@@ -5433,6 +5435,7 @@ async function renamePhotoOnDisk(photo, newName) {
         meta,
         canRun: () => {
           if (photoMoveRunning || hasFileTask()) { showWriteToast(t('Wait for the running file task to finish.')); return false; }
+          if (librarySyncRunning) { showWriteToast(t('Library synchronization in progress…')); return false; }
           if (isWriteLocked()) { showWriteToast(t('Metadata writing in progress…')); return false; }
           return true;
         },
@@ -5450,6 +5453,9 @@ async function renamePhotoOnDisk(photo, newName) {
 
 // Reverts a single-file rename pushed onto the common undo stack.
 async function undoSingleRename(moved, meta) {
+  if (photoMoveRunning || hasFileTask()) { showWriteToast(t('Wait for the running file task to finish.')); return; }
+  if (librarySyncRunning) { showWriteToast(t('Library synchronization in progress…')); return; }
+  if (isWriteLocked()) { showWriteToast(t('Metadata writing in progress…')); return; }
   photoMoveRunning = true;
   try {
     const reverted = await invoke('rename_photo', { path: moved.to, newName: splitFileName(baseName(moved.from)).stem });
@@ -5465,6 +5471,7 @@ async function undoSingleRename(moved, meta) {
 // Renommage d'un dossier de l'arborescence (rename_folder) : chemins des photos, dossiers créés ou dépliés, et dossier affiché suivent le nouveau nom.
 async function renameFolderOnDisk(path, newName) {
   if (photoMoveRunning || hasFileTask()) return t('Wait for the running file task to finish.');
+  if (librarySyncRunning) return t('Library synchronization in progress…');
   if (isWriteLocked()) return t('Metadata writing in progress…');
   photoMoveRunning = true;
   try {
@@ -6289,8 +6296,10 @@ function notifyTempLeftovers(changes) {
   showWriteToast(message, false, action, 12000);
 }
 
+const canRunLibrarySync = () => !librarySyncRunning && foregroundTaskCount() === 0 && !photoMoveRunning && !isWriteLocked();
+
 async function syncLibraryWithDisk() {
-  if (librarySyncRunning || foregroundTaskCount() > 0 || photoMoveRunning || Date.now() < librarySyncNotBefore) return;
+  if (!canRunLibrarySync() || Date.now() < librarySyncNotBefore) return;
   librarySyncRunning = true;
   const startedAt = Date.now();
   try {
@@ -6306,14 +6315,14 @@ async function syncLibraryWithDisk() {
     librarySyncNotBefore = Date.now() + Math.max(LIBRARY_SYNC_MIN_INTERVAL_MS, (Date.now() - startedAt) * 10);
     librarySyncRunning = false;
   }
-  if (syncAfterTasks && foregroundTaskCount() === 0 && !photoMoveRunning) runRequestedSync();
+  if (syncAfterTasks && canRunLibrarySync()) runRequestedSync();
 }
 
-// Library sync requested by the app itself for files it just created: runs with no minimum delay as soon as the queue is idle (see pumpScanQueue in task-queue.js).
+// Library sync requested by the app itself for files it just created: runs with no minimum delay as soon as the queue and metadata writes are idle.
 let syncAfterTasks = false;
 function requestLibrarySync() {
   syncAfterTasks = true;
-  if (!librarySyncRunning && foregroundTaskCount() === 0 && !photoMoveRunning) return runRequestedSync();
+  if (canRunLibrarySync()) return runRequestedSync();
   return Promise.resolve();
 }
 function runRequestedSync() {
@@ -6321,9 +6330,11 @@ function runRequestedSync() {
   librarySyncNotBefore = 0;
   return syncLibraryWithDisk();
 }
+onLockChange(() => { if (syncAfterTasks && canRunLibrarySync()) runRequestedSync(); });
 
 // Recharge la liste depuis la base sans remonter la grille ni perdre la sélection (retrouvée par chemin).
 async function refreshLibraryAfterSync(changes) {
+  if (changes.removed.length) photosRemoved(new Set(changes.removed));
   const folderAtStart = currentFolderFilter;
   const known = new Map(loadedPhotos.map(photo => [photo.path, photo]));
   const modified = new Set(changes.updated);

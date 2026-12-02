@@ -1580,9 +1580,13 @@ pub(crate) fn strip_xmp_marks(xml: &str) -> String {
     updated
 }
 
-/// Writes rating, color label and/or pick flag via `ExifTool` (see `XmpEdit`).
-pub fn write_xmp_metadata(image_path: &str, edit: XmpEdit) -> std::io::Result<()> {
-    crate::exiftool::write_marking(Path::new(image_path), edit)
+/// Writes rating, color label and/or pick flag via `ExifTool` while the caller already holds `exiftool::path_lock`.
+pub(crate) fn write_xmp_metadata_locked(
+    image_path: &str,
+    guard: &std::sync::MutexGuard<'static, ()>,
+    edit: XmpEdit,
+) -> std::io::Result<()> {
+    crate::exiftool::write_marking_locked(Path::new(image_path), guard, edit)
 }
 
 fn xml_escape_text(text: &str) -> String {
@@ -2075,9 +2079,13 @@ pub(crate) fn detect_sidecar_conflict(path: &Path, embedded_matches: impl FnOnce
     Some(SidecarConflict { sidecar_path: sidecar.to_string_lossy().into_owned(), sidecar_name, shared })
 }
 
-/// Writes `update` (keywords, title, description, rights, regions, GPS) to the file or its sidecar via `ExifTool`.
-pub fn write_metadata(image_path: &str, update: &MetadataUpdate) -> std::io::Result<()> {
-    crate::exiftool::write_metadata(Path::new(image_path), update)
+/// Writes `update` (keywords, title, description, rights, regions, GPS) via `ExifTool` while the caller already holds `exiftool::path_lock`.
+pub(crate) fn write_metadata_locked(
+    image_path: &str,
+    guard: &std::sync::MutexGuard<'static, ()>,
+    update: &MetadataUpdate,
+) -> std::io::Result<()> {
+    crate::exiftool::write_metadata_locked(Path::new(image_path), guard, update)
 }
 
 /// Vérification après écriture du titre et de la description : chaque source écrite doit contenir la valeur demandée (coupée à la longueur

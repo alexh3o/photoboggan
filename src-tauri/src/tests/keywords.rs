@@ -98,7 +98,11 @@ fn name_validation() {
 // Batch writes (run_write, run_rename, run_delete) on real synthetic JPEG/PNG files, using a local test stub so the fast suite runs without ExifTool.
 // ---------------------------------------------------------------------------
 
-fn test_write_stub(image_path: &str, update: &crate::exif::MetadataUpdate) -> std::io::Result<()> {
+fn test_write_stub(
+    image_path: &str,
+    _guard: &std::sync::MutexGuard<'static, ()>,
+    update: &crate::exif::MetadataUpdate,
+) -> std::io::Result<()> {
     let path = Path::new(image_path);
     if !path.is_file() { return Err(crate::exif::image_gone(path)); }
     let ext = path.extension().and_then(|v| v.to_str()).unwrap_or_default().to_ascii_lowercase();
@@ -438,7 +442,7 @@ fn sidecar_mismatch_or_db_rollback_marks_photo_for_resync() {
 
     // 1. Stub writes wrong keyword -> mismatch -> file_size = -1.
     let mut mismatch_env = write_env(dir.path());
-    mismatch_env.write = |image_path, _update| {
+    mismatch_env.write = |image_path, _guard, _update| {
         std::fs::write(
             format!("{image_path}.xmp"),
             "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description xmlns:digiKam=\"http://www.digikam.org/ns/1.0/\"><digiKam:TagsList><rdf:Seq><rdf:li>Wrong</rdf:li></rdf:Seq></digiKam:TagsList></rdf:Description></rdf:RDF></x:xmpmeta>",
@@ -476,7 +480,7 @@ fn jpeg_erasure_masked_by_sidecar_reports_sidecar_conflict() {
     let own_id = insert_photo(&conn, &own_path);
 
     let mut env = write_env(dir.path());
-    env.write = |image_path, _update| std::fs::write(image_path, jpeg_bytes(16, 16));
+    env.write = |image_path, _guard, _update| std::fs::write(image_path, jpeg_bytes(16, 16));
     let mut own_item = item(own_id, &own_path, None);
     own_item.title = Some(String::new());
     let res = run_write(&env, &pool, vec![own_item], None).unwrap();
@@ -503,4 +507,54 @@ fn jpeg_erasure_masked_by_sidecar_reports_sidecar_conflict() {
     let conflict = res.failed[0].sidecar_conflict.as_ref().expect("shared sidecar conflict expected");
     assert_eq!(conflict.sidecar_name, "pair.xmp");
     assert!(conflict.shared);
+}
+
+#[test]
+fn run_write_rolls_back_face_dirty_flag_when_store_photo_faces_fails() {
+    let (dir, pool) = temp_catalog();
+    let conn = pool.get().unwrap();
+    let png = dir.path().join("face_tx.png");
+    std::fs::write(&png, png_bytes(16, 16)).unwrap();
+    let path = png.to_string_lossy().into_owned();
+    let photo = insert_photo(&conn, &path);
+    conn.execute("UPDATE photos SET width = 16, height = 16, file_size = 100 WHERE id = ?1", params![photo]).unwrap();
+    conn.execute("INSERT INTO persons (name, name_key) VALUES ('Alice', 'alice')", []).unwrap();
+    let person = conn.last_insert_rowid();
+    conn.execute(
+        "INSERT INTO faces (photo_id, x, y, w, h, origin, state, person_id, dirty) VALUES (?1, 0.1, 0.1, 0.2, 0.2, 'detected', 'confirmed', ?2, 1)",
+        params![photo, person],
+    )
+    .unwrap();
+    let face = conn.last_insert_rowid();
+    conn.execute("INSERT INTO photo_face_writes (photo_id) VALUES (?1)", params![photo]).unwrap();
+
+    // Force `store_photo_faces_in` (which updates `photos.orientation`) to abort inside the single transaction.
+    conn.execute_batch(
+        "CREATE TRIGGER fail_faces_store BEFORE UPDATE OF orientation ON photos BEGIN SELECT RAISE(ABORT, 'face store boom'); END;",
+    )
+    .unwrap();
+
+    let mut env = write_env(dir.path());
+    env.write = |image_path, _guard, update| {
+        let mut xml = String::from(
+            "<?xpacket begin=\"\u{feff}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\"/></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>",
+        );
+        if let Some(regions) = &update.regions {
+            xml = crate::exif::update_xmp_regions(&xml, regions);
+        }
+        std::fs::write(format!("{image_path}.xmp"), xml)
+    };
+
+    let mut req = item(photo, &path, None);
+    req.faces = Some(true);
+    let res = run_write(&env, &pool, vec![req], None).unwrap();
+    assert!(res.written.is_empty());
+    assert_eq!(res.failed.len(), 1);
+
+    let dirty: bool = conn.query_row("SELECT dirty FROM faces WHERE id = ?1", params![face], |r| r.get(0)).unwrap();
+    let pending: i64 = conn.query_row("SELECT COUNT(*) FROM photo_face_writes WHERE photo_id = ?1", params![photo], |r| r.get(0)).unwrap();
+    let file_size: i64 = conn.query_row("SELECT file_size FROM photos WHERE id = ?1", params![photo], |r| r.get(0)).unwrap();
+    assert!(dirty, "finish_face_write must be rolled back when store_photo_faces_in fails");
+    assert_eq!(pending, 1, "photo_face_writes must remain pending after rollback");
+    assert_eq!(file_size, -1, "photo must be marked for resync after rollback");
 }

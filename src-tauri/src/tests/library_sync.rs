@@ -206,8 +206,50 @@ fn sync_detects_added_modified_removed_and_never_trusts_a_missing_disk() {
     assert!(recorded > image_date, "the sidecar is newer than the back-dated image");
     assert_eq!(dates(&conn), (image_date, recorded), "modified is untouched, effective_modified follows the sidecar");
     let after = sync_library(&pool, &[]).unwrap();
-    assert!(after.added.is_empty() && after.updated.is_empty() && after.removed.is_empty(), "the sync must not read a photo whose sidecar changed: {:?}", after.updated);
+    assert!(after.added.is_empty() && after.updated.is_empty() && after.removed.is_empty(), "the sync must not read a photo whose sidecar already matches effective_modified: {:?}", after.updated);
     assert_eq!(dates(&conn), (image_date, recorded), "the sync leaves both dates as they were");
+
+    // External sidecar modification (image untouched, effective_modified not updated in DB):
+    // sync detects it in RAM without extra stat on JPEGs and re-reads the updated metadata.
+    let sidecar_path = PathBuf::from(format!("{png_text}.xmp"));
+    fs::write(
+        &sidecar_path,
+        "<?xpacket begin=\"\u{feff}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">Titre externe</rdf:li></rdf:Alt></dc:title></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>",
+    )
+    .unwrap();
+    // Ensure strictly newer mtime than `recorded` regardless of filesystem timestamp granularity.
+    let future = std::time::SystemTime::now() + std::time::Duration::from_secs(10);
+    fs::OpenOptions::new().write(true).open(&sidecar_path).unwrap().set_modified(future).unwrap();
+    let external_sidecar = sync_library(&pool, &[]).unwrap();
+    assert_eq!(external_sidecar.updated, full_paths(root, &["p.png"]), "external .xmp edit must be detected");
+    let updated_title: String = conn.query_row("SELECT title FROM photos WHERE path = ?1", [&png_text], |r| r.get(0)).unwrap();
+    assert_eq!(updated_title, "Titre externe");
+    // Unchanged sidecar on next sync must not be re-read.
+    let quiet = sync_library(&pool, &[]).unwrap();
+    assert!(quiet.updated.is_empty(), "unchanged sidecar must not be re-read: {:?}", quiet.updated);
+
+    // Windows external case-only rename (`CASE.jpg` -> `case.jpg`): keeps the same photo id without creating duplicates.
+    #[cfg(windows)]
+    {
+        let upper = root.join("CASE.jpg");
+        fs::write(&upper, jpeg_bytes(16, 16)).unwrap();
+        let upper_str = upper.to_string_lossy().to_string();
+        assert_eq!(sync_library(&pool, &[]).unwrap().added, vec![upper_str.clone()]);
+        let orig_id: i64 = conn.query_row("SELECT id FROM photos WHERE path = ?1", [&upper_str], |r| r.get(0)).unwrap();
+        let count_before = photo_count(&pool);
+
+        let lower = root.join("case.jpg");
+        let lower_str = lower.to_string_lossy().to_string();
+        fs::rename(&upper, &lower).unwrap();
+        let renamed = sync_library(&pool, &[]).unwrap();
+        assert!(renamed.added.is_empty() && renamed.removed.is_empty(), "case rename must not add/remove: {:?} {:?}", renamed.added, renamed.removed);
+        assert_eq!(renamed.updated, vec![lower_str.clone()]);
+        assert_eq!(photo_count(&pool), count_before, "no duplicate row created");
+        let (new_id, new_filename): (i64, String) = conn
+            .query_row("SELECT id, filename FROM photos WHERE path = ?1", [&lower_str], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!((new_id, new_filename.as_str()), (orig_id, "case.jpg"));
+    }
 
     // Crash-leftover temporary items (.photoboggan-backup-*, .photoboggan-resize-*.tmp, *.photoboggan-*-*.tmp.xmp) are reported
     // without descending into backup directories or indexing hidden originals.
@@ -337,6 +379,7 @@ fn synthetic_read_photo(path: &str, width: i32, height: i32, file_size: i64, tit
                 h: 0.3,
             }]),
         },
+        read_epoch: crate::exiftool::write_epoch(),
     }
 }
 
@@ -426,4 +469,91 @@ fn is_definitely_missing_double_checks_under_path_lock() {
     locked_rx.recv().unwrap();
     assert!(!is_definitely_missing(&transient_str), "file restored under path_lock must not be reported missing");
     writer.join().unwrap();
+}
+
+#[test]
+fn store_read_batch_skips_items_written_since_read_epoch() {
+    let (_catalog, pool) = temp_catalog();
+    let conn = pool.get().unwrap();
+    // Unique paths so parallel tests sharing global `RECENT_WRITES` never collide.
+    let path_a = "C:/Photos/epoch_guard_a.jpg";
+    let path_b = "C:/Photos/epoch_guard_b.jpg";
+
+    let initial = synthetic_read_photo(path_a, 400, 200, 1234, "fresh-from-write");
+    store_read_batch(&conn, &[initial]).unwrap();
+
+    let stale_epoch = crate::exiftool::write_epoch();
+    crate::exiftool::record_path_write(Path::new(path_a));
+
+    let mut stale_a = synthetic_read_photo(path_a, 400, 200, 1234, "stale-from-sync");
+    stale_a.read_epoch = stale_epoch;
+    let mut fresh_b = synthetic_read_photo(path_b, 400, 200, 5678, "new-b");
+    fresh_b.read_epoch = stale_epoch;
+
+    store_read_batch(&conn, &[stale_a, fresh_b]).unwrap();
+
+    let title_a: String = conn.query_row("SELECT title FROM photos WHERE path = ?1", [path_a], |r| r.get(0)).unwrap();
+    let title_b: String = conn.query_row("SELECT title FROM photos WHERE path = ?1", [path_b], |r| r.get(0)).unwrap();
+    assert_eq!(title_a, "fresh-from-write", "stale sync read must not overwrite newer write");
+    assert_eq!(title_b, "new-b", "unwritten sibling in the same batch must still be stored");
+}
+
+#[test]
+fn read_photo_rejects_sidecar_changed_during_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let png = dir.path().join("photo.png");
+    fs::write(&png, png_bytes(16, 16)).unwrap();
+    let meta = fs::metadata(&png).unwrap();
+    let (size, modified) = (meta.len() as i64, modified_millis(&meta));
+    let png_str = png.to_string_lossy().into_owned();
+    let xmp = dir.path().join("photo.png.xmp");
+
+    // 1. Sidecar created mid-read -> rejected.
+    let err = read_photo_with(&png_str, size, modified, |source| {
+        fs::write(&xmp, "<x:xmpmeta/>").unwrap();
+        crate::exif::read_exif(source)
+    })
+    .err()
+    .expect("sidecar creation during read must fail");
+    assert!(err.contains("sidecar changed"), "{err}");
+
+    // 2. Existing sidecar modified mid-read -> rejected.
+    let err = read_photo_with(&png_str, size, modified, |source| {
+        fs::write(&xmp, "<x:xmpmeta>updated content</x:xmpmeta>").unwrap();
+        crate::exif::read_exif(source)
+    })
+    .err()
+    .expect("sidecar modification during read must fail");
+    assert!(err.contains("sidecar changed"), "{err}");
+
+    // 3. Stable sidecar -> succeeds.
+    assert!(read_photo(&png_str, size, modified).is_ok());
+}
+
+#[test]
+fn case_rename_helpers_preserve_photo_id_without_duplicates() {
+    let (_catalog, pool) = temp_catalog();
+    let conn = pool.get().unwrap();
+    let old_path = "D:/Photos/IMG_001.JPG";
+    let new_path = "D:/Photos/img_001.jpg";
+    let orig_id = insert_photo(&conn, old_path);
+
+    let mut known: HashMap<String, KnownPhoto> = HashMap::new();
+    known.insert(old_path.to_string(), KnownPhoto { file_size: 100, modified: 1000, effective_modified: 1000, seen: false });
+    let mut known_lower: HashMap<String, String> = HashMap::new();
+    known_lower.insert(old_path.to_lowercase(), old_path.to_string());
+
+    let matched = resolve_case_rename(&mut known, &mut known_lower, new_path);
+    assert!(matches!(matched, CaseRenameMatch::Renamed { ref old_path, .. } if old_path == "D:/Photos/IMG_001.JPG"));
+    assert!(known.get(new_path).is_some_and(|e| e.seen));
+    assert!(!known.contains_key(old_path));
+    // Visiting again returns AlreadySeen.
+    assert!(matches!(resolve_case_rename(&mut known, &mut known_lower, new_path), CaseRenameMatch::AlreadySeen));
+
+    apply_case_renames(&conn, &[(old_path.to_string(), new_path.to_string())]).unwrap();
+    assert_eq!(photo_count(&pool), 1);
+    let (id_after, filename_after): (i64, String) = conn
+        .query_row("SELECT id, filename FROM photos WHERE path = ?1", [new_path], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap();
+    assert_eq!((id_after, filename_after.as_str()), (orig_id, "img_001.jpg"));
 }

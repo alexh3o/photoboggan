@@ -134,6 +134,8 @@ pub(crate) struct ReadPhoto {
     pub effective_modified: i64,
     pub keyword_paths: Vec<Vec<String>>,
     pub faces: crate::faces::PhotoFaces,
+    /// `exiftool::write_epoch()` captured before reading disk so `store_read_batch` skips overwriting newer writes.
+    pub read_epoch: u64,
 }
 
 /// Files under `root` read since `since` (ms), with the size and modification date they had then: path -> (size, modified).
@@ -154,9 +156,11 @@ pub fn already_read(read: &HashMap<String, (i64, i64)>, path: &str, size: i64, m
 }
 
 /// Persists a batch of read photos (rows, orientation, dates, hierarchical keywords, faces) in one SQLite transaction.
-/// On failure, rolls back and marks existing rows in the batch `file_size = -1` so the next sync re-reads them.
+/// Skips any item written by a newer metadata write (`exiftool::was_written_since`).
+/// On failure, rolls back and marks existing non-stale rows in the batch `file_size = -1` so the next sync re-reads them.
 pub(crate) fn store_read_batch(conn: &rusqlite::Connection, items: &[ReadPhoto]) -> Result<(), String> {
     if items.is_empty() { return Ok(()); }
+    let mut persisted = 0usize;
     let stored = (|| -> Result<(), String> {
         let scanned_at = now_millis();
         let tx = conn.unchecked_transaction().map_err(|e| format!("transaction not started: {e}"))?;
@@ -171,6 +175,10 @@ pub(crate) fn store_read_batch(conn: &rusqlite::Connection, items: &[ReadPhoto])
             ).map_err(|e| format!("photos not stored: {e}"))?;
             for item in items {
                 let p = &item.photo;
+                // A metadata write touched this file after `read_photo` started: the catalog already has fresher data.
+                if crate::exiftool::was_written_since(Path::new(&p.path), item.read_epoch) {
+                    continue;
+                }
                 let photo_id: i64 = upsert.query_row(params![
                     p.path, p.filename, p.date_taken, p.aperture, p.shutter_speed, p.iso, p.focal_length, p.manufacturer, p.camera_model,
                     p.width, p.height, p.file_size, p.rating, p.color_flag, p.keywords, p.caption, p.lens_model, p.title, p.pick_flag,
@@ -182,6 +190,7 @@ pub(crate) fn store_read_batch(conn: &rusqlite::Connection, items: &[ReadPhoto])
                     crate::faces::store_photo_faces_by_id(&tx, photo_id, i64::from(p.width), i64::from(p.height), &item.faces, check_geometry, &mut touched)
                         .map_err(|e| format!("faces not stored: {e}"))?;
                 }
+                persisted += 1;
             }
             if !touched.is_empty() { crate::faces::finish_touched_persons(&tx, touched).map_err(|e| format!("faces not stored: {e}"))?; }
         }
@@ -189,10 +198,19 @@ pub(crate) fn store_read_batch(conn: &rusqlite::Connection, items: &[ReadPhoto])
     })();
     if stored.is_ok() {
         // Strictly after `tx.commit()` (see invariants.md §3): concurrent suggestion builds must see committed links.
-        crate::semantic_keywords::on_keywords_changed();
+        if persisted > 0 {
+            crate::semantic_keywords::on_keywords_changed();
+        }
     } else if let Err(error) = &stored {
         let marked = conn.unchecked_transaction().and_then(|tx| {
-            { let mut mark = tx.prepare_cached("UPDATE photos SET file_size = -1 WHERE path = ?1")?; for item in items { mark.execute(params![item.photo.path])?; } }
+            {
+                let mut mark = tx.prepare_cached("UPDATE photos SET file_size = -1 WHERE path = ?1")?;
+                for item in items {
+                    if !crate::exiftool::was_written_since(Path::new(&item.photo.path), item.read_epoch) {
+                        mark.execute(params![item.photo.path])?;
+                    }
+                }
+            }
             tx.commit()
         });
         if let Err(mark_error) = marked { eprintln!("Photos not marked for re-reading ({error}): {mark_error}"); }
@@ -226,18 +244,40 @@ pub fn is_photo_file(path: &Path) -> bool {
         })
 }
 
+/// Snapshot of an image's active XMP sidecar `(path, len, modified_millis)`, if any.
+pub(crate) fn active_sidecar_snapshot(image: &Path) -> Option<(std::path::PathBuf, u64, i64)> {
+    let sidecar = crate::exif::active_sidecar(image)?;
+    let meta = fs::metadata(&sidecar).ok()?;
+    Some((sidecar, meta.len(), modified_millis(&meta)))
+}
+
 /// Reads a photo's metadata from disk, along with its timestamps, hierarchical keywords, and face regions.
-/// Returns an error if the file is unreadable or changed during the read (concurrent copy, lock): it will be re-read on the next sync.
+/// Returns an error if the file or its active sidecar is unreadable or changed during the read: it will be re-read on the next sync.
 pub(crate) fn read_photo(path: &str, file_size: i64, modified: i64) -> Result<ReadPhoto, String> {
+    read_photo_with(path, file_size, modified, crate::exif::read_exif)
+}
+
+fn read_photo_with(
+    path: &str,
+    file_size: i64,
+    modified: i64,
+    read_exif_fn: impl FnOnce(&Path) -> crate::exif::ExifMetadata,
+) -> Result<ReadPhoto, String> {
     let source = Path::new(path);
+    let read_epoch = crate::exiftool::write_epoch();
+    let sidecar_before = active_sidecar_snapshot(source);
     fs::File::open(source).map_err(|error| format!("file not readable: {error}"))?;
-    let exif_data = crate::exif::read_exif(source);
+    let exif_data = read_exif_fn(source);
     let after = fs::metadata(source).map_err(|error| format!("file not readable after the read: {error}"))?;
     if after.len() as i64 != file_size || modified_millis(&after) != modified {
         return Err("file changed during the read".to_string());
     }
+    let sidecar_after = active_sidecar_snapshot(source);
+    if sidecar_after != sidecar_before {
+        return Err("sidecar changed during the read".to_string());
+    }
     let created = system_time_millis(after.created());
-    let effective_modified = effective_modified_millis(source, modified);
+    let effective_modified = sidecar_after.map_or(modified, |(_, _, sidecar_modified)| modified.max(sidecar_modified));
     let photo = Photo {
         id: 0,
         path: path.to_string(),
@@ -273,7 +313,78 @@ pub(crate) fn read_photo(path: &str, file_size: i64, modified: i64) -> Result<Re
         usage_terms: exif_data.rights.usage_terms,
         author_email: exif_data.rights.author_email,
     };
-    Ok(ReadPhoto { photo, modified, created, effective_modified, keyword_paths: exif_data.keyword_paths, faces: exif_data.faces })
+    Ok(ReadPhoto { photo, modified, created, effective_modified, keyword_paths: exif_data.keyword_paths, faces: exif_data.faces, read_epoch })
+}
+
+struct KnownPhoto {
+    file_size: i64,
+    modified: i64,
+    effective_modified: i64,
+    seen: bool,
+}
+
+fn xmp_lookup_key(path: &Path) -> String {
+    #[cfg(windows)]
+    { path.to_string_lossy().replace('\\', "/").to_lowercase() }
+    #[cfg(not(windows))]
+    { path.to_string_lossy().into_owned() }
+}
+
+/// Returns true when an active sidecar mtime indicates an external sidecar edit not yet reflected in `effective_modified`.
+fn sidecar_needs_reread(recorded_modified: i64, recorded_effective_modified: i64, sidecar_mtime: i64) -> bool {
+    if recorded_modified <= 0 || sidecar_mtime <= recorded_modified {
+        return false;
+    }
+    recorded_effective_modified == 0 || sidecar_mtime != recorded_effective_modified
+}
+
+#[cfg(any(windows, test))]
+enum CaseRenameMatch {
+    AlreadySeen,
+    Renamed { old_path: String, file_size: i64, modified: i64 },
+    NotFound,
+}
+
+/// Resolves a walked `new_path` against `known` on case-insensitive filesystems (Windows):
+/// if a recorded entry differs only by case (`IMG.jpg` -> `img.jpg`), migrates its key in `known`
+/// so the photo keeps its catalog `id` and is never treated as removed or duplicated.
+#[cfg(any(windows, test))]
+fn resolve_case_rename(
+    known: &mut HashMap<String, KnownPhoto>,
+    known_lower: &mut HashMap<String, String>,
+    new_path: &str,
+) -> CaseRenameMatch {
+    let key = new_path.to_lowercase();
+    let Some(old_path) = known_lower.get(&key).cloned() else {
+        return CaseRenameMatch::NotFound;
+    };
+    let Some(mut entry) = known.remove(&old_path) else {
+        return CaseRenameMatch::NotFound;
+    };
+    if entry.seen {
+        known.insert(old_path, entry);
+        return CaseRenameMatch::AlreadySeen;
+    }
+    let (file_size, modified) = (entry.file_size, entry.modified);
+    entry.seen = true;
+    known.insert(new_path.to_string(), entry);
+    known_lower.insert(key, new_path.to_string());
+    CaseRenameMatch::Renamed { old_path, file_size, modified }
+}
+
+/// Applies case-only path renames in one transaction so photos keep their `id` (albums, faces, embeddings, hashes).
+#[cfg(any(windows, test))]
+fn apply_case_renames(conn: &rusqlite::Connection, renames: &[(String, String)]) -> rusqlite::Result<()> {
+    if renames.is_empty() { return Ok(()); }
+    let tx = conn.unchecked_transaction()?;
+    {
+        let mut update = tx.prepare_cached("UPDATE photos SET path = ?1, filename = ?2 WHERE path = ?3")?;
+        for (old_path, new_path) in renames {
+            let filename = Path::new(new_path).file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+            update.execute(params![new_path, filename, old_path])?;
+        }
+    }
+    tx.commit()
 }
 
 /// The path is one of the `excluded` folders or lies inside one.
@@ -309,11 +420,12 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
         return Ok(SyncChanges::default());
     }
 
-    // path -> (recorded file_size, recorded modified, seen during this walk)
-    let mut known: HashMap<String, (i64, i64, bool)> = HashMap::new();
+    let mut known: HashMap<String, KnownPhoto> = HashMap::new();
+    #[cfg(windows)]
+    let mut known_lower: HashMap<String, String> = HashMap::new();
     {
         let mut statement = conn
-            .prepare("SELECT path, file_size, modified FROM photos WHERE path IS NOT NULL")
+            .prepare("SELECT path, file_size, modified, effective_modified FROM photos WHERE path IS NOT NULL")
             .map_err(|error| error.to_string())?;
         let rows = statement
             .query_map([], |row| {
@@ -321,12 +433,15 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
                     row.get::<_, String>(0)?,
                     row.get::<_, Option<i64>>(1)?.unwrap_or(0),
                     row.get::<_, Option<i64>>(2)?.unwrap_or(0),
+                    row.get::<_, Option<i64>>(3)?.unwrap_or(0),
                 ))
             })
             .map_err(|error| error.to_string())?;
         for row in rows {
-            let (path, size, modified) = row.map_err(|error| error.to_string())?;
-            known.insert(path, (size, modified, false));
+            let (path, file_size, modified, effective_modified) = row.map_err(|error| error.to_string())?;
+            #[cfg(windows)]
+            known_lower.insert(path.to_lowercase(), path.clone());
+            known.insert(path, KnownPhoto { file_size, modified, effective_modified, seen: false });
         }
     }
 
@@ -337,6 +452,9 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
     // (path, file_size, modified, is_new)
     let mut changed: Vec<(String, i64, i64, bool)> = Vec::new();
     let mut baseline: Vec<(String, i64)> = Vec::new();
+    let mut xmp_mtimes: HashMap<String, i64> = HashMap::new();
+    #[cfg(windows)]
+    let mut case_renames: Vec<(String, String)> = Vec::new();
     for root in &roots {
         let mut walk = WalkDir::new(root).into_iter().filter_entry(|entry| !is_excluded(excluded, &entry.path().to_string_lossy()));
         while let Some(item) = walk.next() {
@@ -357,24 +475,77 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
                 }
                 continue;
             }
-            if entry.file_type().is_dir() || !is_photo_file(entry.path()) {
+            if entry.file_type().is_dir() {
+                continue;
+            }
+            if entry.path().extension().is_some_and(|ext| ext.eq_ignore_ascii_case("xmp")) {
+                if let Ok(metadata) = entry.metadata() {
+                    xmp_mtimes.insert(xmp_lookup_key(entry.path()), modified_millis(&metadata));
+                }
+                continue;
+            }
+            if !is_photo_file(entry.path()) {
                 continue;
             }
             let path = entry.path().to_string_lossy().to_string();
             let existing = match known.get_mut(&path) {
-                Some((_, _, seen)) if *seen => continue, // nested tracked folders: process each file once
-                Some((s, m, seen)) => { *seen = true; Some((*s, *m)) }
-                None => None,
+                Some(entry) if entry.seen => continue, // nested tracked folders: process each file once
+                Some(entry) => {
+                    entry.seen = true;
+                    Some((entry.file_size, entry.modified))
+                }
+                None => {
+                    #[cfg(windows)]
+                    {
+                        match resolve_case_rename(&mut known, &mut known_lower, &path) {
+                            CaseRenameMatch::AlreadySeen => continue,
+                            CaseRenameMatch::Renamed { old_path, file_size, modified } => {
+                                case_renames.push((old_path, path.clone()));
+                                Some((file_size, modified))
+                            }
+                            CaseRenameMatch::NotFound => None,
+                        }
+                    }
+                    #[cfg(not(windows))]
+                    { None }
+                }
             };
             let Ok(metadata) = entry.metadata() else { continue; };
             let (size, modified) = (metadata.len() as i64, modified_millis(&metadata));
             match existing {
-                None => { known.insert(path.clone(), (size, modified, true)); changed.push((path, size, modified, true)); }
+                None => {
+                    #[cfg(windows)]
+                    known_lower.insert(path.to_lowercase(), path.clone());
+                    known.insert(path.clone(), KnownPhoto { file_size: size, modified, effective_modified: 0, seen: true });
+                    changed.push((path, size, modified, true));
+                }
                 Some((s, m)) if s != size || (m != 0 && m != modified) => changed.push((path, size, modified, false)),
                 Some((_, 0)) => baseline.push((path, modified)),
                 Some(_) => {}
             }
         }
+    }
+
+    // Check active sidecars in RAM (zero extra stat/read_dir) only when at least one .xmp was walked.
+    if !xmp_mtimes.is_empty() {
+        let already_changed: HashSet<&str> = changed.iter().map(|(p, _, _, _)| p.as_str()).collect();
+        let mut sidecar_changed: Vec<(String, i64, i64, bool)> = Vec::new();
+        for (path, entry) in &known {
+            if !entry.seen || already_changed.contains(path.as_str()) {
+                continue;
+            }
+            let [appended, compatible] = crate::exif::sidecar_candidates(Path::new(path));
+            let sidecar_mtime = xmp_mtimes
+                .get(&xmp_lookup_key(&appended))
+                .or_else(|| xmp_mtimes.get(&xmp_lookup_key(&compatible)))
+                .copied();
+            if let Some(sidecar_mtime) = sidecar_mtime {
+                if sidecar_needs_reread(entry.modified, entry.effective_modified, sidecar_mtime) {
+                    sidecar_changed.push((path.clone(), entry.file_size, entry.modified, false));
+                }
+            }
+        }
+        changed.extend(sidecar_changed);
     }
 
     // Guard against unmounted mount points (e.g. an empty `/mnt/nas` directory):
@@ -387,7 +558,7 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
     // Absence from the walk is not enough (transient read error or in-flight write): confirm the file is actually missing.
     let removed: Vec<String> = known
         .into_iter()
-        .filter(|(path, (_, _, seen))| !*seen && non_empty_roots.iter().any(|root| is_inside_folder(root, path)) && !is_excluded(excluded, path))
+        .filter(|(path, entry)| !entry.seen && non_empty_roots.iter().any(|root| is_inside_folder(root, path)) && !is_excluded(excluded, path))
         .filter(|(path, _)| is_definitely_missing(path))
         .map(|(path, _)| path)
         .collect();
@@ -402,13 +573,22 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
         eprintln!("Crash-leftover temporary items found ({temp_leftovers_total}): {}", temp_leftovers.join(", "));
     }
 
-    if changed.is_empty() && baseline.is_empty() && removed.is_empty() {
+    #[cfg(windows)]
+    let has_case_renames = !case_renames.is_empty();
+    #[cfg(not(windows))]
+    let has_case_renames = false;
+
+    if changed.is_empty() && baseline.is_empty() && removed.is_empty() && !has_case_renames {
         return Ok(SyncChanges {
             temp_leftovers,
             temp_leftovers_total,
             ..Default::default()
         });
     }
+
+    // Apply external case-only renames before upserts/baseline updates so rows keep their id.
+    #[cfg(windows)]
+    apply_case_renames(&conn, &case_renames).map_err(|error| error.to_string())?;
 
     if !changed.is_empty() {
         let threads = rayon::ThreadPoolBuilder::new()
@@ -443,9 +623,21 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
 
     let (added, updated): (Vec<(String, i64, i64, bool)>, Vec<(String, i64, i64, bool)>) =
         changed.into_iter().partition(|item| item.3);
+    let added_paths: Vec<String> = added.into_iter().map(|item| item.0).collect();
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut updated_paths: Vec<String> = updated.into_iter().map(|item| item.0).collect();
+    #[cfg(windows)]
+    if !case_renames.is_empty() {
+        let existing_reported: HashSet<String> = added_paths.iter().chain(updated_paths.iter()).cloned().collect();
+        for (_, new_path) in case_renames {
+            if !existing_reported.contains(&new_path) {
+                updated_paths.push(new_path);
+            }
+        }
+    }
     Ok(SyncChanges {
-        added: added.into_iter().map(|item| item.0).collect(),
-        updated: updated.into_iter().map(|item| item.0).collect(),
+        added: added_paths,
+        updated: updated_paths,
         removed,
         temp_leftovers,
         temp_leftovers_total,

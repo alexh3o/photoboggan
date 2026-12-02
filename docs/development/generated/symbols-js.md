@@ -903,7 +903,7 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `export onMapAccessChanged()` · L184 — Mode hors ligne ou option « Afficher une carte » changés : effet immédiat, sans redémarrage.
 - `export initLocationPanel(options = {})` · L192 — `showToast` vient de main.js (message après la copie des coordonnées).
 
-## src/main.js (234)
+## src/main.js (235)
 
 - `keywordKey(text)` · L138
 - `photoUrl(photo)` · L151
@@ -1115,30 +1115,31 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `refreshAfterPausedScan()` · L5228 — After a pause, the photos read so far are added to the grid without the full reload (same in-place refresh as library sync).
 - `applyDeletedFolder(deletedPath, removedPaths)` · L5377 — Met à jour l'interface après la suppression d'un dossier (voir delete_folder) : photos retirées de la vue sans recharger la bibliothèque, d…
 - `deleteFolderToTrash(path, { permanent = false } = {})` · L5392 — Dossier de l'arborescence vers la corbeille, ou supprimé définitivement quand son support n'en a pas (`permanent`, détecté avant la confirm…
-- `renamePhotoOnDisk(photo, newName)` · L5414 — Renommage d'une photo (rename_photo) : même mise à jour de l'interface qu'un déplacement (chemin et nom changent, la sélection est retrouvé…
-- `undoSingleRename(moved, meta)` · L5452 — Reverts a single-file rename pushed onto the common undo stack.
-- `renameFolderOnDisk(path, newName)` · L5466 — Renommage d'un dossier de l'arborescence (rename_folder) : chemins des photos, dossiers créés ou dépliés, et dossier affiché suivent le nou…
-- `applyMovedPhotos(moved)` · L5498 — Met à jour l'interface après un déplacement. Les photos gardent leur objet (le chemin et le nom changent) pour que la sélection soit retrou…
-- `matchesLocationFilter(photo)` · L5529
-- `setLocationFilter(value, { apply = true } = {})` · L5535
-- `matchesAnalysisFilter(photo)` · L5552 — With the feature off the filter is ignored (its controls are hidden and the filter is reset by onSemanticChange).
-- `refreshAnalysedIds()` · L5557
-- `setAnalysisFilter(value, { apply = true } = {})` · L5569
-- `removePhotosFromLibrary(paths, { keepSelection = false } = {})` · L5598 — ==========================================
-- `getSelectedPhotos()` · L5921
-- `setPhotoGridVisible(visible)` · L5985 — Grille des photos masquée pendant que la vue Personnes ou la vue de gestion des visages l'occupe.
-- `thumbnailUrlFor(sourcePath, isWanted = ()` · L5995 — URL d'affichage de la miniature d'une photo (vignettes des personnes et des visages) : cache d'abord, sinon génération côté Rust ;
-- `notifyTempLeftovers(changes)` · L6275
-- `syncLibraryWithDisk()` · L6292
-- `requestLibrarySync()` · L6314
-- `runRequestedSync()` · L6319
-- `refreshLibraryAfterSync(changes)` · L6326 — Recharge la liste depuis la base sans remonter la grille ni perdre la sélection (retrouvée par chemin).
-- `restorePanelsVisibility()` · L6370
-- `restoreStartupFolder()` · L6401 — Ouverture sur le dernier dossier de l'arbre (Paramètres > Général). Le dossier n'est repris que s'il figure encore dans l'arbre
-- `sendInternetAllowed()` · L6442
-- `setOfflineMode(offline)` · L6445
-- `sendVerifyMoves()` · L6462
-- `refreshStorageLocationUI()` · L6474 — ==========================================
+- `renamePhotoOnDisk(photo, newName)` · L5415 — Renommage d'une photo (rename_photo) : même mise à jour de l'interface qu'un déplacement (chemin et nom changent, la sélection est retrouvé…
+- `undoSingleRename(moved, meta)` · L5455 — Reverts a single-file rename pushed onto the common undo stack.
+- `renameFolderOnDisk(path, newName)` · L5472 — Renommage d'un dossier de l'arborescence (rename_folder) : chemins des photos, dossiers créés ou dépliés, et dossier affiché suivent le nou…
+- `applyMovedPhotos(moved)` · L5505 — Met à jour l'interface après un déplacement. Les photos gardent leur objet (le chemin et le nom changent) pour que la sélection soit retrou…
+- `matchesLocationFilter(photo)` · L5536
+- `setLocationFilter(value, { apply = true } = {})` · L5542
+- `matchesAnalysisFilter(photo)` · L5559 — With the feature off the filter is ignored (its controls are hidden and the filter is reset by onSemanticChange).
+- `refreshAnalysedIds()` · L5564
+- `setAnalysisFilter(value, { apply = true } = {})` · L5576
+- `removePhotosFromLibrary(paths, { keepSelection = false } = {})` · L5605 — ==========================================
+- `getSelectedPhotos()` · L5928
+- `setPhotoGridVisible(visible)` · L5992 — Grille des photos masquée pendant que la vue Personnes ou la vue de gestion des visages l'occupe.
+- `thumbnailUrlFor(sourcePath, isWanted = ()` · L6002 — URL d'affichage de la miniature d'une photo (vignettes des personnes et des visages) : cache d'abord, sinon génération côté Rust ;
+- `notifyTempLeftovers(changes)` · L6282
+- `canRunLibrarySync()` · L6299
+- `syncLibraryWithDisk()` · L6301
+- `requestLibrarySync()` · L6323
+- `runRequestedSync()` · L6328
+- `refreshLibraryAfterSync(changes)` · L6336 — Recharge la liste depuis la base sans remonter la grille ni perdre la sélection (retrouvée par chemin).
+- `restorePanelsVisibility()` · L6381
+- `restoreStartupFolder()` · L6412 — Ouverture sur le dernier dossier de l'arbre (Paramètres > Général). Le dossier n'est repris que s'il figure encore dans l'arbre
+- `sendInternetAllowed()` · L6453
+- `setOfflineMode(offline)` · L6456
+- `sendVerifyMoves()` · L6473
+- `refreshStorageLocationUI()` · L6485 — ==========================================
 
 ## src/map-config.js (5)
 
@@ -1249,48 +1250,48 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 
 ## src/metadata-writes.js (42)
 
-- `export isAutoApply()` · L26
-- `wasAutoApplyOffered()` · L30
-- `setAutoApply(enabled)` · L33 — Active ou désactive l'écriture automatique (même réglage que la case des Paramètres, qui est mise à jour).
-- `fileName(path)` · L38
-- `export initMetadataWrites(hostApi)` · L42 — Services fournis par main.js : showToast, enqueueKeywordTask, updatePhotoMetadata, findIndicesByPhotoIds, setSelectionIndices,
-- `export registerEditor(editor)` · L59 — Inscrit un onglet éditeur : { isDirty(), targetIds(), pendingItems() -> [{ photo_id, path, keyword_ids? , title?, description?, faces? }],
-- `followsSelection(editor)` · L63
-- `export onPendingChange(listener)` · L69
-- `export notifyPendingChange()` · L72
-- `sameItemField(a, b, field)` · L85
-- `samePendingItem(a, b)` · L93
-- `unsentItems(editor)` · L97
-- `export hasEditorUnsentEdits(editor)` · L105 — Returns true when `editor` has pending edits not yet covered by an in-flight write.
-- `export pendingKinds()` · L113 — Types de métadonnées en attente d'écriture, parmi 'keyword_ids', 'title', 'description', 'faces' et 'gps' (une pastille par onglet concerné…
-- `export isPromptOpen()` · L129
-- `export hasPendingEdits()` · L131 — Modifications en attente, visages de toute la photothèque compris (fermeture de l'application).
-- `export hasSelectionEdits()` · L133 — Modifications en attente que « Appliquer » des onglets écrit : celles qui suivent la sélection (les visages s'écrivent depuis la vue Visage…
-- `export isWriteLocked()` · L141 — Tant qu'une écriture est en cours (directe, ou tâche en attente / en cours dans la file), « Appliquer » et Ctrl+Entrée sont inactifs.
-- `export onLockChange(listener)` · L146 — `listener()` est appelé à chaque changement possible du verrou (les onglets mettent leurs boutons à jour).
-- `notifyLock()` · L150
-- `export keepFocusInModal(modal, event)` · L160 — Tab dans une fenêtre modale : le focus reste dans `modal` (sinon Tab puis Entrée activerait un bouton de l'interface pendant que la question
-- `export choiceDialog({ title, message, buttons, scrollable = false })` · L179 — Fenêtre modale : `buttons` = [{ label, value, primary?, cancel?, tone? }]. Échap choisit le bouton marqué `cancel` (sans lui, Échap ne fait…
-- `export runLocked(command, args, count, finish, { forceDirect = false } = {})` · L233 — Lance une opération qui réécrit des fichiers (application des modifications, suppression ou renommage d'un mot-clé), verrou d'écriture pris
-- `reportWriteRecoveries()` · L277
-- `showWriteRecoveries()` · L282
-- `export applyPending(options = {})` · L316 — Écrit tout ce qui attend dans les onglets éditeurs : les éléments d'une même photo sont réunis en une seule écriture. `includeLibrary` : au…
-- `export writeMetadataItems(items, options)` · L338 — Écrit directement des éléments déjà prêts (ex. « Effacer les données de visages ») : même circuit que « Appliquer ».
-- `resolveFaceKeywordConflicts(items)` · L373 — Mot-clé d'une personne retiré à la main alors qu'un de ses visages reste sur la photo (spec §6.3) : Garder (le mot-clé reste) ou Passer le
-- `export photosMoved(destinations)` · L422 — Photos renommées ou déplacées (`destinations` : ancien chemin -> nouveau) : les modifications en attente des onglets visent désormais le no…
-- `export photosRemoved(paths)` · L428 — Photos retirées du catalogue (supprimées, dossier supprimé, disparues du disque) : `paths` (Set). Leurs modifications en attente sont
-- `export publishWritten(written)` · L433 — Valeurs relues dans les fichiers écrits (mots-clés à plat, titre, description) : reportées dans les listes de photos de main.js.
-- `finishWrite(items, sentBy, result, error, sourceSnapshot = null, clearI…)` · L437
-- `export formatFailureError(failure)` · L475 — Formats a failure reason, translating sidecar conflicts into user-facing text.
-- `failureListDialog({ title, summary, pendingNote = '', failures, notes = [], b…)` · L484
-- `export showFailureDetails({ title, failures, notes = [], logPath = null })` · L637 — Window listing every failure of a batch (the end-of-task toast only has room for the first one). `notes`: lines added below (e.g. photos
-- `export failureDetailsAction(title, failures, extra = {})` · L651 — "Details" button of an end-of-task toast that reports failures (null without failures): opens showFailureDetails.
-- `export showFailureDialog(result, retry, { hasPendingEdits = true, sourceSnapshot = n…)` · L657 — `retry` relance l'opération pour les fichiers en échec (nouvelle application des modifications, ou nouvelle suppression du mot-clé).
-- `sameIds(ids, others)` · L699 — Mêmes identifiants (dans n'importe quel ordre) ; Set : les sélections peuvent compter des milliers de photos.
-- `export resolvePendingSelection(currentIds)` · L708 — Appelée par un onglet avant de se recharger pour la sélection `currentIds` : si des modifications en attente (d'un onglet ou de l'autre) vi…
-- `askPendingDecision(canCancel, locked)` · L750 — `canCancel` : la sélection précédente peut être retrouvée. `locked` : une écriture est déjà en cours, on ne peut pas en lancer une autre.
-- `pendingSummary()` · L776 — Ce qui reste à écrire, pour la fenêtre de fermeture : seuls les types de métadonnées en attente, chacun avec son nombre de photos, ex.
-- `export confirmCloseWithPendingEdits()` · L797 — Fermeture de l'application (appelée par main.js) : renvoie true si elle peut se poursuivre. Des modifications non écrites donnent lieu à
+- `export isAutoApply()` · L27
+- `wasAutoApplyOffered()` · L31
+- `setAutoApply(enabled)` · L34 — Active ou désactive l'écriture automatique (même réglage que la case des Paramètres, qui est mise à jour).
+- `fileName(path)` · L39
+- `export initMetadataWrites(hostApi)` · L43 — Services fournis par main.js : showToast, enqueueKeywordTask, updatePhotoMetadata, findIndicesByPhotoIds, setSelectionIndices,
+- `export registerEditor(editor)` · L60 — Inscrit un onglet éditeur : { isDirty(), targetIds(), pendingItems() -> [{ photo_id, path, keyword_ids? , title?, description?, faces? }],
+- `followsSelection(editor)` · L64
+- `export onPendingChange(listener)` · L70
+- `export notifyPendingChange()` · L73
+- `sameItemField(a, b, field)` · L86
+- `samePendingItem(a, b)` · L94
+- `unsentItems(editor)` · L98
+- `export hasEditorUnsentEdits(editor)` · L106 — Returns true when `editor` has pending edits not yet covered by an in-flight write.
+- `export pendingKinds()` · L114 — Types de métadonnées en attente d'écriture, parmi 'keyword_ids', 'title', 'description', 'faces' et 'gps' (une pastille par onglet concerné…
+- `export isPromptOpen()` · L130
+- `export hasPendingEdits()` · L132 — Modifications en attente, visages de toute la photothèque compris (fermeture de l'application).
+- `export hasSelectionEdits()` · L134 — Modifications en attente que « Appliquer » des onglets écrit : celles qui suivent la sélection (les visages s'écrivent depuis la vue Visage…
+- `export isWriteLocked()` · L142 — Tant qu'une écriture est en cours (directe, ou tâche en attente / en cours dans la file), « Appliquer » et Ctrl+Entrée sont inactifs.
+- `export onLockChange(listener)` · L147 — `listener()` est appelé à chaque changement possible du verrou (les onglets mettent leurs boutons à jour).
+- `notifyLock()` · L151
+- `export keepFocusInModal(modal, event)` · L161 — Tab dans une fenêtre modale : le focus reste dans `modal` (sinon Tab puis Entrée activerait un bouton de l'interface pendant que la question
+- `export choiceDialog({ title, message, buttons, scrollable = false })` · L180 — Fenêtre modale : `buttons` = [{ label, value, primary?, cancel?, tone? }]. Échap choisit le bouton marqué `cancel` (sans lui, Échap ne fait…
+- `export runLocked(command, args, count, finish, { forceDirect = false } = {})` · L234 — Lance une opération qui réécrit des fichiers (application des modifications, suppression ou renommage d'un mot-clé), verrou d'écriture pris
+- `reportWriteRecoveries()` · L278
+- `showWriteRecoveries()` · L283
+- `export applyPending(options = {})` · L317 — Écrit tout ce qui attend dans les onglets éditeurs : les éléments d'une même photo sont réunis en une seule écriture. `includeLibrary` : au…
+- `export writeMetadataItems(items, options)` · L350 — Écrit directement des éléments déjà prêts (ex. « Effacer les données de visages ») : même circuit que « Appliquer ».
+- `resolveFaceKeywordConflicts(items)` · L385 — Mot-clé d'une personne retiré à la main alors qu'un de ses visages reste sur la photo (spec §6.3) : Garder (le mot-clé reste) ou Passer le
+- `export photosMoved(destinations)` · L434 — Photos renommées ou déplacées (`destinations` : ancien chemin -> nouveau) : les modifications en attente des onglets visent désormais le no…
+- `export photosRemoved(paths)` · L440 — Photos retirées du catalogue (supprimées, dossier supprimé, disparues du disque) : `paths` (Set). Leurs modifications en attente sont
+- `export publishWritten(written)` · L445 — Valeurs relues dans les fichiers écrits (mots-clés à plat, titre, description) : reportées dans les listes de photos de main.js.
+- `finishWrite(items, sentBy, result, error, sourceSnapshot = null, clearI…)` · L449
+- `export formatFailureError(failure)` · L487 — Formats a failure reason, translating sidecar conflicts into user-facing text.
+- `failureListDialog({ title, summary, pendingNote = '', failures, notes = [], b…)` · L496
+- `export showFailureDetails({ title, failures, notes = [], logPath = null })` · L649 — Window listing every failure of a batch (the end-of-task toast only has room for the first one). `notes`: lines added below (e.g. photos
+- `export failureDetailsAction(title, failures, extra = {})` · L663 — "Details" button of an end-of-task toast that reports failures (null without failures): opens showFailureDetails.
+- `export showFailureDialog(result, retry, { hasPendingEdits = true, sourceSnapshot = n…)` · L669 — `retry` relance l'opération pour les fichiers en échec (nouvelle application des modifications, ou nouvelle suppression du mot-clé).
+- `sameIds(ids, others)` · L711 — Mêmes identifiants (dans n'importe quel ordre) ; Set : les sélections peuvent compter des milliers de photos.
+- `export resolvePendingSelection(currentIds)` · L720 — Appelée par un onglet avant de se recharger pour la sélection `currentIds` : si des modifications en attente (d'un onglet ou de l'autre) vi…
+- `askPendingDecision(canCancel, locked)` · L762 — `canCancel` : la sélection précédente peut être retrouvée. `locked` : une écriture est déjà en cours, on ne peut pas en lancer une autre.
+- `pendingSummary()` · L788 — Ce qui reste à écrire, pour la fenêtre de fermeture : seuls les types de métadonnées en attente, chacun avec son nombre de photos, ex.
+- `export confirmCloseWithPendingEdits()` · L809 — Fermeture de l'application (appelée par main.js) : renvoie true si elle peut se poursuivre. Des modifications non écrites donnent lieu à
 
 ## src/order-list.js (3)
 

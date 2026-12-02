@@ -2288,5 +2288,6 @@
   "Select files taken since the last import from this media (same dates as “Since last import”)": "Select files taken **since the last import from this media** (same dates as “Since last import”)",
   "Select files that are not in collection and never imported": "Select files that are **not in collection** and **never imported**",
   "None masculine": "None",
-  "Sort and group": "Sort and group"
+  "Sort and group": "Sort and group",
+  "Library synchronization in progress…": "Library synchronization in progress…"
 }

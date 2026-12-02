@@ -237,3 +237,67 @@ fn restore_faces_recomputes_dirty_after_file_write() {
     assert_eq!(restored_person, Some(person));
     assert!(dirty);
 }
+
+#[test]
+fn finish_face_write_clears_dirty_only_when_faces_unchanged() {
+    let (_dir, pool) = temp_catalog();
+    let conn = pool.get().unwrap();
+    let photo = insert_photo(&conn, "C:/P/a.jpg");
+    conn.execute("INSERT INTO keyword_nodes (parent_id, name, name_key) VALUES (0, 'Alice', 'alice')", []).unwrap();
+    let kw_alice = conn.last_insert_rowid();
+    conn.execute("INSERT INTO persons (name, name_key, keyword_node_id) VALUES ('Alice', 'alice', ?1)", params![kw_alice]).unwrap();
+    let alice = conn.last_insert_rowid();
+    conn.execute("INSERT INTO persons (name, name_key) VALUES ('Bob', 'bob')", []).unwrap();
+    let bob = conn.last_insert_rowid();
+
+    conn.execute(
+        "INSERT INTO faces (photo_id, x, y, w, h, origin, state, person_id, dirty) VALUES (?1, 0.1, 0.1, 0.2, 0.2, 'detected', 'confirmed', ?2, 1)",
+        params![photo, alice],
+    )
+    .unwrap();
+    let face = conn.last_insert_rowid();
+    conn.execute("INSERT INTO photo_face_writes (photo_id) VALUES (?1)", params![photo]).unwrap();
+
+    // 1. Unchanged faces between plan and finish -> clears dirty & photo_face_writes and records face_keywords.
+    let plan = plan_face_write(&conn, photo, None).unwrap();
+    finish_face_write(&conn, photo, &plan).unwrap();
+    let dirty: bool = conn.query_row("SELECT dirty FROM faces WHERE id = ?1", params![face], |r| r.get(0)).unwrap();
+    let pending: i64 = conn.query_row("SELECT COUNT(*) FROM photo_face_writes WHERE photo_id = ?1", params![photo], |r| r.get(0)).unwrap();
+    let recorded_kw: i64 = conn.query_row("SELECT COUNT(*) FROM face_keywords WHERE photo_id = ?1 AND keyword_id = ?2", params![photo, kw_alice], |r| r.get(0)).unwrap();
+    assert!(!dirty);
+    assert_eq!(pending, 0);
+    assert_eq!(recorded_kw, 1);
+
+    // 2. Concurrent face edit (reassigned to Bob) between plan and finish -> keeps dirty = 1 and photo_face_writes.
+    conn.execute("DELETE FROM face_keywords WHERE photo_id = ?1", params![photo]).unwrap();
+    conn.execute("UPDATE faces SET dirty = 1 WHERE id = ?1", params![face]).unwrap();
+    conn.execute("INSERT INTO photo_face_writes (photo_id) VALUES (?1)", params![photo]).unwrap();
+    let plan_before_edit = plan_face_write(&conn, photo, None).unwrap();
+    conn.execute("UPDATE faces SET person_id = ?1, dirty = 1 WHERE id = ?2", params![bob, face]).unwrap();
+    finish_face_write(&conn, photo, &plan_before_edit).unwrap();
+
+    let dirty_after_edit: bool = conn.query_row("SELECT dirty FROM faces WHERE id = ?1", params![face], |r| r.get(0)).unwrap();
+    let pending_after_edit: i64 = conn.query_row("SELECT COUNT(*) FROM photo_face_writes WHERE photo_id = ?1", params![photo], |r| r.get(0)).unwrap();
+    let recorded_kw_after_edit: i64 = conn.query_row("SELECT COUNT(*) FROM face_keywords WHERE photo_id = ?1 AND keyword_id = ?2", params![photo, kw_alice], |r| r.get(0)).unwrap();
+    assert!(dirty_after_edit, "dirty must stay 1 after concurrent person reassignment");
+    assert_eq!(pending_after_edit, 1, "photo_face_writes must stay pending after concurrent edit");
+    assert_eq!(recorded_kw_after_edit, 1, "face_keywords still reflects what was written to disk");
+
+    // 3. Concurrent face added or removed between plan and finish -> keeps pending state.
+    let plan_before_add = plan_face_write(&conn, photo, None).unwrap();
+    conn.execute(
+        "INSERT INTO faces (photo_id, x, y, w, h, origin, state, person_id, dirty) VALUES (?1, 0.5, 0.5, 0.2, 0.2, 'manual', 'confirmed', ?2, 1)",
+        params![photo, alice],
+    )
+    .unwrap();
+    let face2 = conn.last_insert_rowid();
+    finish_face_write(&conn, photo, &plan_before_add).unwrap();
+    let dirty2: bool = conn.query_row("SELECT dirty FROM faces WHERE id = ?1", params![face2], |r| r.get(0)).unwrap();
+    assert!(dirty2, "newly added face must stay dirty");
+
+    let plan_before_delete = plan_face_write(&conn, photo, None).unwrap();
+    conn.execute("DELETE FROM faces WHERE id = ?1", params![face2]).unwrap();
+    finish_face_write(&conn, photo, &plan_before_delete).unwrap();
+    let pending_after_delete: i64 = conn.query_row("SELECT COUNT(*) FROM photo_face_writes WHERE photo_id = ?1", params![photo], |r| r.get(0)).unwrap();
+    assert_eq!(pending_after_delete, 1, "photo_face_writes must stay pending after concurrent deletion");
+}

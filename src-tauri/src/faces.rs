@@ -502,6 +502,7 @@ fn mark_geometry_change(conn: &Connection, photo_id: i64, width: i64, height: i6
 
 /// Persists orientation, geometry change status, and imported face regions for each photo by path.
 /// Call after photos and their keywords are stored (auto-linking inspects `keyword_nodes`).
+#[cfg(test)]
 pub fn store_photo_faces(conn: &Connection, items: &[(String, PhotoFaces)]) -> bool {
     if items.is_empty() { return true; }
     match in_transaction(conn, |conn| store_photo_faces_in(conn, items)) {
@@ -573,7 +574,7 @@ pub(crate) fn finish_touched_persons(conn: &Connection, touched: HashSet<i64>) -
 }
 
 /// Body of `store_photo_faces`, inside the caller's transaction: any database error aborts the whole batch.
-fn store_photo_faces_in(conn: &Connection, items: &[(String, PhotoFaces)]) -> rusqlite::Result<()> {
+pub(crate) fn store_photo_faces_in(conn: &Connection, items: &[(String, PhotoFaces)]) -> rusqlite::Result<()> {
     let check_geometry = has_face_scans(conn)?;
     let mut touched = HashSet::new();
     for (path, faces) in items {
@@ -1384,6 +1385,15 @@ pub struct FaceWritePlan {
     added_by_faces: Vec<i64>,
     /// Mots-clés posés par la reconnaissance dont la personne n'a plus de visage sur la photo : retirés de la photo (pas de l'arbre).
     released: Vec<i64>,
+    /// Ordered snapshot of all faces of this photo when the plan was built (`id`, `state`, `person_id`).
+    /// Used by `finish_face_write` to avoid clearing `dirty` when a concurrent face edit happened during disk write.
+    faces_snapshot: Vec<(i64, String, Option<i64>)>,
+}
+
+fn photo_faces_snapshot(conn: &Connection, photo_id: i64) -> rusqlite::Result<Vec<(i64, String, Option<i64>)>> {
+    let mut statement = conn.prepare_cached("SELECT id, state, person_id FROM faces WHERE photo_id = ?1 ORDER BY id")?;
+    let rows = statement.query_map(params![photo_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?;
+    rows.collect()
 }
 
 /// La photo a des visages à écrire (visage modifié, ou zone à retirer).
@@ -1407,6 +1417,9 @@ fn id_set(conn: &Connection, sql: &str, photo_id: i64) -> Result<HashSet<i64>, S
 /// - mots-clés : ceux fournis par l'utilisateur (`explicit`, panneau Mots-clés) ou ceux de la photo, plus le mot-clé de chaque personne présente
 ///   (noté « posé par la reconnaissance » s'il n'y était pas), moins les mots-clés posés par la reconnaissance dont la personne n'a plus de visage.
 pub fn plan_face_write(conn: &Connection, photo_id: i64, explicit: Option<&[i64]>) -> Result<FaceWritePlan, String> {
+    // Capture the face snapshot before reading confirmed regions so any concurrent edit committed
+    // during planning or disk write causes a mismatch in `finish_face_write` and stays dirty.
+    let faces_snapshot = photo_faces_snapshot(conn, photo_id).map_err(|error| error.to_string())?;
     let (width, height): (i64, i64) = conn
         .query_row("SELECT COALESCE(width, 0), COALESCE(height, 0) FROM photos WHERE id = ?1", params![photo_id], |row| Ok((row.get(0)?, row.get(1)?)))
         .map_err(|error| error.to_string())?;
@@ -1438,10 +1451,11 @@ pub fn plan_face_write(conn: &Connection, photo_id: i64, explicit: Option<&[i64]
     let mut keyword_ids: Vec<i64> = base.into_iter().filter(|id| !released.contains(id)).collect();
     keyword_ids.extend(added_by_faces.iter().copied());
     let keywords_changed = explicit.is_some() || keyword_ids.iter().copied().collect::<HashSet<i64>>() != current;
-    Ok(FaceWritePlan { regions: crate::exif::RegionsUpdate { regions, width, height }, keyword_ids, keywords_changed, added_by_faces, released })
+    Ok(FaceWritePlan { regions: crate::exif::RegionsUpdate { regions, width, height }, keyword_ids, keywords_changed, added_by_faces, released, faces_snapshot })
 }
 
-/// Après une écriture vérifiée : mots-clés posés par la reconnaissance notés (ou oubliés), visages de la photo écrits.
+/// After a verified write: updates `face_keywords` to match what was written, and clears `dirty` / `photo_face_writes`
+/// only when the photo's faces have not changed since `plan_face_write`.
 pub fn finish_face_write(conn: &Connection, photo_id: i64, plan: &FaceWritePlan) -> rusqlite::Result<()> {
     for keyword_id in &plan.added_by_faces {
         conn.execute("INSERT OR IGNORE INTO face_keywords (photo_id, keyword_id) VALUES (?1, ?2)", params![photo_id, keyword_id])?;
@@ -1449,8 +1463,10 @@ pub fn finish_face_write(conn: &Connection, photo_id: i64, plan: &FaceWritePlan)
     for keyword_id in &plan.released {
         conn.execute("DELETE FROM face_keywords WHERE photo_id = ?1 AND keyword_id = ?2", params![photo_id, keyword_id])?;
     }
-    conn.execute("UPDATE faces SET dirty = 0 WHERE photo_id = ?1", params![photo_id])?;
-    conn.execute("DELETE FROM photo_face_writes WHERE photo_id = ?1", params![photo_id])?;
+    if photo_faces_snapshot(conn, photo_id)? == plan.faces_snapshot {
+        conn.execute("UPDATE faces SET dirty = 0 WHERE photo_id = ?1", params![photo_id])?;
+        conn.execute("DELETE FROM photo_face_writes WHERE photo_id = ?1", params![photo_id])?;
+    }
     Ok(())
 }
 
