@@ -1025,8 +1025,16 @@ fn resolve_tracked_folder_rejects_symlink_escape() {
 #[test]
 fn is_cross_device_error_and_readonly_move_via_copy_behave_correctly() {
     assert!(is_cross_device_error(&std::io::Error::from(std::io::ErrorKind::CrossesDevices)));
-    assert!(is_cross_device_error(&std::io::Error::from_raw_os_error(17)));
-    assert!(is_cross_device_error(&std::io::Error::from_raw_os_error(18)));
+    #[cfg(windows)]
+    {
+        assert!(is_cross_device_error(&std::io::Error::from_raw_os_error(17)));
+        assert!(!is_cross_device_error(&std::io::Error::from_raw_os_error(18)));
+    }
+    #[cfg(unix)]
+    {
+        assert!(is_cross_device_error(&std::io::Error::from_raw_os_error(18)));
+        assert!(!is_cross_device_error(&std::io::Error::from_raw_os_error(17)));
+    }
     assert!(!is_cross_device_error(&std::io::Error::from(std::io::ErrorKind::PermissionDenied)));
     assert!(!is_cross_device_error(&std::io::Error::from(std::io::ErrorKind::NotFound)));
 

@@ -2575,8 +2575,18 @@ pub(crate) fn replace_file_via_trash(temp: &Path, target: &Path) -> Result<(), S
 
 /// Returns true when `error` indicates a cross-volume rename (`CrossesDevices`, Windows `ERROR_NOT_SAME_DEVICE` = 17, or Unix `EXDEV` = 18).
 fn is_cross_device_error(error: &std::io::Error) -> bool {
-    error.kind() == std::io::ErrorKind::CrossesDevices
-        || matches!(error.raw_os_error(), Some(17 | 18))
+    if error.kind() == std::io::ErrorKind::CrossesDevices {
+        return true;
+    }
+    #[cfg(windows)]
+    if error.raw_os_error() == Some(17) {
+        return true;
+    }
+    #[cfg(unix)]
+    if error.raw_os_error() == Some(18) {
+        return true;
+    }
+    false
 }
 
 fn move_file_via_copy(source: &Path, target: &Path) -> std::io::Result<()> {
@@ -2611,16 +2621,20 @@ fn move_file_via_copy(source: &Path, target: &Path) -> std::io::Result<()> {
     }
     sync_parent_dir(target);
     if let Err(error) = fs::remove_file(source) {
-        // On Windows, a read-only source file cannot be unlinked as-is; clear the attribute and retry before rolling back `target`.
+        // On Windows, a read-only source file cannot be unlinked as-is; clear the attribute and retry, restoring it on failure.
         #[cfg(windows)]
         if error.kind() == std::io::ErrorKind::PermissionDenied {
             if let Ok(metadata) = fs::metadata(source) {
-                let mut permissions = metadata.permissions();
-                if permissions.readonly() {
+                let original_perms = metadata.permissions();
+                if original_perms.readonly() {
+                    let mut writable = original_perms.clone();
                     #[allow(clippy::permissions_set_readonly_false)]
-                    permissions.set_readonly(false);
-                    if fs::set_permissions(source, permissions).is_ok() && fs::remove_file(source).is_ok() {
-                        return Ok(());
+                    writable.set_readonly(false);
+                    if fs::set_permissions(source, writable).is_ok() {
+                        if fs::remove_file(source).is_ok() {
+                            return Ok(());
+                        }
+                        let _ = fs::set_permissions(source, original_perms);
                     }
                 }
             }
