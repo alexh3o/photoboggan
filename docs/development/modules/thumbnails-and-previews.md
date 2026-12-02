@@ -1,4 +1,4 @@
-<!-- verified: e258f38 | sources: src-tauri/src/thumbnails.rs, src-tauri/src/heif.rs, src-tauri/src/video.rs, src-tauri/src/orientation.rs, src-tauri/src/main.rs -->
+<!-- verified: d2ca00b | sources: src-tauri/src/thumbnails.rs, src-tauri/src/heif.rs, src-tauri/src/video.rs, src-tauri/src/orientation.rs, src-tauri/src/main.rs -->
 
 # Thumbnails, RAW/HEIC/video previews, orientation
 
@@ -30,8 +30,8 @@ The file name is the 64-bit FNV-1a hash of **source path + file size + modificat
 
 ### Grid thumbnail
 
-1. The frontend calls `get_cached_thumbnail_paths(sourcePaths)`: one IPC for many files, result in the same order (`None` = missing).
-2. For misses, `generate_thumbnail(sourcePath, maxSide?)`: a semaphore (`THUMBNAIL_GENERATION_GATE`, 6 permits, awaited on the async side) then `spawn_blocking`. If the target file already exists only its size is read (`jpeg_size`); otherwise `thumbnails::generate_thumbnail` under a `PriorityGuard`. It returns `{ path, width, height }` (real size, used for the justified layout). `maxSide` defaults to the configured cache size (`state.thumbnail_cache_size()`, 512 / 768 / 1024 via `set_thumbnail_cache_size`, saved in `config.json`). 512 is the minimum because face detection reads these thumbnails (`face-detection.md`).
+1. The frontend calls `get_cached_thumbnail_paths(sourcePaths)`: one IPC for many files, result in the same order (`None` = missing or 0-byte via `is_non_empty_file`).
+2. For misses, `generate_thumbnail(sourcePath, maxSide?)`: a semaphore (`THUMBNAIL_GENERATION_GATE`, 6 permits, awaited on the async side) then `spawn_blocking`. If the target file already exists and is non-empty (`is_non_empty_file`) its size is read (`jpeg_size`, removing and regenerating if truncated); otherwise `thumbnails::generate_thumbnail` under a `PriorityGuard`. It returns `{ path, width, height }` (real size, used for the justified layout). `maxSide` defaults to the configured cache size (`state.thumbnail_cache_size()`, 512 / 768 / 1024 via `set_thumbnail_cache_size`, saved in `config.json`). 512 is the minimum because face detection reads these thumbnails (`face-detection.md`).
 3. Any error (PNG, CMYK or 16-bit JPEG, corrupt file) tells the frontend to draw the thumbnail itself; it sends it back with `save_thumbnail_cache` (JPEG data URL, base64-decoded by hand, accepted only if it starts with `FFD8`; an existing file is not replaced). ⚠ sensitive: do not break this fallback (AGENTS.md §5.B).
 
 ### Rendering (`render_thumbnail`, also used by the semantic scan, which can write thumbnails it decodes)
@@ -40,7 +40,7 @@ The file name is the 64-bit FNV-1a hash of **source path + file size + modificat
 - **RAW**: `extract_raw_preview` once, orientation by `raw_display_orientation` of that preview, `decode_scaled_jpeg_reader`.
 - **HEIC / HEIF**: `heif::decode` (full decode, the decoder already applies the container rotation, so the EXIF tag is **not** applied again: orientation forced to 1).
 - **JPEG and others**: `decode_scaled_rgb`; `jpeg-decoder` DCT scaling decodes at 1/2, 1/4 or 1/8 so a 24 Mpx file is never decoded at full size (target side = 1.5 × `max_side`). Then `resize_to_fit` (area averaging) and `apply_orientation` on the small image.
-- **PNG**: not rendered here (`decode_png` exists for the integrity check and other callers); the webview fallback handles the thumbnail. `MAX_DECODED_PIXELS` (250 M) rejects hostile headers before allocation.
+- **PNG**: not rendered here (`decode_png` exists for the integrity check and other callers); the webview fallback handles the thumbnail. `check_pixel_count` (`MAX_DECODED_PIXELS`, 250 M) rejects hostile headers before allocation across PNG, JPEG (`decode_scaled_jpeg_reader`, `resize::decode_jpeg`), HEIC (`heif::decode` via `heic_rs::probe`), and Windows Shell video bitmaps.
 - Writing: `write_jpeg` with the quality setting (`normal` = 60, `high` = 84, `set_thumbnail_quality`; applies to new thumbnails only), optimized Huffman tables, temp file then rename. Video and RAW/HEIC full-screen previews are always written at quality 84. `render_thumbnail_jpeg_bytes`, `render_fast_import_thumbnail_bytes` (header-seek embedded JPEG extraction + single-pass encoding), and `render_preview_jpeg_bytes` encode in memory (`Vec<u8>`) for RAM-only import previews (`import.md`) without touching disk caches.
 
 ### RAW previews (`extract_raw_preview`)
@@ -53,7 +53,7 @@ Returns a cached JPEG path, creating it if missing: video → `generate_video_pr
 
 ### Video stills (`video.rs`)
 
-Not the same on every platform: Windows asks the Shell (`IShellItemImageFactory`, same as Explorer, 30 s timeout, uses installed codecs); every platform then falls back to an external `ffmpeg` if it is on `PATH` (20 s timeout, never shipped). Elsewhere `system_thumbnail` is a stub returning an error, so on Linux (and macOS, not distributed) without ffmpeg there is no thumbnail and the grid shows a "play" icon.
+Not the same on every platform: Windows asks the Shell (`IShellItemImageFactory`, same as Explorer, 30 s timeout, uses installed codecs); every platform then falls back to an external `ffmpeg` if it is on `PATH` (20 s timeout, never shipped), streaming a single MJPEG frame over `stdout` (`pipe:1`, bounded to 32 MiB, zero temp files). Elsewhere `system_thumbnail` is a stub returning an error, so on Linux (and macOS, not distributed) without ffmpeg there is no thumbnail and the grid shows a "play" icon.
 
 ### EXIF sources (`read_exif_sources`)
 

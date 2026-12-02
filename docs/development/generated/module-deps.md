@@ -11,10 +11,10 @@ Static dependency graph, to evaluate the consequences of a change before making 
 |---|---|---|
 | `albums` | db, main, privacy | — |
 | `app_log` | — | db |
-| `batch_rename` | exiftool, main, runtime | — |
-| `db` | app_log, keywords, main, privacy | albums, duplicates, face_detect, faces, geolocation, hash_tasks, import, integrity, keywords, library_sync, private_maps, scan, semantic, semantic_search, similar, stats, test_support |
+| `batch_rename` | exif, exiftool, main, runtime | — |
+| `db` | app_log, keywords, privacy | albums, duplicates, face_detect, faces, geolocation, hash_tasks, import, integrity, keywords, library_sync, private_maps, scan, semantic, semantic_search, similar, stats, test_support |
 | `duplicates` | db, privacy, runtime, semantic, thumbnails, video | hash_tasks, import, integrity, semantic, similar, stats |
-| `exif` | exiftool, face_detect, faces, heif, library_sync, orientation, thumbnails, video | exiftool, faces, geolocation, keywords, library_sync, orientation, place_search, resize, rights, thumbnails |
+| `exif` | exiftool, face_detect, faces, heif, library_sync, orientation, thumbnails, video | batch_rename, exiftool, faces, geolocation, keywords, library_sync, orientation, place_search, resize, rights, thumbnails |
 | `exiftool` | exif, faces, heif, main | batch_rename, exif, geolocation, keywords, library_sync, orientation, resize |
 | `face_detect` | db, face_models, face_recognize, faces, heif, keywords, main, onnx_runtime, runtime, thumbnails, video | exif, faces |
 | `face_models` | main, model_files, runtime | face_detect, semantic, semantic_keywords, semantic_models, semantic_search |
@@ -22,13 +22,13 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `faces` | db, exif, face_detect, face_recognize, keywords, main, privacy, thumbnails | exif, exiftool, face_detect, face_recognize, keywords, library_sync |
 | `geolocation` | db, exif, exiftool, keywords, library_sync, main | keywords |
 | `hash_tasks` | db, duplicates, library_sync, main, phash, runtime, semantic, similar, thumbnails | — |
-| `heif` | — | exif, exiftool, face_detect, integrity, orientation, resize, thumbnails |
+| `heif` | thumbnails | exif, exiftool, face_detect, integrity, orientation, resize, thumbnails |
 | `import` | db, duplicates, import_platform | — |
 | `import_platform` | — | import |
 | `integrity` | db, duplicates, heif, main, phash, similar | semantic |
 | `keywords` | db, exif, exiftool, faces, geolocation, library_sync, main, privacy, runtime, semantic_keywords | db, face_detect, face_recognize, faces, geolocation, library_sync, privacy, semantic, semantic_keywords, semantic_search, similar |
 | `library_sync` | db, exif, exiftool, faces, keywords, main, semantic_keywords, thumbnails, video | exif, geolocation, hash_tasks, keywords |
-| `main` | — | albums, batch_rename, db, exiftool, face_detect, face_models, faces, geolocation, hash_tasks, integrity, keywords, library_sync, phash, privacy, private_maps, resize, rights, semantic, semantic_keywords, semantic_models, semantic_search, similar, stats, test_support, update_check |
+| `main` | — | albums, batch_rename, exiftool, face_detect, face_models, faces, geolocation, hash_tasks, integrity, keywords, library_sync, phash, privacy, private_maps, resize, rights, semantic, semantic_keywords, semantic_models, semantic_search, similar, stats, test_support, update_check |
 | `model_files` | — | face_models, semantic_models, update_check |
 | `onnx_runtime` | — | face_detect, semantic, semantic_search |
 | `orientation` | exif, exiftool, heif, thumbnails, video | exif, thumbnails |
@@ -47,9 +47,9 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `similar` | db, duplicates, keywords, main, phash, runtime, semantic, thumbnails | hash_tasks, integrity, semantic, stats |
 | `stats` | db, duplicates, main, phash, semantic_models, similar, video | — |
 | `test_support` | db, main | — |
-| `thumbnails` | exif, heif, orientation, video | duplicates, exif, face_detect, faces, hash_tasks, library_sync, orientation, resize, semantic, semantic_search, similar |
+| `thumbnails` | exif, heif, orientation, video | duplicates, exif, face_detect, faces, hash_tasks, heif, library_sync, orientation, resize, semantic, semantic_search, similar, video |
 | `update_check` | main, model_files, runtime | — |
-| `video` | — | duplicates, exif, face_detect, library_sync, orientation, stats, thumbnails |
+| `video` | thumbnails | duplicates, exif, face_detect, library_sync, orientation, stats, thumbnails |
 
 ## Frontend (`import` of `./x.js`)
 

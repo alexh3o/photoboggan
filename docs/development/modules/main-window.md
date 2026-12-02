@@ -1,4 +1,4 @@
-<!-- verified: 3a32713 | sources: src/main.js, src/folder-tree.js, src/task-queue.js, index.html, src/sidebar-search.js, src/titlebar.js, src/sticky-folders.js -->
+<!-- verified: d2ca00b | sources: src/main.js, src/folder-tree.js, src/task-queue.js, index.html, src/sidebar-search.js, src/titlebar.js, src/sticky-folders.js -->
 # Main window: photo loading, folder tree, task queue, settings modal, startup (main.js, part 1 + folder-tree.js + task-queue.js)
 
 ## Purpose

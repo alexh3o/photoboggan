@@ -305,16 +305,16 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 |---|---:|---|
 | L308–L394 | 87 | COMMANDES IPC |
 
-## src-tauri/src/batch_rename.rs (870 lines)
+## src-tauri/src/batch_rename.rs (875 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L62–L85 | 24 | Length limits |
 | L86–L125 | 40 | Helpers |
-| L126–L450 | 325 | Planning |
-| L451–L724 | 274 | Execution |
-| L725–L789 | 65 | Commands |
-| L790–L866 | 77 | Saved recipes |
+| L126–L447 | 322 | Planning |
+| L448–L729 | 282 | Execution |
+| L730–L794 | 65 | Commands |
+| L795–L871 | 77 | Saved recipes |
 
 ## src-tauri/src/duplicates.rs (1113 lines)
 
@@ -328,7 +328,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L608–L788 | 181 | Candidates and cache |
 | L789–L1109 | 321 | Search |
 
-## src-tauri/src/exif.rs (2421 lines)
+## src-tauri/src/exif.rs (2472 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -336,17 +336,17 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L424–L483 | 60 | Flash : tag EXIF Flash (0x9209), entier 16 bits dont le bit 0 indique que le flash s'est déclenché (les autres bits déc… |
 | L484–L519 | 36 | Titre et description : plusieurs sources par fichier, la première non vide dans l'ordre de priorité réglé (Paramètres, … |
 | L520–L1795 | 1276 | Auteur et droits : cinq champs (auteur, mention de copyright, crédit, conditions d'utilisation, e-mail de l'auteur), ch… |
-| L1796–L2165 | 370 | Zones de visage (lot 4) : MWG Regions et Microsoft Photo RegionInfo, mêmes champs que l'écriture par ExifTool (exiftool… |
-| L2166–L2413 | 248 | Détail complet des métadonnées (fenêtre « Infos ») : EXIF, XMP et IPTC tels qu'ils sont dans le fichier. |
+| L1796–L2216 | 421 | Zones de visage (lot 4) : MWG Regions et Microsoft Photo RegionInfo, mêmes champs que l'écriture par ExifTool (exiftool… |
+| L2217–L2464 | 248 | Détail complet des métadonnées (fenêtre « Infos ») : EXIF, XMP et IPTC tels qu'ils sont dans le fichier. |
 
-## src-tauri/src/exiftool.rs (1512 lines)
+## src-tauri/src/exiftool.rs (1518 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L35–L114 | 80 | Réglages (envoyés par l'interface au démarrage et à chaque changement) |
 | L115–L309 | 195 | Détection de l'exécutable |
 | L310–L632 | 323 | Processus persistants |
-| L633–L1504 | 872 | Écritures (mêmes cibles que l'écriture interne d'exif.rs, plus l'EXIF des JPEG) |
+| L633–L1510 | 878 | Écritures (mêmes cibles que l'écriture interne d'exif.rs, plus l'EXIF des JPEG) |
 
 ## src-tauri/src/face_detect.rs (791 lines)
 
@@ -382,14 +382,14 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L583–L712 | 130 | Pre-flight work count (warning dialog & modal coverage indicator) |
 | L713–L913 | 201 | Settings stats, deletion, and list-view states |
 
-## src-tauri/src/heif.rs (286 lines)
+## src-tauri/src/heif.rs (298 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L51–L111 | 61 | Lecture des pixels |
-| L112–L282 | 171 | Analyse du conteneur (positions des champs, nécessaires pour modifier le fichier sur place) |
+| L51–L113 | 63 | Lecture des pixels |
+| L114–L294 | 181 | Analyse du conteneur (positions des champs, nécessaires pour modifier le fichier sur place) |
 
-## src-tauri/src/import.rs (1957 lines)
+## src-tauri/src/import.rs (1956 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -402,9 +402,9 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L494–L616 | 123 | Destination validation & ejection |
 | L617–L1028 | 412 | Source identification & two-pass scan |
 | L1029–L1083 | 55 | RAM-only thumbnails & previews (never touches disk cache or WebView file locks) |
-| L1084–L1710 | 627 | Destination subfolder computation, conflict detection & chronological copy |
-| L1711–L1867 | 157 | Device & history management (Settings) |
-| L1868–L1953 | 86 | Saved import recipes (Subfolders + After copy) |
+| L1084–L1709 | 626 | Destination subfolder computation, conflict detection & chronological copy |
+| L1710–L1866 | 157 | Device & history management (Settings) |
+| L1867–L1952 | 86 | Saved import recipes (Subfolders + After copy) |
 
 ## src-tauri/src/import_platform.rs (701 lines)
 
@@ -420,11 +420,11 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L258–L730 | 473 | Écriture des mots-clés dans les fichiers |
 | L731–L1016 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
 
-## src-tauri/src/main.rs (3965 lines)
+## src-tauri/src/main.rs (4003 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L3054–L3957 | 904 | Programs allowed for "Open with" |
+| L3092–L3995 | 904 | Programs allowed for "Open with" |
 
 ## src-tauri/src/phash.rs (201 lines)
 
@@ -442,12 +442,12 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L636–L793 | 158 | Téléchargement depuis le fournisseur |
 | L794–L1148 | 355 | Commandes |
 
-## src-tauri/src/resize.rs (573 lines)
+## src-tauri/src/resize.rs (584 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L245–L435 | 191 | Décodage, redimensionnement, encodage |
-| L436–L569 | 134 | Métadonnées JPEG : lecture des segments APPn de la source et mise à jour pour l'image redimensionnée |
+| L245–L436 | 192 | Décodage, redimensionnement, encodage |
+| L437–L580 | 144 | Métadonnées JPEG : lecture des segments APPn de la source et mise à jour pour l'image redimensionnée |
 
 ## src-tauri/src/runtime.rs (110 lines)
 

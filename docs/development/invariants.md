@@ -1,4 +1,4 @@
-<!-- verified: 3a32713 | sources: AGENTS.md, src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/db.rs, src-tauri/src/thumbnails.rs, src-tauri/src/library_sync.rs, src-tauri/src/main.rs, src/main.js, src/task-queue.js -->
+<!-- verified: d2ca00b | sources: AGENTS.md, src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/db.rs, src-tauri/src/thumbnails.rs, src-tauri/src/library_sync.rs, src-tauri/src/main.rs, src/main.js, src/task-queue.js -->
 
 # Business rules and invariants
 
@@ -35,7 +35,7 @@ Cross-cutting rules only: module-specific rules live in the "Invariants" section
 
 - **No fallback**: if ExifTool is not found or is older than `12.00` (`probe`), `exiftool::run` fails ("écriture refusée") and nothing is written. On `RunEvent::ExitRequested`, `exiftool::try_begin_shutdown()` atomically closes new writes under the active-write mutex and triggers a bounded drain if any write is in flight.
 
-**2.2 Sidecar targeting** (`sidecar_target`, `active_sidecar`, `read_sidecar`, `sidecar_candidates` in exif.rs; the only place where sidecar names are built). An image writes `photo.ext.xmp`, or an existing `photo.xmp` that is its own. A `photo.xmp` shared with another sidecar-writing image (RAW + DNG, HEIC + MOV…) is never written: the image gets its own `photo.ext.xmp`, seeded from `photo.xmp`. RAW + JPEG: `photo.xmp` stays the RAW's. An image reads one sidecar only, never two merged.
+**2.2 Sidecar targeting** (`sidecar_target`, `active_sidecar_kind`, `active_sidecar`, `read_sidecar`, `sidecar_candidates` in exif.rs; the only place where sidecar names are built). An image writes `photo.ext.xmp`, or an existing `photo.xmp` that is its own. A `photo.xmp` shared with another sidecar-writing image (RAW + DNG, HEIC + MOV…) is never written: the image gets its own `photo.ext.xmp`, seeded from `photo.xmp`. RAW + JPEG: `photo.xmp` stays the RAW's. An image reads one sidecar only, never two merged. On non-Windows filesystems, `active_sidecar_kind` also checks uppercase `.XMP` variants in O(1) without directory listing.
 
 - ⚠ sensitive: a mistake here silently writes one photo's keywords into another's sidecar. Tests: `existing_compatible_sidecar_is_reused`, `shared_compatible_sidecar_is_never_written_each_image_gets_its_own`, `raw_and_jpeg_pair_keeps_writing_the_compatible_sidecar`, `removal_alone_does_not_create_a_sidecar`, `sidecar_names_replace_only_the_last_extension`, `shared_compatible_sidecar_is_copied_never_written` (ignored), `a_moved_or_copied_photo_never_adopts_a_sidecar_already_at_the_destination` (main).
 
