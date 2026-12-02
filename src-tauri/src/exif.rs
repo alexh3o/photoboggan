@@ -2022,7 +2022,7 @@ pub(crate) fn has_same_stem_sibling(image_path: &Path) -> Option<bool> {
 }
 
 /// Same as `has_same_stem_sibling`, restricted to catalogued images that write to a sidecar (anything but JPEG).
-#[cfg(any(windows, test))]
+#[cfg(windows)]
 fn shares_sidecar_with_sidecar_writer(image_path: &Path) -> Option<bool> {
     let siblings = same_stem_siblings(image_path)?;
     Some(siblings.iter().any(|other| is_sidecar_writer_photo(other)))

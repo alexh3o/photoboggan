@@ -544,7 +544,10 @@ fn case_rename_helpers_preserve_photo_id_without_duplicates() {
     known_lower.insert(old_path.to_lowercase(), old_path.to_string());
 
     let matched = resolve_case_rename(&mut known, &mut known_lower, new_path);
-    assert!(matches!(matched, CaseRenameMatch::Renamed { ref old_path, .. } if old_path == "D:/Photos/IMG_001.JPG"));
+    assert!(matches!(
+        matched,
+        CaseRenameMatch::Renamed { ref old_path, file_size: 100, modified: 1000 } if old_path == "D:/Photos/IMG_001.JPG"
+    ));
     assert!(known.get(new_path).is_some_and(|e| e.seen));
     assert!(!known.contains_key(old_path));
     // Visiting again returns AlreadySeen.
