@@ -2,50 +2,7 @@
 
 ## 🚀 Next in line / Done
 
-- [x] *feat* `duplicates`: inform user when launching a long search necessiting a hash scan
-- [x] *feat* `duplicates`: pass in same queue as semantic, low priority
-- [x] *perf* `duplicates`: save per chunks of 128 to protect progress from crashes
-- [x] *feat* `duplicates`: mark failing files for exclusion and report them in log + report
-- [x] *perf* `duplicates`: keep hashes valid when file is modified in photoboggan
-- [x] *perf* `duplicates`: option to calculate hashes during semantic
-- [x] *perf* `duplicates`: option to calculate hashes during integrity check
-- [x] *perf* `duplicates`: pause pro-active compute when a search is launched
-- [x] *feat* `duplicates`: option to include/exclude RAW on detail search
-- [x] *refactor* `duplicates`: better info in toasts and task modal
-- [x] *feat* `duplicates`: add duplicates scan info in statistics
-- [x] *feat* `list`: add duplicates exact hash column
-- [x] *fix* `semantic`: count analyzed photos that have been modified and expired
-- [x] *feat* `duplicates`: add section in settings (progress, pro-active launch, deletion, compute hash on new photos)
-- [x] *refactor* `duplicates`: identical scan results always take a bit of time and only appear in a short toast that can be missed
-- [x] *style* `update`: make available update notification toast more visible and persistent
-- [x] *fix* `update`: respect option to not include beta even on beta version; allow check now when automatic update is off
-- [x] *fix* `duplicates`: list columns don't mention expired hashes
-- [x] *fix* `duplicates`: text is malformed in pro-active scan launch (raw qty)
-- [x] *style* `font_size`: have a consistent text size through app (problem on some dialogs)
-- [x] *refactor* `dupplicates`: "compute similarity hashes during content analysis" option now only appears if content analysis is enabled
-- [x] *feat* `help`: setup wizard
-- [x] *feat* `files`: **sd card** import
-- [ ] *feat* `files`: unrecognized filetypes (ex: unsupported raw) should be opened by OS
-- [x] *style* `update`: Update available download button not as high as other buttons in the update info modal
-- [x] *fix* `metadata`: allow changing selection silently if selection's pending changes are being written
-- [x] *fix* `resize`: resize function didn't work since internal writer removal
-- [x] *fix* `linux_tests`: fix windows_shell_path for cross-platform tests
-- [x] *refactor* `toasts`: place toasts on preview or grid instead instead of right panel to be more visible and less annoying
-- [x] *refactor* `metadata`: round shutter speeds that are given with decimals (ex: "1/188.67924528301887 s")
-- [x] *feat* `UI`: drag and drop in others views (people, import, lists, trees)
-- [x] *refactor* `import`: have import preview panel synchronized with main view preview; remove button
-- [x] *refactor* `import`: remove confusing option to auto-select new files
-- [x] *refactor* `import`: Eject, path and support type from toolbar should be in source
-- [x] *refactor* `import`: use existing variables for colors and text sizes
-- [x] *refactor* `import`: remove sorting button in list mode
-- [x] *style* `import`: Recipe title should be more visibly including the 4 sections below
-- [x] *style* `import`: fold "if file exists" as others, same style
-- [x] *style* `import`: rearrange destination folder icons
-- [x] *style* `import`: put selected files qty and destination free space just above "import" button
-- [x] *style* `import`: match section title styles with main view
-- [x] *style* `tooltip`: improve tooltips design
-- [x] *feat* `controls`: shorcut M for map panel
-- [x] *fix* `scroll_indicator`: do not place on top of search result banners
+- [ ] 
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
@@ -66,6 +23,7 @@
 - [ ] *feat* `duplicates`: prefilter duplicates search targets to reduce scan/ search time
 - [ ] *feat* `files`: show additional filetypes (whitelist) that are opened with default OS app
 - [ ] *feat* `applications`: handle open with programs for selections with multiple photos (scripts...)
+- [ ] *feat* `files`: unrecognized filetypes (ex: unsupported raw) should be opened by OS
 
 ## ❄️ Cold storage
 
