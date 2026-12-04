@@ -13,7 +13,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `index.html` | 1846 |  |
 | `package.json` | 29 |  |
 | `README.md` | 236 |  |
-| `TODO.md` | 104 |  |
+| `TODO.md` | 62 |  |
 | `vite.config.js` | 15 |  |
 
 ## .github/workflows
@@ -202,8 +202,8 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `task-queue.js` | 723 | Frontend task queue: sequential main lane (scans, integrity checks, file moves/copies/resizes/renames, keyword batches, model downloads, duplicate searches, updates, private maps) plus a parallel background lane (`seman… |
 | `titlebar.js` | 132 | Window chrome: first display of the window, title bar buttons and immersive mode (F11). What needs the state of main.js stays there and is injected: the chain of confirmations before closing, and the toolbar menu entry … |
 | `toolbar-a11y.js` | 18 | Keeps aria-pressed in sync with the "active" class on the toolbar toggle buttons. The class is toggled from many modules (main.js, faces-grid.js, map-mode.js...), so a single observer here avoids touching each of them. |
-| `tooltip.css` | 50 | Custom application tooltips (tooltip.js). All visual characteristics are grouped in :root variables below so they can be edited in one place. |
-| `tooltip.js` | 202 | Global custom tooltips replacing native OS `title` tooltips so they match the app's font, size, and theme. On hover, `title` is temporarily moved to `data-tooltip` (and restored on mouseout) so existing code reading/wri… |
+| `tooltip.css` | 76 | Custom application tooltips (tooltip.js). All visual characteristics are grouped in :root variables below so they can be edited in one place. |
+| `tooltip.js` | 240 | Global custom tooltips replacing native OS `title` tooltips so they match the app's font, size, and theme. On hover, `title` is temporarily moved to `data-tooltip` (and restored on mouseout) so existing code reading/wri… |
 | `undo.css` | 25 | Undo history modal (Ctrl+U, undo.js): uses global modal shell and theme tokens |
 | `undo.js` | 502 | Session undo stacks ("common" for the main/fullscreen view and "faces" for the Faces management view), unified toast formatting, photo/video/file item-kind naming, and the Undo history modal (Ctrl+U). |
 | `update-check.js` | 395 | Mises à jour : Paramètres > Général > Internet (« Vérifier les mises à jour », « Inclure les pré-versions »), ligne des versions, fenêtre « Mise à jour disponible » et ligne de la fenêtre À propos. La recherche elle-mêm… |

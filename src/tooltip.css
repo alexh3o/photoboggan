@@ -12,6 +12,9 @@
   --tooltip-line-height: 1.4;
   --tooltip-max-width: min(26rem, calc(100vw - 1rem));
   --tooltip-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --tooltip-hr-color: var(--separator);
+  --tooltip-hr-margin: 0.35rem 0;
+  --tooltip-list-indent: 1.1rem;
 }
 
 :root[data-theme="light"] {
@@ -46,4 +49,27 @@
 
 .app-tooltip[hidden] {
   display: none;
+}
+
+.app-tooltip strong {
+  font-weight: 700;
+}
+
+.app-tooltip em {
+  font-style: italic;
+}
+
+.app-tooltip hr {
+  border: 0;
+  border-top: 1px solid var(--tooltip-hr-color);
+  margin: var(--tooltip-hr-margin);
+}
+
+.app-tooltip ul {
+  margin: 0.2rem 0;
+  padding-left: var(--tooltip-list-indent);
+}
+
+.app-tooltip li + li {
+  margin-top: 0.1rem;
 }

@@ -1831,18 +1831,19 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 
 - `export initToolbarAria()` · L9
 
-## src/tooltip.js (10)
+## src/tooltip.js (11)
 
 - `removeTitleAttribute(element)` · L19
-- `renderTooltipContent(container, text)` · L24
-- `cancelScheduledShow()` · L43
-- `takeTitle(element)` · L50
-- `restoreTitle(element)` · L60
-- `positionTooltip()` · L71
-- `showTooltip(text)` · L90
-- `hideTooltip()` · L99
-- `scheduleShow()` · L108
-- `export initTooltips()` · L126 — Installs global custom tooltip listeners once.
+- `appendInlineFormatting(container, text)` · L24
+- `renderTooltipContent(container, text)` · L43
+- `cancelScheduledShow()` · L81
+- `takeTitle(element)` · L88
+- `restoreTitle(element)` · L98
+- `positionTooltip()` · L109
+- `showTooltip(text)` · L128
+- `hideTooltip()` · L137
+- `scheduleShow()` · L146
+- `export initTooltips()` · L164 — Installs global custom tooltip listeners once.
 
 ## src/undo.js (27)
 

@@ -123,7 +123,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--row-bg` | styles.css · `:root` · `#181818`<br>styles.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 24 | — |
 | `--selected-border` | styles.css · `:root` · `#15932a` | 15 | main.js |
 | `--selected-contrast` | — | 1 | main.js |
-| `--separator` | styles.css · `:root` · `#383838`<br>styles.css · (light) `:root[data-theme="light"]` · `#dcdcdc` | 49 | — |
+| `--separator` | styles.css · `:root` · `#383838`<br>styles.css · (light) `:root[data-theme="light"]` · `#dcdcdc` | 50 | — |
 | `--share` | — | 2 | stats.js |
 | `--side-block-gap` | styles.css · `:root` · `1rem` | 2 | — |
 | `--side-meta-size` | styles.css · `:root` · `0.7rem` | 21 | — |
@@ -207,7 +207,10 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--tooltip-border` | tooltip.css · `:root` · `color-mix(in srgb, var(--control-border…`<br>tooltip.css · (light) `:root[data-theme="light"]` · `color-mix(in srgb, var(--control-border…` | 1 | — |
 | `--tooltip-font-family` | tooltip.css · `:root` · `var(--app-font)` | 1 | — |
 | `--tooltip-font-size` | tooltip.css · `:root` · `var(--text-size-base)` | 1 | — |
+| `--tooltip-hr-color` | tooltip.css · `:root` · `var(--separator)` | 1 | — |
+| `--tooltip-hr-margin` | tooltip.css · `:root` · `0.35rem 0` | 1 | — |
 | `--tooltip-line-height` | tooltip.css · `:root` · `1.4` | 1 | — |
+| `--tooltip-list-indent` | tooltip.css · `:root` · `1.1rem` | 1 | — |
 | `--tooltip-max-width` | tooltip.css · `:root` · `min(26rem, calc(100vw - 1rem))` | 1 | — |
 | `--tooltip-padding-x` | tooltip.css · `:root` · `0.65rem` | 1 | — |
 | `--tooltip-padding-y` | tooltip.css · `:root` · `0.4rem` | 1 | — |
@@ -705,10 +708,10 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L1185 Page change under way (question, then reading the page): the bar is greyed and inert until the new page is shown.
 - L1188 Full sentence ("Page 2 of 3") for screen readers only.
 
-### src/tooltip.css (50 lines)
+### src/tooltip.css (76 lines)
 
 - L1 Custom application tooltips (tooltip.js).
-- L22 Floating tooltip box: sits above modals, context menus, and task toasts
+- L25 Floating tooltip box: sits above modals, context menus, and task toasts
 
 ### src/undo.css (25 lines)
 

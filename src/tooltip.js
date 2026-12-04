@@ -21,22 +21,60 @@ function removeTitleAttribute(element) {
   element.removeAttribute('title');
 }
 
-function renderTooltipContent(container, text) {
-  container.textContent = '';
-  const pattern = /\*\*([^\n]+?)\*\*/g;
+function appendInlineFormatting(container, text) {
+  // Match **bold** or *italic* (non-space at boundaries so arithmetic like `2 * 3` stays literal).
+  const pattern = /\*\*([^\n]+?)\*\*|\*([^\s*\n](?:[^\n*]*[^\s*\n])?)\*/g;
   let lastIndex = 0;
   let match;
   while ((match = pattern.exec(text)) !== null) {
     if (match.index > lastIndex) {
       container.append(document.createTextNode(text.slice(lastIndex, match.index)));
     }
-    const strong = document.createElement('strong');
-    strong.textContent = match[1];
-    container.append(strong);
+    const el = document.createElement(match[1] !== undefined ? 'strong' : 'em');
+    el.textContent = match[1] ?? match[2];
+    container.append(el);
     lastIndex = pattern.lastIndex;
   }
   if (lastIndex < text.length) {
     container.append(document.createTextNode(text.slice(lastIndex)));
+  }
+}
+
+function renderTooltipContent(container, text) {
+  container.textContent = '';
+  const lines = text.split(/\r?\n/);
+  let list = null;
+  let needsBreak = false;
+
+  for (const line of lines) {
+    if (/^\s*---\s*$/.test(line)) {
+      list = null;
+      needsBreak = false;
+      container.append(document.createElement('hr'));
+      continue;
+    }
+
+    const bulletMatch = line.match(/^\s*[-•]\s+(.+)$/);
+    if (bulletMatch) {
+      if (!list) {
+        list = document.createElement('ul');
+        container.append(list);
+      }
+      const li = document.createElement('li');
+      appendInlineFormatting(li, bulletMatch[1]);
+      list.append(li);
+      needsBreak = false;
+      continue;
+    }
+
+    list = null;
+    if (needsBreak) {
+      container.append(document.createElement('br'));
+    }
+    if (line.length > 0) {
+      appendInlineFormatting(container, line);
+    }
+    needsBreak = true;
   }
 }
 
