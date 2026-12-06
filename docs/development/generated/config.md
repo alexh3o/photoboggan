@@ -17,6 +17,8 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `clippingMode` | `"bw"` | histogram.js |
 | `clippingRange` | `3` | histogram.js |
 | `colorLabelEnabled` | `true` | marking-settings.js |
+| `copySidecarsOnResize` | `false` | metadata-settings.js, photo-actions.js |
+| `copySidecarsToClipboard` | `false` | metadata-settings.js, photo-actions.js |
 | `dimUnselectedOnHover` | `"0.65"` | main.js |
 | `duplicateAutoHash` | `false` | duplicates-settings.js |
 | `duplicateAutoHashMode` | `"both_prepass"` | duplicates-settings.js |
@@ -91,6 +93,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `mapDefaultZoom` | `12` | location-panel.js, map-config.js |
 | `mapStyleRefresh` | `true` | maps-settings.js |
 | `markingPlacement` | `"hybrid"` | main.js |
+| `metadataSidecarOnly` | `false` | metadata-settings.js, photo-actions.js |
 | `metadataWriter` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | metadata-settings.js |
 | `minLength` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | duplicates.js |
 | `offlineMode` | `false` | main.js, map-config.js, settings-defaults.js |
@@ -133,6 +136,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `showRawBadges` | `true` | main.js |
 | `sidebarVisible` | `true` | main.js |
 | `sidebarWidth` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | main.js |
+| `sidecarNaming` | `"appended"` | metadata-settings.js |
 | `skipExifWithInternalWriter` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | metadata-settings.js |
 | `slideshowDelay` | `5` | slideshow.js |
 | `slideshowLoop` | `true` | slideshow.js |
@@ -147,11 +151,12 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `thumbnailSpacing` | `"none"` | main.js |
 | `toolbarAutoHide` | `false` | main.js |
 | `toolbarShowLabels` | `true` | main.js |
+| `trashMigratedSidecar` | `false` | metadata-settings.js |
 | `verifyCrossDriveMoves` | `true` | main.js |
 
 ## Translations
 
-- Languages: en (2293 keys), es (2293 keys), fr (2293 keys)
+- Languages: en (2310 keys), es (2310 keys), fr (2310 keys)
 - es.json: 0 key(s) of en.json missing (shown in English): none
 - es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none

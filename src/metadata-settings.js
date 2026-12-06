@@ -6,9 +6,15 @@ import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { t, onLanguageChange } from './i18n.js';
 import { createOrderList, resolveOrder, formatCells } from './order-list.js';
+import { DEFAULTS, readBool } from './settings-defaults.js';
 
 const EXIFTOOL_PATH_STORAGE_KEY = 'exiftoolPath'; // user-chosen executable; empty = auto-detect
 const ORDER_KIND_STORAGE_KEY = 'metadataOrderKind'; // metadata kind shown in the priority table
+const SIDECAR_ONLY_KEY = 'metadataSidecarOnly';
+const SIDECAR_NAMING_KEY = 'sidecarNaming';
+const TRASH_MIGRATED_SIDECAR_KEY = 'trashMigratedSidecar';
+const COPY_SIDECARS_CLIPBOARD_KEY = 'copySidecarsToClipboard';
+const COPY_SIDECARS_RESIZE_KEY = 'copySidecarsOnResize';
 
 // Formats read for each metadata type, in default reading order. The first one holding a value wins; all are written.
 // Each format is shown as three parts: `source` (XMP, IPTC, EXIF, JPEG), `schema` (who defines it) and `field`
@@ -153,9 +159,18 @@ let customPath = localStorage.getItem(EXIFTOOL_PATH_STORAGE_KEY) || '';
 let lastStatus = null; // dernier état renvoyé par get_exiftool_status
 let statusToken = 0;
 
+function readSidecarNaming() {
+  const stored = localStorage.getItem(SIDECAR_NAMING_KEY);
+  return stored === 'compatible' || stored === 'appended' ? stored : DEFAULTS.sidecarNaming;
+}
+
 function sendSettings() {
-  return invoke('set_metadata_writer', { customPath: customPath || null })
-    .catch(error => console.error('Metadata writer settings refused', error));
+  return invoke('set_metadata_writer', {
+    customPath: customPath || null,
+    sidecarOnly: readBool(SIDECAR_ONLY_KEY),
+    sidecarNaming: readSidecarNaming(),
+    trashMigratedSidecar: readBool(TRASH_MIGRATED_SIDECAR_KEY),
+  }).catch(error => console.error('Metadata writer settings refused', error));
 }
 
 function renderStatus() {
@@ -216,6 +231,52 @@ export function initMetadataSettings() {
   });
   document.getElementById('btn-reset-exiftool').addEventListener('click', () => changeSettings(() => { customPath = ''; }));
   document.querySelector('.settings-tab-btn[data-tab="metadata"]').addEventListener('click', refreshStatus);
+
+  const sidecarOnlyToggle = document.getElementById('metadata-sidecar-only');
+  const sidecarPriorityNote = document.getElementById('sidecar-reading-priority-note');
+  const syncSidecarPriorityNote = () => {
+    if (sidecarPriorityNote) sidecarPriorityNote.hidden = !readBool(SIDECAR_ONLY_KEY);
+  };
+  if (sidecarOnlyToggle) {
+    sidecarOnlyToggle.checked = readBool(SIDECAR_ONLY_KEY);
+    syncSidecarPriorityNote();
+    sidecarOnlyToggle.addEventListener('change', () => {
+      localStorage.setItem(SIDECAR_ONLY_KEY, String(sidecarOnlyToggle.checked));
+      syncSidecarPriorityNote();
+      sendSettings();
+    });
+  }
+  const sidecarNamingSelect = document.getElementById('sidecar-naming-select');
+  if (sidecarNamingSelect) {
+    sidecarNamingSelect.value = readSidecarNaming();
+    sidecarNamingSelect.addEventListener('change', () => {
+      const value = sidecarNamingSelect.value === 'compatible' ? 'compatible' : 'appended';
+      localStorage.setItem(SIDECAR_NAMING_KEY, value);
+      sendSettings();
+    });
+  }
+  const trashMigratedToggle = document.getElementById('trash-migrated-sidecar');
+  if (trashMigratedToggle) {
+    trashMigratedToggle.checked = readBool(TRASH_MIGRATED_SIDECAR_KEY);
+    trashMigratedToggle.addEventListener('change', () => {
+      localStorage.setItem(TRASH_MIGRATED_SIDECAR_KEY, String(trashMigratedToggle.checked));
+      sendSettings();
+    });
+  }
+  const copyClipboardToggle = document.getElementById('copy-sidecars-clipboard');
+  if (copyClipboardToggle) {
+    copyClipboardToggle.checked = readBool(COPY_SIDECARS_CLIPBOARD_KEY);
+    copyClipboardToggle.addEventListener('change', () => {
+      localStorage.setItem(COPY_SIDECARS_CLIPBOARD_KEY, String(copyClipboardToggle.checked));
+    });
+  }
+  const copyResizeToggle = document.getElementById('copy-sidecars-resize');
+  if (copyResizeToggle) {
+    copyResizeToggle.checked = readBool(COPY_SIDECARS_RESIZE_KEY);
+    copyResizeToggle.addEventListener('change', () => {
+      localStorage.setItem(COPY_SIDECARS_RESIZE_KEY, String(copyResizeToggle.checked));
+    });
+  }
 
   // Priorité de lecture : un tableau ordonnable par type de métadonnée, tous dans le même élément ; la liste déroulante choisit celui affiché.
   // Chaque ordre est transmis au backend dès le démarrage (avant tout scan).

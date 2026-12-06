@@ -3,6 +3,9 @@
 ## 🚀 Next in line / Done
 
 - [x] *feat* `faces`: re-render faces under a user set dimensions in faces review (RAM only, no disk writes)
+- [ ] *feat* `metadata`: option to write metadata in xmp sidecars instead of embedded
+- [ ] *feat* `metadata`: option to choose xmp sidecar naming between photo.xmp and photo.ext.xmp
+- [ ] *refactor* `metadata`: sharing the same xmp for two files with same name different extension is now allowed
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
@@ -10,7 +13,6 @@
 - [ ] *feat* `metadata`: **exif time shift** (to fix bad camera settings afterwards)
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
 - [ ] *fix* `metadata`: xmp sidecars are not synced as image embedded metadata when modified
-- [ ] *feat* `metadata`: allow writing to xmp sidecar instead of embedded xmp
 - [ ] *chore* `semantic`: add content search score setting filter to recipes
 
 ## ⚖️ Undecided

@@ -1019,6 +1019,21 @@
               </div>
             </section>
             <section class="settings-section">
+              <h4 data-i18n="XMP sidecar"></h4>
+              <label class="settings-row settings-check" data-i18n-title="Metadata sidecar only help"><input id="metadata-sidecar-only" type="checkbox" /><span data-i18n="Write metadata to XMP sidecars only"></span></label>
+              <p class="sort-note" data-i18n="Metadata sidecar only note"></p>
+              <label class="settings-row" for="sidecar-naming-select">
+                <span data-i18n="New sidecar naming"></span>
+                <select id="sidecar-naming-select">
+                  <option value="appended" data-i18n="photo.ext.xmp (digiKam, Darktable)"></option>
+                  <option value="compatible" data-i18n="photo.xmp (Lightroom, Capture One, DxO)"></option>
+                </select>
+              </label>
+              <label class="settings-row settings-check" data-i18n-title="Trash migrated sidecar help"><input id="trash-migrated-sidecar" type="checkbox" /><span data-i18n="Move old sidecar to trash after format change"></span></label>
+              <label class="settings-row settings-check" data-i18n-title="Copy sidecars to clipboard help"><input id="copy-sidecars-clipboard" type="checkbox" /><span data-i18n="Include XMP sidecars when copying to clipboard"></span></label>
+              <label class="settings-row settings-check" data-i18n-title="Copy sidecars on resize help"><input id="copy-sidecars-resize" type="checkbox" /><span data-i18n="Copy XMP sidecar when resizing photos"></span></label>
+            </section>
+            <section class="settings-section">
               <h4 data-i18n="Labels"></h4>
               <p class="sort-note" data-i18n="Labels settings help"></p>
               <label class="settings-row settings-check"><input id="color-label-toggle" type="checkbox" /><span data-i18n="Use color labels"></span></label>
@@ -1035,6 +1050,7 @@
             <section class="settings-section">
               <h4 data-i18n="Reading priority"></h4>
               <p class="sort-note" data-i18n="Reading priority help"></p>
+              <p id="sidecar-reading-priority-note" class="sort-note" data-i18n="Sidecar reading priority note" hidden></p>
               <label class="settings-row" for="metadata-order-kind">
                 <span data-i18n="Metadata type"></span>
                 <select id="metadata-order-kind">

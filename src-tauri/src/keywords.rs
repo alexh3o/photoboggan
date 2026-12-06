@@ -331,6 +331,9 @@ pub struct KeywordWriteResult {
     pub deleted: bool,
     /// Suppression d'un mot-clé : personnes qui lui étaient reliées, désormais déliées (identifiant, nom) : l'interface propose de les supprimer.
     pub unlinked_persons: Vec<(i64, String)>,
+    /// Siblings outside the batch sharing the same `photo.xmp` sidecar, refreshed immediately.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sibling_written: Vec<KeywordWritten>,
 }
 
 /// Chemin complet (du premier niveau au mot-clé) d'un nœud de l'arbre.
@@ -677,10 +680,48 @@ fn run_write_locked(
             }
         }
     }
+    let mut sibling_written: Vec<KeywordWritten> = Vec::new();
+    if crate::exiftool::compatible_sidecar_naming() && !written_paths.is_empty() {
+        let mut seen_siblings: HashSet<i64> = written_paths.keys().copied().collect();
+        let written_list: Vec<String> = written_paths.values().cloned().collect();
+        for path in written_list {
+            for (sib_id, sib_path) in crate::library_sync::find_shared_sidecar_siblings(&tx, Path::new(&path), &seen_siblings) {
+                seen_siblings.insert(sib_id);
+                let sib_obj = Path::new(&sib_path);
+                crate::exiftool::record_path_write(sib_obj);
+                let sib_meta = crate::exif::read_exif(sib_obj);
+                let eff = std::fs::metadata(sib_obj)
+                    .map(|f| crate::library_sync::effective_modified_millis(sib_obj, crate::library_sync::modified_millis(&f)))
+                    .unwrap_or(0);
+                let _ = tx.execute(
+                    "UPDATE photos SET keywords = ?1, title = ?2, caption = ?3, author = ?4, copyright = ?5, credit = ?6, usage_terms = ?7, author_email = ?8, gps_lat = ?9, gps_lon = ?10, effective_modified = ?11 WHERE id = ?12",
+                    params![
+                        sib_meta.keywords, sib_meta.title, sib_meta.caption,
+                        sib_meta.rights.author, sib_meta.rights.copyright, sib_meta.rights.credit, sib_meta.rights.usage_terms, sib_meta.rights.author_email,
+                        sib_meta.gps.map(|g| g.0), sib_meta.gps.map(|g| g.1), eff, sib_id
+                    ],
+                );
+                keyword_batches.push((sib_path.clone(), sib_meta.keyword_paths));
+                face_batches.push((sib_path, sib_meta.faces));
+                sibling_written.push(KeywordWritten {
+                    photo_id: sib_id,
+                    keywords: sib_meta.keywords,
+                    keyword_ids: Vec::new(),
+                    title: sib_meta.title,
+                    description: sib_meta.caption,
+                    rights: sib_meta.rights,
+                    gps_lat: sib_meta.gps.map(|g| g.0),
+                    gps_lon: sib_meta.gps.map(|g| g.1),
+                    effective_modified: eff,
+                });
+            }
+        }
+    }
     let stored = store_photo_keywords_in(&tx, &keyword_batches)
         .and_then(|()| crate::faces::store_photo_faces_in(&tx, &face_batches))
         .and_then(|()| {
             for photo in &mut written { photo.keyword_ids = photo_keyword_ids(&tx, photo.photo_id)?; }
+            for photo in &mut sibling_written { photo.keyword_ids = photo_keyword_ids(&tx, photo.photo_id)?; }
             Ok(())
         });
     let stored = match stored {
@@ -698,6 +739,7 @@ fn run_write_locked(
     };
     if let Err(error) = stored {
         // Nothing persisted in DB: mark written files for resync and report them as failed.
+        sibling_written.clear();
         for photo in written.drain(..) {
             needs_resync.push(photo.photo_id);
             let path = written_paths.remove(&photo.photo_id).unwrap_or_default();
@@ -707,7 +749,7 @@ fn run_write_locked(
     for photo_id in needs_resync {
         let _ = conn.execute("UPDATE photos SET file_size = -1 WHERE id = ?1", params![photo_id]);
     }
-    Ok(KeywordWriteResult { written, failed, cancelled, deleted: false, unlinked_persons: Vec::new() })
+    Ok(KeywordWriteResult { written, failed, cancelled, deleted: false, unlinked_persons: Vec::new(), sibling_written })
 }
 
 /// Écrit dans les fichiers, en une seule écriture par fichier, ce que chaque élément demande : l'ensemble final de ses mots-clés, son titre,

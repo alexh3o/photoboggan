@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { open } from '@tauri-apps/plugin-dialog';
 import { t, tp, getLanguage, onLanguageChange } from './i18n.js';
+import { readBool } from './settings-defaults.js';
 import { isVideoPath, isRawPath } from './file-kinds.js';
 import { isWriteLocked, failureDetailsAction } from './metadata-writes.js';
 import { getIdenticalSettings, getSimilarSettings, describeIdenticalSettings, describeSimilarSettings } from './duplicates.js';
@@ -704,8 +705,12 @@ export function sidecarRenameNotice(result) {
 export async function copyPhotosToClipboard(targets) {
   if (!targets.length) return;
   try {
-    const copied = await invoke('copy_files_to_clipboard', { paths: targets.map(photo => photo.path) });
-    api.showToast(tp('{count} file copied to the clipboard', copied));
+    const includeSidecars = readBool('copySidecarsToClipboard');
+    const result = await invoke('copy_files_to_clipboard', { paths: targets.map(photo => photo.path), includeSidecars });
+    const message = result.sidecars > 0
+      ? t('{files} file(s) and {sidecars} sidecar(s) copied to the clipboard', { files: result.files, sidecars: result.sidecars })
+      : tp('{count} file copied to the clipboard', result.files);
+    api.showToast(message);
   } catch (error) {
     api.showToast(t('Copy failed: {error}', { error }));
   }
@@ -782,6 +787,8 @@ function loadResizeSettings() {
 function resizeOptionsDialog(count, firstPhotoPath) {
   return new Promise(resolve => {
     const saved = loadResizeSettings();
+    const sidecarOnly = readBool('metadataSidecarOnly');
+    const copySidecar = readBool('copySidecarsOnResize');
     let destination = null; // null = dossier d'origine de chaque photo
     let keepMetadata = saved.keepMetadata;
     let keepMarks = saved.keepMarks;
@@ -879,11 +886,16 @@ function resizeOptionsDialog(count, firstPhotoPath) {
       const jpeg = formatSelect.value === 'jpeg';
       qualityRow.hidden = !jpeg;
       compressionRow.hidden = jpeg;
-      metadataCheck.disabled = !jpeg;
-      metadataCheck.checked = jpeg && keepMetadata;
-      metadataRow.title = jpeg ? '' : t('Metadata can only be kept in JPEG files');
-      marksCheck.disabled = !jpeg || !keepMetadata; // sans métadonnées recopiées, il n'y a pas de marquages à conserver
-      marksCheck.checked = keepMarks;
+      metadataCheck.disabled = !jpeg || sidecarOnly;
+      metadataCheck.checked = jpeg && !sidecarOnly && keepMetadata;
+      metadataRow.title = !jpeg
+        ? t('Metadata can only be kept in JPEG files')
+        : sidecarOnly
+          ? t('Embedded metadata copy is disabled in XMP sidecar-only mode')
+          : '';
+      const marksEnabled = (jpeg && !sidecarOnly && keepMetadata) || copySidecar;
+      marksCheck.disabled = !marksEnabled;
+      marksCheck.checked = marksEnabled && keepMarks;
       marksRow.title = marksCheck.disabled ? t('Marks are only copied with the metadata') : '';
       pathLabel.textContent = destination ?? t('Original folder of each photo');
       pathLabel.title = destination ?? '';
@@ -929,8 +941,9 @@ function resizeOptionsDialog(count, firstPhotoPath) {
         format: formatSelect.value,
         jpegQuality: Number(qualityRange.value),
         pngCompression: compressionSelect.value,
-        keepMetadata: jpeg && keepMetadata,
+        keepMetadata: jpeg && !sidecarOnly && keepMetadata,
         clearMarks: !keepMarks,
+        copySidecar,
         destination,
         preserveFolderStructure: preserveFoldersCheck.checked,
         suffix: suffixInput.value,

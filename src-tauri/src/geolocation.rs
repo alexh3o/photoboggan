@@ -62,6 +62,9 @@ pub struct GeoWriteResult {
     pub failed: Vec<GeoFailure>,
     /// Photos non traitées (tâche arrêtée).
     pub cancelled: usize,
+    /// Siblings outside the batch sharing the same `photo.xmp` sidecar, refreshed immediately.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sibling_updates: Vec<GeoPhoto>,
 }
 
 /// Photos dont les coordonnées effacées sont sauvegardées (menu « Restaurer la géolocalisation »).
@@ -75,8 +78,26 @@ pub fn get_erased_location_ids(state: State<'_, AppState>) -> Result<Vec<i64>, S
 
 /// Reason why GPS in this file cannot be erased by `ExifTool`, if any.
 pub fn erase_refusal(path: &Path, exif_gps: bool) -> Option<&'static str> {
+    erase_refusal_for_mode(path, exif_gps, crate::exiftool::sidecar_only())
+}
+
+pub(crate) fn erase_refusal_for_mode(path: &Path, exif_gps: bool, sidecar_only: bool) -> Option<&'static str> {
     if !exif_gps { return None; }
-    if !crate::exiftool::writes_in_file(path) { return Some("gps_in_exif_sidecar_format"); }
+    let writes_in_file = if sidecar_only {
+        false
+    } else {
+        matches!(
+            path.extension().and_then(|v| v.to_str()).unwrap_or_default().to_ascii_lowercase().as_str(),
+            "jpg" | "jpeg" | "heic" | "heif" | "hif"
+        )
+    };
+    if !writes_in_file {
+        let ext = path.extension().and_then(|v| v.to_str()).unwrap_or_default().to_ascii_lowercase();
+        if sidecar_only && matches!(ext.as_str(), "jpg" | "jpeg" | "heic" | "heif" | "hif") {
+            return Some("gps_in_exif_sidecar_only");
+        }
+        return Some("gps_in_exif_sidecar_format");
+    }
     None
 }
 
@@ -205,6 +226,8 @@ fn run(app: &tauri::AppHandle, pool: &DbPool, photo_ids: Vec<i64>, restore: bool
     let mut result = GeoWriteResult::default();
     let total = targets.len().max(1);
     let done = AtomicUsize::new(0);
+    let mut seen_siblings: std::collections::HashSet<i64> = targets.iter().map(|(id, _, _)| *id).collect();
+    let mut updated_paths: Vec<String> = Vec::new();
     for (photo_id, path, located) in targets {
         if cancel.as_ref().is_some_and(|flag| flag.load(Ordering::SeqCst)) {
             result.cancelled += 1;
@@ -240,13 +263,36 @@ fn run(app: &tauri::AppHandle, pool: &DbPool, photo_ids: Vec<i64>, restore: bool
             }
         };
         match outcome {
-            Some(Ok(photo)) => result.updated.push(photo),
+            Some(Ok(photo)) => {
+                result.updated.push(photo);
+                updated_paths.push(path);
+            }
             Some(Err(error)) => result.failed.push(GeoFailure { photo_id, path, error: error.message, sidecar_conflict: error.sidecar_conflict }),
             None => {}
         }
         let finished = done.fetch_add(1, Ordering::SeqCst) + 1;
         if let Some(id) = &task_id {
             let _ = app.emit("scan-progress", crate::ScanProgress { task_id: id.clone(), percent: (finished * 100 / total) as u32 });
+        }
+    }
+    if !updated_paths.is_empty() && crate::exiftool::compatible_sidecar_naming() {
+        for path in &updated_paths {
+            for (sib_id, sib_path) in crate::library_sync::find_shared_sidecar_siblings(&conn, Path::new(path), &seen_siblings) {
+                seen_siblings.insert(sib_id);
+                let sib_obj = Path::new(&sib_path);
+                crate::exiftool::record_path_write(sib_obj);
+                let meta = crate::exif::read_exif(sib_obj);
+                let (gps_lat, gps_lon) = (meta.gps.map(|g| g.0), meta.gps.map(|g| g.1));
+                let eff = std::fs::metadata(sib_obj)
+                    .map(|f| crate::library_sync::effective_modified_millis(sib_obj, crate::library_sync::modified_millis(&f)))
+                    .unwrap_or(0);
+                if conn.execute(
+                    "UPDATE photos SET gps_lat = ?1, gps_lon = ?2, effective_modified = ?3 WHERE id = ?4",
+                    params![gps_lat, gps_lon, eff, sib_id],
+                ).is_ok() {
+                    result.sibling_updates.push(GeoPhoto { photo_id: sib_id, gps_lat, gps_lon, effective_modified: eff });
+                }
+            }
         }
     }
     Ok(result)

@@ -22,7 +22,7 @@ Every `#[tauri::command]` of the backend, with its frontend callers. "Runs on": 
 | `list_rename_presets` | `batch_rename.rs` | — | `Vec<RenamePreset>` | async pool | batch-rename.js, import-view.js ×2 |
 | `save_rename_preset` | `batch_rename.rs` | `name: String, steps: String` | `Vec<RenamePreset>` | async pool | batch-rename.js |
 | `delete_rename_preset` | `batch_rename.rs` | `id: i64` | `Vec<RenamePreset>` | async pool | batch-rename.js |
-| `set_metadata_writer` | `exiftool.rs` | `custom_path: Option<String>` | `()` | main thread | metadata-settings.js |
+| `set_metadata_writer` | `exiftool.rs` | `custom_path: Option<String>, sidecar_only: Option<bool>, sidecar_naming: Option<String>, trash_migrated_sidecar: Option<bool>` | `()` | main thread | metadata-settings.js |
 | `get_exiftool_status` | `exiftool.rs` | — | `ExifToolStatus` | async pool | metadata-settings.js |
 | `exiftool_prewarm` | `exiftool.rs` | — | `()` | main thread | description-panel.js, keywords-panel.js |
 | `set_face_settings` | `face_detect.rs` | `settings: FaceSettings` | `()` | main thread | faces-panel.js |
@@ -159,7 +159,7 @@ Every `#[tauri::command]` of the backend, with its frontend callers. "Runs on": 
 | `reveal_in_file_manager` | `main.rs` | `path: String` | `()` | async pool | main.js ×3, metadata-writes.js ×3, photo-actions.js ×2 |
 | `take_write_recoveries` | `main.rs` | — | `Option<WriteRecoveryReport>` | async pool | metadata-writes.js |
 | `open_video_externally` | `main.rs` | `path: String` | `()` | async pool | fullscreen.js |
-| `copy_files_to_clipboard` | `main.rs` | `paths: Vec<String>` | `usize` | async pool | photo-actions.js |
+| `copy_files_to_clipboard` | `main.rs` | `paths: Vec<String>, include_sidecars: Option<bool>` | `ClipboardCopyResult` | async pool | photo-actions.js |
 | `read_clipboard_text` | `main.rs` | — | `String` | async pool | photo-actions.js |
 | `write_clipboard_text` | `main.rs` | `text: String` | `()` | async pool | location-panel.js |
 | `get_storage_location` | `main.rs` | — | `StorageLocationInfo` | main thread | main.js |

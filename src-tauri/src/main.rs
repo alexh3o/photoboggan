@@ -393,7 +393,7 @@ fn cache_hash_from_meta(source_path: &str, metadata: &fs::Metadata) -> u64 {
     hash
 }
 
-fn thumbnail_cache_file(thumbnails_dir: &Path, source_path: &str) -> Result<PathBuf, String> {
+pub(crate) fn thumbnail_cache_file(thumbnails_dir: &Path, source_path: &str) -> Result<PathBuf, String> {
     let metadata = fs::metadata(source_path).map_err(|error| error.to_string())?;
     // Spread cache across 256 subfolders keyed by the first two hex chars of the hash (see cache_files).
     let name = format!("{:016x}", cache_hash_from_meta(source_path, &metadata));
@@ -945,6 +945,15 @@ impl From<String> for MarkingError {
 }
 
 #[derive(serde::Serialize)]
+struct SiblingMarkingUpdate {
+    id: i64,
+    rating: i32,
+    color_flag: String,
+    pick_flag: String,
+    effective_modified: i64,
+}
+
+#[derive(serde::Serialize)]
 struct MarkingResult {
     /// Photos écrites (fichier et base).
     written: Vec<i64>,
@@ -953,6 +962,9 @@ struct MarkingResult {
     failed: Vec<MarkingFailure>,
     /// Photos laissées intactes parce que la tâche a été arrêtée.
     cancelled: usize,
+    /// Siblings outside the batch sharing the same `photo.xmp` sidecar, refreshed immediately.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    sibling_updates: Vec<SiblingMarkingUpdate>,
 }
 
 /// Effective modification date (ms, see `library_sync::effective_modified_millis`) of a photo a write has just changed.
@@ -1016,13 +1028,19 @@ async fn update_photos_marking(
                 })
                 .collect()
         });
-        let mut result = MarkingResult { written: Vec::new(), dates: Vec::new(), failed: Vec::new(), cancelled: 0 };
+        let mut result = MarkingResult { written: Vec::new(), dates: Vec::new(), failed: Vec::new(), cancelled: 0, sibling_updates: Vec::new() };
+        let mut batch_ids: std::collections::HashSet<i64> = std::collections::HashSet::new();
+        let mut written_paths: Vec<String> = Vec::new();
         for (photo, outcome) in outcomes {
+            batch_ids.insert(photo.id);
             match outcome {
                 None => result.cancelled += 1,
                 Some(Ok(effective_modified)) => {
                     result.written.push(photo.id);
-                    if let Some(effective_modified) = effective_modified { result.dates.push(WrittenDate { id: photo.id, effective_modified }); }
+                    if let Some(effective_modified) = effective_modified {
+                        result.dates.push(WrittenDate { id: photo.id, effective_modified });
+                        written_paths.push(photo.path);
+                    }
                 }
                 Some(Err(error)) => result.failed.push(MarkingFailure {
                     photo_id: photo.id,
@@ -1030,6 +1048,33 @@ async fn update_photos_marking(
                     error: error.message,
                     sidecar_conflict: error.sidecar_conflict,
                 }),
+            }
+        }
+        if !written_paths.is_empty() && exiftool::compatible_sidecar_naming() {
+            if let Ok(conn) = pool.get() {
+                let mut seen_siblings = batch_ids;
+                for path in &written_paths {
+                    for (sib_id, sib_path) in library_sync::find_shared_sidecar_siblings(&conn, Path::new(path), &seen_siblings) {
+                        seen_siblings.insert(sib_id);
+                        let sib_obj = Path::new(&sib_path);
+                        exiftool::record_path_write(sib_obj);
+                        let meta = exif::read_marking(sib_obj);
+                        let image_modified = fs::metadata(sib_obj).map(|m| library_sync::modified_millis(&m)).unwrap_or(0);
+                        let eff = library_sync::effective_modified_millis(sib_obj, image_modified);
+                        if conn.execute(
+                            "UPDATE photos SET rating = ?1, color_flag = ?2, pick_flag = ?3, effective_modified = ?4 WHERE id = ?5",
+                            params![meta.rating, meta.color_flag, meta.pick_flag, eff, sib_id],
+                        ).is_ok() {
+                            result.sibling_updates.push(SiblingMarkingUpdate {
+                                id: sib_id,
+                                rating: meta.rating,
+                                color_flag: meta.color_flag,
+                                pick_flag: meta.pick_flag,
+                                effective_modified: eff,
+                            });
+                        }
+                    }
+                }
             }
         }
         Ok(result)
@@ -1141,6 +1186,9 @@ struct RotationResult {
     failed: Vec<MarkingFailure>,
     /// Photos left untouched because the task was stopped.
     cancelled: usize,
+    /// Siblings outside the batch sharing the same `photo.xmp` sidecar, refreshed immediately.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    sibling_updates: Vec<RotatedPhoto>,
 }
 
 /// Lossless rotation of a batch of photos by `quarter_turns` (1: clockwise, -1: counterclockwise, 2: 180°): only the orientation tag changes
@@ -1154,17 +1202,43 @@ async fn rotate_photos(
     quarter_turns: i32,
     task_id: Option<String>,
 ) -> Result<RotationResult, String> {
-    if quarter_turns.rem_euclid(4) == 0 { return Ok(RotationResult { written: Vec::new(), failed: Vec::new(), cancelled: 0 }); }
+    if quarter_turns.rem_euclid(4) == 0 {
+        return Ok(RotationResult { written: Vec::new(), failed: Vec::new(), cancelled: 0, sibling_updates: Vec::new() });
+    }
     let pool = state.pool();
     let dirs = ImageCacheDirs::of(&state);
     let cancel = task_id.as_deref().map(scan_cancel_flag);
     let worker_task_id = task_id.clone();
     let outcome = tokio::task::spawn_blocking(move || -> Result<RotationResult, String> {
-        let total = photos.len().max(1);
+        let mut batch_ids: std::collections::HashSet<i64> = std::collections::HashSet::new();
+        let mut leaders: Vec<MarkingTarget> = Vec::with_capacity(photos.len());
+        let mut followers_by_leader: std::collections::HashMap<i64, Vec<MarkingTarget>> = std::collections::HashMap::new();
+        if exiftool::compatible_sidecar_naming() {
+            let mut group_leader: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+            for photo in photos {
+                batch_ids.insert(photo.id);
+                let p = Path::new(&photo.path);
+                if orientation::is_rotatable(p) && !exiftool::writes_in_file(p) {
+                    let key = library_sync::xmp_lookup_key(&exif::sidecar_target(p).path);
+                    if let Some(&leader_id) = group_leader.get(&key) {
+                        followers_by_leader.entry(leader_id).or_default().push(photo);
+                        continue;
+                    }
+                    group_leader.insert(key, photo.id);
+                }
+                leaders.push(photo);
+            }
+        } else {
+            for photo in photos {
+                batch_ids.insert(photo.id);
+                leaders.push(photo);
+            }
+        }
+        let total = leaders.len().max(1);
         let done = AtomicUsize::new(0);
         let threads = rayon::ThreadPoolBuilder::new().num_threads(3).build().map_err(|error| error.to_string())?;
         let outcomes: Vec<(MarkingTarget, Option<Result<(u32, u32, i64), String>>)> = threads.install(|| {
-            photos
+            leaders
                 .into_par_iter()
                 .map(|photo| {
                     if cancel.as_ref().is_some_and(|flag| flag.load(Ordering::SeqCst)) { return (photo, None); }
@@ -1177,17 +1251,74 @@ async fn rotate_photos(
                 })
                 .collect()
         });
-        let mut result = RotationResult { written: Vec::new(), failed: Vec::new(), cancelled: 0 };
+        let mut result = RotationResult { written: Vec::new(), failed: Vec::new(), cancelled: 0, sibling_updates: Vec::new() };
+        let mut succeeded_paths: Vec<(i64, String)> = Vec::new();
         for (photo, outcome) in outcomes {
             match outcome {
-                None => result.cancelled += 1,
-                Some(Ok((orientation, view_fix, effective_modified))) => result.written.push(RotatedPhoto { id: photo.id, orientation, view_fix, effective_modified }),
-                Some(Err(error)) => result.failed.push(MarkingFailure {
-                    photo_id: photo.id,
-                    path: photo.path,
-                    error,
-                    sidecar_conflict: None,
-                }),
+                None => {
+                    result.cancelled += 1 + followers_by_leader.get(&photo.id).map_or(0, Vec::len);
+                }
+                Some(Ok((orientation, view_fix, effective_modified))) => {
+                    result.written.push(RotatedPhoto { id: photo.id, orientation, view_fix, effective_modified });
+                    succeeded_paths.push((photo.id, photo.path));
+                }
+                Some(Err(error)) => {
+                    if let Some(followers) = followers_by_leader.remove(&photo.id) {
+                        for f in followers {
+                            result.failed.push(MarkingFailure {
+                                photo_id: f.id,
+                                path: f.path,
+                                error: error.clone(),
+                                sidecar_conflict: None,
+                            });
+                        }
+                    }
+                    result.failed.push(MarkingFailure {
+                        photo_id: photo.id,
+                        path: photo.path,
+                        error,
+                        sidecar_conflict: None,
+                    });
+                }
+            }
+        }
+        if !succeeded_paths.is_empty() && exiftool::compatible_sidecar_naming() {
+            let conn_opt = pool.get().ok();
+            let mut seen_siblings = batch_ids;
+            let mut refresh_one = |id: i64, path: &str, is_batch_follower: bool| {
+                let p = Path::new(path);
+                exiftool::record_path_write(p);
+                for file in [thumbnail_cache_file(&dirs.thumbnails, path).ok(), raw_preview_cache_file(&dirs.raw_previews, path).ok()].into_iter().flatten() {
+                    let _ = fs::remove_file(file);
+                }
+                let after = orientation::read(p);
+                let image_modified = fs::metadata(p).map(|m| library_sync::modified_millis(&m)).unwrap_or(0);
+                let eff = library_sync::effective_modified_millis(p, image_modified);
+                if let Some(conn) = &conn_opt {
+                    let _ = conn.execute(
+                        "UPDATE photos SET orientation = ?1, view_fix = ?2, effective_modified = ?3 WHERE id = ?4",
+                        params![after.stored, after.view_fix, eff, id],
+                    );
+                }
+                let entry = RotatedPhoto { id, orientation: after.stored, view_fix: after.view_fix, effective_modified: eff };
+                if is_batch_follower {
+                    result.written.push(entry);
+                } else {
+                    result.sibling_updates.push(entry);
+                }
+            };
+            for (leader_id, leader_path) in &succeeded_paths {
+                if let Some(followers) = followers_by_leader.remove(leader_id) {
+                    for f in followers {
+                        refresh_one(f.id, &f.path, true);
+                    }
+                }
+                if let Some(conn) = &conn_opt {
+                    for (sib_id, sib_path) in library_sync::find_shared_sidecar_siblings(conn, Path::new(leader_path), &seen_siblings) {
+                        seen_siblings.insert(sib_id);
+                        refresh_one(sib_id, &sib_path, false);
+                    }
+                }
             }
         }
         Ok(result)
@@ -1340,12 +1471,15 @@ fn get_file_dates(path: String) -> FileDates {
 
 // Sidecar XMP à supprimer avec une photo. « photo.jpg.xmp » (extension complète + .xmp) appartient à ce seul fichier. « photo.xmp » (nom compatible
 // digiKam, dernière extension remplacée) peut être partagé avec une paire RAW + JPEG : il n'est supprimé que si aucun autre fichier de même nom
-// (hors .xmp) n'existe dans le dossier. Un « IMG.2024.cr2 » ne vise donc jamais « IMG.xmp ».
+// (hors .xmp) n'existe dans le dossier. Uses `active_sidecar_kind` so uppercase `.XMP` on Linux is also handled.
 fn sidecar_to_trash(photo: &Path) -> Option<PathBuf> {
-    let [appended, compatible] = exif::sidecar_candidates(photo);
-    if appended.is_file() { return Some(appended); }
-    if !compatible.is_file() { return None; }
-    if has_same_stem_sibling(photo)? { None } else { Some(compatible) }
+    match exif::active_sidecar_kind(photo) {
+        Some(exif::ActiveSidecar::Appended(path)) => Some(path),
+        Some(exif::ActiveSidecar::Compatible(path)) => {
+            if has_same_stem_sibling(photo)? { None } else { Some(path) }
+        }
+        None => None,
+    }
 }
 
 // Shared « photo.xmp » detection: see exif::has_same_stem_sibling.
@@ -1418,6 +1552,10 @@ fn rename_photo(state: State<'_, AppState>, path: String, new_name: String) -> R
     let sidecar_there = |to: &Path| format!("Le sidecar XMP « {} » existe déjà", to.file_name().unwrap_or_default().to_string_lossy());
     if let Some((from, to, copy_only)) = &sidecar {
         if !copy_only && to.exists() && !same_existing_file(from, to) { return Err(sidecar_there(to)); }
+    } else if !case_only {
+        if let Some(orphan) = sidecar_already_taken(&target) {
+            return Err(sidecar_there(&orphan));
+        }
     }
 
     let thumbnails_dir = state.thumbnails_dir();
@@ -2154,9 +2292,10 @@ async fn check_external_modifications(targets: Vec<library_sync::ExternalModific
 async fn sync_library(state: State<'_, AppState>, excluded: Option<Vec<String>>) -> Result<library_sync::SyncChanges, String> {
     let pool = state.pool();
     let base_dir = state.base_dir();
+    let cache_dirs = ImageCacheDirs::of(&state);
     tokio::task::spawn_blocking(move || {
         let _priority = runtime::PriorityGuard::new();
-        let mut changes = library_sync::sync_library(&pool, &excluded.unwrap_or_default())?;
+        let mut changes = library_sync::sync_library_with_cache(&pool, &excluded.unwrap_or_default(), Some(&cache_dirs))?;
         if !changes.temp_leftovers.is_empty() {
             changes.temp_leftovers_log = log_temp_leftovers(&base_dir, &changes.temp_leftovers, changes.temp_leftovers_total);
         }
@@ -2199,7 +2338,17 @@ impl Reserved {
     }
 }
 
-pub(crate) fn reserve_destination(directory: &Path, file_name: &std::ffi::OsStr) -> std::io::Result<Reserved> {
+fn files_have_same_bytes(first: &Path, second: &Path) -> bool {
+    let (Ok(meta_a), Ok(meta_b)) = (fs::metadata(first), fs::metadata(second)) else { return false; };
+    if meta_a.len() != meta_b.len() { return false; }
+    matches!((fs::read(first), fs::read(second)), (Ok(a), Ok(b)) if a == b)
+}
+
+pub(crate) fn reserve_destination_for_source(
+    directory: &Path,
+    file_name: &std::ffi::OsStr,
+    source_compat_sidecar: Option<&Path>,
+) -> std::io::Result<Reserved> {
     let name = Path::new(file_name);
     let stem = name.file_stem().map(|value| value.to_string_lossy().into_owned()).unwrap_or_default();
     let extension = name.extension().map(|value| format!(".{}", value.to_string_lossy())).unwrap_or_default();
@@ -2208,8 +2357,23 @@ pub(crate) fn reserve_destination(directory: &Path, file_name: &std::ffi::OsStr)
     loop {
         let candidate = if index == 0 { directory.join(file_name) } else { directory.join(format!("{stem} ({index}){extension}")) };
         // A name whose sidecar is already there is skipped too: the moved or copied photo would read that file's metadata as its own,
-        // and its own sidecar would not be carried (never overwritten).
-        if let Some(sidecar) = sidecar_already_taken(&candidate) {
+        // and its own sidecar would not be carried (never overwritten). Also skip a shared `photo.xmp` at destination when it differs from
+        // the incoming photo's `photo.xmp`.
+        let taken = match sidecar_already_taken(&candidate) {
+            Some(sidecar) => {
+                let same_compat = source_compat_sidecar.is_some_and(|src_compat| {
+                    let [_, dst_compat] = exif::sidecar_candidates(&candidate);
+                    sidecar.to_string_lossy().eq_ignore_ascii_case(&dst_compat.to_string_lossy())
+                        && files_have_same_bytes(src_compat, &sidecar)
+                });
+                if same_compat { None } else { Some(sidecar) }
+            }
+            None => source_compat_sidecar.and_then(|src_compat| {
+                let [_, dst_compat] = exif::sidecar_candidates(&candidate);
+                (dst_compat.is_file() && !files_have_same_bytes(src_compat, &dst_compat)).then_some(dst_compat)
+            }),
+        };
+        if let Some(sidecar) = taken {
             skipped_sidecar.get_or_insert(sidecar);
             index = index.checked_add(1).ok_or_else(|| {
                 std::io::Error::new(std::io::ErrorKind::AlreadyExists, "trop de fichiers du même nom")
@@ -2235,6 +2399,10 @@ pub(crate) fn reserve_destination(directory: &Path, file_name: &std::ffi::OsStr)
     }
 }
 
+pub(crate) fn reserve_destination(directory: &Path, file_name: &std::ffi::OsStr) -> std::io::Result<Reserved> {
+    reserve_destination_for_source(directory, file_name, None)
+}
+
 // Copie aussi le sidecar XMP (`photo.jpg.xmp` ou `photo.xmp`) : note, couleur et mots-clés des formats autres que JPEG y sont stockés.
 // Un sidecar déjà présent à destination n'est écrasé qu'avec `overwrite` (copie qui remplace un fichier existant, choisie par l'utilisateur).
 pub(crate) fn copy_sidecar_with(
@@ -2247,14 +2415,14 @@ pub(crate) fn copy_sidecar_with(
     let (from, to) = match exif::active_sidecar_kind(source) {
         Some(exif::ActiveSidecar::Appended(src_appended)) => (src_appended, dst_appended),
         Some(exif::ActiveSidecar::Compatible(src_compat)) => {
-            // Never overwrite or collide with a compatible `photo.xmp` shared with another sibling at the destination;
-            // redirect to `photo.ext.xmp` so the sibling keeps its own sidecar (invariants.md §2.2).
-            let dest = if dst_compat.exists() && has_same_stem_sibling(target).unwrap_or(true) {
-                dst_appended
+            if dst_compat.exists() && has_same_stem_sibling(target).unwrap_or(true) {
+                if files_have_same_bytes(&src_compat, &dst_compat) {
+                    return Ok(());
+                }
+                (src_compat, dst_appended)
             } else {
-                dst_compat
-            };
-            (src_compat, dest)
+                (src_compat, dst_compat)
+            }
         }
         None => return Ok(()),
     };
@@ -2687,6 +2855,7 @@ fn move_sidecar(source: &Path, target: &Path, source_has_sibling: Option<bool>) 
 
 struct StagedSidecar {
     dst: PathBuf,
+    cleanup_dst: bool,
     remove_source: Option<PathBuf>,
 }
 
@@ -2701,13 +2870,15 @@ fn stage_sidecar_for_move(
     let (from, to, remove_source) = match exif::active_sidecar_kind(source) {
         Some(exif::ActiveSidecar::Appended(src_appended)) => (src_appended.clone(), dst_appended, Some(src_appended)),
         Some(exif::ActiveSidecar::Compatible(src_compat)) => {
-            let dest = if dst_compat.exists() && has_same_stem_sibling(target).unwrap_or(true) {
-                dst_appended
-            } else {
-                dst_compat
-            };
             let remove = matches!(source_has_sibling, Some(false)).then(|| src_compat.clone());
-            (src_compat, dest, remove)
+            if dst_compat.exists() && has_same_stem_sibling(target).unwrap_or(true) {
+                if files_have_same_bytes(&src_compat, &dst_compat) {
+                    return Ok(remove.map(|src| StagedSidecar { dst: dst_compat, cleanup_dst: false, remove_source: Some(src) }));
+                }
+                (src_compat, dst_appended, remove)
+            } else {
+                (src_compat, dst_compat, remove)
+            }
         }
         None => return Ok(None),
     };
@@ -2716,7 +2887,7 @@ fn stage_sidecar_for_move(
     }
     reserve_new_file(&to)?;
     copy_atomically_to_reserved(&from, &to)?;
-    Ok(Some(StagedSidecar { dst: to, remove_source }))
+    Ok(Some(StagedSidecar { dst: to, cleanup_dst: true, remove_source }))
 }
 
 /// Moves a photo together with its sidecar in two phases: stage sidecar -> move photo -> remove source sidecar (if unshared).
@@ -2736,7 +2907,9 @@ fn move_photo_with_sidecar_using(
     };
     if let Err(error) = move_photo(source, target) {
         if let Some(staged) = &staged {
-            remove_copied_target(&staged.dst);
+            if staged.cleanup_dst {
+                remove_copied_target(&staged.dst);
+            }
         }
         remove_copied_target(target);
         return Err(error.to_string());
@@ -2851,8 +3024,12 @@ fn move_photos(app: tauri::AppHandle, state: State<'_, AppState>, paths: Vec<Str
             }
             // Check sibling presence before moving `source` so an unshared `photo.xmp` can be moved instead of left behind.
             let source_has_sibling = exif::has_same_stem_sibling(source);
+            let source_compat = match exif::active_sidecar_kind(source) {
+                Some(exif::ActiveSidecar::Compatible(p)) => Some(p),
+                _ => None,
+            };
             // Destination réservée (fichier vide, voir reserve_destination) : move_file la remplace, ou la supprime s'il échoue.
-            let (target, sidecar_rename) = match reserve_destination(&destination_dir, file_name) {
+            let (target, sidecar_rename) = match reserve_destination_for_source(&destination_dir, file_name, source_compat.as_deref()) {
                 Ok(reserved) => (reserved.path.clone(), reserved.sidecar_rename(&path)),
                 Err(error) => {
                     failed.push(FileFailure { path: path.clone(), error: format!("Destination impossible à créer : {error}") });
@@ -3023,16 +3200,26 @@ fn copy_photos_with_progress(
                 } else if choice == "replace" {
                     match copy_replacing(source, &exact) {
                         Ok(()) => {
-                            if let Err(error) = copy_sidecar(source, &exact, true) {
-                                failed.push(FileFailure { path: path.clone(), error: format!("Sidecar XMP non copié : {error}") });
+                            if exif::active_sidecar_kind(source).is_some() {
+                                if let Err(error) = copy_sidecar(source, &exact, true) {
+                                    failed.push(FileFailure { path: path.clone(), error: format!("Sidecar XMP non copié : {error}") });
+                                }
+                            } else if let Some(old_sidecar) = sidecar_to_trash(&exact) {
+                                if let Err(error) = trash_strict(&old_sidecar) {
+                                    failed.push(FileFailure { path: path.clone(), error: format!("Ancien sidecar XMP non mis à la corbeille : {error}") });
+                                }
                             }
                             copied += 1;
                         }
                         Err(error) => failed.push(FileFailure { path: path.clone(), error: error.to_string() }),
                     }
                 } else {
+                    let source_compat = match exif::active_sidecar_kind(source) {
+                        Some(exif::ActiveSidecar::Compatible(p)) => Some(p),
+                        _ => None,
+                    };
                     // Destination réservée atomiquement : la copie ne peut écraser que ce fichier vide, créé par nous (supprimé si la copie échoue).
-                    match reserve_destination(destination, file_name) {
+                    match reserve_destination_for_source(destination, file_name, source_compat.as_deref()) {
                         Err(error) => failed.push(FileFailure { path: path.clone(), error: format!("Destination impossible à créer : {error}") }),
                         Ok(reserved) => match copy_atomically_to_reserved(source, &reserved.path) {
                             Ok(()) => {
@@ -3271,8 +3458,14 @@ fn open_video_externally(state: State<'_, AppState>, path: String) -> Result<(),
 use clipboard_rs::{Clipboard, ClipboardContext};
 static CLIPBOARD: std::sync::Mutex<Option<ClipboardContext>> = std::sync::Mutex::new(None);
 
+#[derive(serde::Serialize)]
+struct ClipboardCopyResult {
+    files: usize,
+    sidecars: usize,
+}
+
 #[tauri::command(async)]
-fn copy_files_to_clipboard(paths: Vec<String>) -> Result<usize, String> {
+fn copy_files_to_clipboard(paths: Vec<String>, include_sidecars: Option<bool>) -> Result<ClipboardCopyResult, String> {
     let existing: Vec<&String> = paths.iter().filter(|path| Path::new(path.as_str()).is_file()).collect();
     if existing.is_empty() {
         return Err(match paths.first() {
@@ -3280,7 +3473,20 @@ fn copy_files_to_clipboard(paths: Vec<String>) -> Result<usize, String> {
             None => "Aucune photo à copier".into(),
         });
     }
-    let entries: Vec<String> = existing.iter().map(|path| clipboard_entry(path)).collect();
+    let mut entries: Vec<String> = existing.iter().map(|path| clipboard_entry(path)).collect();
+    let mut sidecar_count = 0usize;
+    if include_sidecars.unwrap_or(false) {
+        let mut seen_sidecars = std::collections::HashSet::new();
+        for path in &existing {
+            if let Some(sidecar) = exif::active_sidecar(Path::new(path.as_str())) {
+                let key = library_sync::xmp_lookup_key(&sidecar);
+                if seen_sidecars.insert(key) {
+                    entries.push(clipboard_entry(&sidecar.to_string_lossy()));
+                    sidecar_count += 1;
+                }
+            }
+        }
+    }
     // Le contexte est conservé entre deux appels : sous Linux (X11), c'est le processus de l'appli qui sert le contenu du presse-papiers
     // aux autres applications, il ne doit donc pas être libéré juste après la copie.
     let mut guard = CLIPBOARD.lock().map_err(|_| "Presse-papiers indisponible".to_string())?;
@@ -3291,7 +3497,7 @@ fn copy_files_to_clipboard(paths: Vec<String>) -> Result<usize, String> {
     clipboard
         .set_files(entries)
         .map_err(|error| format!("Écriture dans le presse-papiers impossible : {error}"))?;
-    Ok(existing.len())
+    Ok(ClipboardCopyResult { files: existing.len(), sidecars: sidecar_count })
 }
 
 // Texte du presse-papiers, pour « Coller » dans le menu des champs de saisie (le navigateur intégré demanderait une autorisation pour le lire).

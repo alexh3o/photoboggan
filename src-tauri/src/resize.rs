@@ -72,6 +72,9 @@ pub struct ResizeOptions {
     /// defaults to false (marks kept) when omitted.
     #[serde(default)]
     pub clear_marks: bool,
+    /// When true, copy and patch the source's active XMP sidecar (if any) alongside the resized file.
+    #[serde(default)]
+    pub copy_sidecar: bool,
     /// Dossier de destination ; absent ou vide = dossier de la photo source.
     pub destination: Option<String>,
     /// Recreate the source folder hierarchy below the chosen destination.
@@ -124,7 +127,7 @@ pub fn resize_photo(source: &Path, options: &ResizeOptions) -> Result<ResizeOutc
         Resolution::Skip => return Ok(ResizeOutcome::Skipped { output: path_text(&target) }),
     }
 
-    let (bytes, width, height) = render(source, options)?;
+    let (bytes, width, height, pixel_orientation) = render(source, options)?;
 
     let directory = target.parent().ok_or("Dossier de destination invalide")?;
     fs::create_dir_all(directory).map_err(|error| format!("Création du dossier de destination impossible : {error}"))?;
@@ -159,7 +162,82 @@ pub fn resize_photo(source: &Path, options: &ResizeOptions) -> Result<ResizeOutc
         return Err(format!("Écriture impossible : {error}"));
     }
     crate::sync_parent_dir(&final_path);
+    if options.copy_sidecar {
+        copy_patched_sidecar(source, &final_path, options, pixel_orientation, width, height)?;
+    }
     Ok(ResizeOutcome::Done { output: path_text(&final_path), width: width as u32, height: height as u32 })
+}
+
+fn copy_patched_sidecar(
+    source: &Path,
+    final_path: &Path,
+    options: &ResizeOptions,
+    pixel_orientation: u32,
+    width: usize,
+    height: usize,
+) -> Result<(), String> {
+    copy_patched_sidecar_with_naming(
+        source,
+        final_path,
+        options,
+        pixel_orientation,
+        width,
+        height,
+        crate::exiftool::compatible_sidecar_naming(),
+    )
+}
+
+fn copy_patched_sidecar_with_naming(
+    source: &Path,
+    final_path: &Path,
+    options: &ResizeOptions,
+    pixel_orientation: u32,
+    width: usize,
+    height: usize,
+    compatible_naming: bool,
+) -> Result<(), String> {
+    let Some(src_sidecar) = crate::exif::active_sidecar(source) else { return Ok(()); };
+    let raw_bytes = fs::read(&src_sidecar).map_err(|e| format!("Lecture du sidecar XMP impossible : {e}"))?;
+    let text = match String::from_utf8(raw_bytes) {
+        Ok(s) => s,
+        Err(e) => e.into_bytes().into_iter().map(char::from).collect(),
+    };
+    let patched = patch_xmp_orientation(text.as_bytes());
+    let mut xmp_text = String::from_utf8_lossy(&patched).into_owned();
+    if pixel_orientation > 1 {
+        xmp_text = crate::exif::rotate_xmp_regions(&xmp_text, pixel_orientation, width as i64, height as i64);
+    }
+    if options.clear_marks {
+        xmp_text = crate::exif::strip_xmp_marks(&xmp_text);
+    }
+    let dst_sidecar = if compatible_naming
+        && crate::exif::has_same_stem_sibling(final_path) == Some(false)
+    {
+        final_path.with_extension("xmp")
+    } else {
+        crate::exif::append_os_suffix(final_path, ".xmp")
+    };
+    if dst_sidecar.exists() && options.conflict != ConflictPolicy::Replace {
+        return Ok(());
+    }
+    let parent = dst_sidecar.parent().ok_or("Dossier de destination invalide")?;
+    let temp_xmp = parent.join(format!(
+        ".photoboggan-resize-{}-{}.tmp.xmp",
+        std::process::id(),
+        TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+    if let Err(error) = fs::write(&temp_xmp, xmp_text.as_bytes()).and_then(|()| crate::flush_to_disk(&temp_xmp)) {
+        let _ = fs::remove_file(&temp_xmp);
+        return Err(format!("Écriture du sidecar XMP impossible : {error}"));
+    }
+    if dst_sidecar.exists() {
+        crate::replace_file_via_trash(&temp_xmp, &dst_sidecar)?;
+    } else if let Err(error) = fs::rename(&temp_xmp, &dst_sidecar) {
+        let _ = fs::remove_file(&temp_xmp);
+        return Err(format!("Écriture du sidecar XMP impossible : {error}"));
+    }
+    crate::sync_parent_dir(&dst_sidecar);
+    Ok(())
 }
 
 fn validate_options(options: &ResizeOptions) -> Result<(), String> {
@@ -263,8 +341,8 @@ fn target_size(options: &ResizeOptions, width: usize, height: usize) -> (usize, 
     (((width as f64 * scale).round() as usize).max(1), ((height as f64 * scale).round() as usize).max(1))
 }
 
-/// Renvoie les octets du fichier de sortie et ses dimensions.
-fn render(source: &Path, options: &ResizeOptions) -> Result<(Vec<u8>, usize, usize), String> {
+/// Renvoie les octets du fichier de sortie, ses dimensions et la rotation appliquée aux pixels.
+fn render(source: &Path, options: &ResizeOptions) -> Result<(Vec<u8>, usize, usize, u32), String> {
     let extension = source.extension().and_then(|value| value.to_str()).unwrap_or("").to_ascii_lowercase();
     let data = fs::read(source).map_err(|error| format!("Lecture impossible : {error}"))?;
 
@@ -303,7 +381,7 @@ fn render(source: &Path, options: &ResizeOptions) -> Result<(Vec<u8>, usize, usi
         OutputFormat::Jpeg => encode_jpeg(&raster, options, &metadata, exif_orientation, orientation)?,
         OutputFormat::Png => encode_png(&raster, options, metadata.icc.as_deref())?,
     };
-    Ok((bytes, width, height))
+    Ok((bytes, width, height, orientation))
 }
 
 fn decode_jpeg(bytes: &[u8], options: &ResizeOptions) -> Result<(Raster, (usize, usize)), String> {

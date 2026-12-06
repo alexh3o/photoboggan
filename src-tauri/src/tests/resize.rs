@@ -7,6 +7,7 @@ use crate::test_support::*;
 fn options(mode: ResizeMode, value: u32, format: OutputFormat) -> ResizeOptions {
     ResizeOptions {
         mode, value, format, jpeg_quality: 85, png_compression: PngCompression::Fast, keep_metadata: true, clear_marks: false,
+        copy_sidecar: false,
         destination: None, preserve_folder_structure: false, source_root: None, suffix: "_s".into(), conflict: ConflictPolicy::Ask,
     }
 }
@@ -195,4 +196,73 @@ fn patch_exif_and_clear_rating_handle_u32_max_offset_without_panic() {
     patch_exif(&mut bad_ifd0, 800, 600, 6);
     clear_exif_rating(&mut bad_ifd0);
     assert_eq!(bad_ifd0, original);
+}
+
+#[test]
+fn copy_sidecar_on_resize_patches_orientation_faces_and_marks_and_protects_siblings() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("photo.jpg");
+    fs::write(&path, jpeg_bytes(64, 48)).unwrap();
+    let sidecar_xml = concat!(
+        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">",
+        "<rdf:Description xmlns:tiff=\"http://ns.adobe.com/tiff/1.0/\" ",
+        "xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" ",
+        "xmlns:xmpDM=\"http://ns.adobe.com/xmp/1.0/DynamicMedia/\" ",
+        "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" ",
+        "xmlns:mwg-rs=\"http://www.metadataworkinggroup.com/schemas/regions/\" ",
+        "xmlns:stArea=\"http://ns.adobe.com/xmp/sType/Area#\" ",
+        "xmlns:stDim=\"http://ns.adobe.com/xmp/sType/Dimensions#\" ",
+        "tiff:Orientation=\"6\" xmp:Rating=\"4\" xmp:Label=\"Red\" xmpDM:pick=\"1\">",
+        "<dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">KeepTitle</rdf:li></rdf:Alt></dc:title>",
+        "<mwg-rs:Regions rdf:parseType=\"Resource\"><mwg-rs:AppliedToDimensions stDim:w=\"64\" stDim:h=\"48\" stDim:unit=\"pixel\"/>",
+        "<mwg-rs:RegionList><rdf:Bag><rdf:li rdf:parseType=\"Resource\"><mwg-rs:Type>Face</mwg-rs:Type><mwg-rs:Name>Alice</mwg-rs:Name>",
+        "<mwg-rs:Area stArea:x=\"0.2\" stArea:y=\"0.3\" stArea:w=\"0.1\" stArea:h=\"0.2\" stArea:unit=\"normalized\"/></rdf:li></rdf:Bag></mwg-rs:RegionList>",
+        "</mwg-rs:Regions>",
+        "</rdf:Description></rdf:RDF></x:xmpmeta>"
+    );
+    fs::write(dir.path().join("photo.jpg.xmp"), sidecar_xml).unwrap();
+
+    // 1. copy_sidecar = true, keep_metadata = false, clear_marks = false -> sidecar keeps rating & title, resets orientation to 1, rotates face region.
+    let mut keep = options(ResizeMode::MaxSide, 32, OutputFormat::Jpeg);
+    keep.keep_metadata = false;
+    keep.copy_sidecar = true;
+    keep.clear_marks = false;
+    keep.suffix = "_keep".into();
+    let out_keep = done(resize_photo(&path, &keep).unwrap()).0;
+    let out_keep_xmp = dir.path().join("photo_keep.jpg.xmp");
+    assert!(out_keep.is_file() && out_keep_xmp.is_file());
+    let keep_meta = crate::exif::read_exif(&out_keep);
+    assert_eq!(keep_meta.rating, 4);
+    assert_eq!(keep_meta.color_flag, "red");
+    assert_eq!(keep_meta.pick_flag, "picked");
+    assert_eq!(keep_meta.title, "KeepTitle");
+    let keep_str = fs::read_to_string(&out_keep_xmp).unwrap();
+    assert!(keep_str.contains("tiff:Orientation=\"1\""), "{keep_str}");
+    assert!(!keep_str.contains("x=\"0.2\""), "face x should be rotated for orientation 6: {keep_str}");
+
+    // 2. clear_marks = true -> rating/label/pick stripped from copied sidecar, title kept.
+    let mut cleared = options(ResizeMode::MaxSide, 32, OutputFormat::Jpeg);
+    cleared.keep_metadata = false;
+    cleared.copy_sidecar = true;
+    cleared.clear_marks = true;
+    cleared.suffix = "_clear".into();
+    let out_clear = done(resize_photo(&path, &cleared).unwrap()).0;
+    let clear_meta = crate::exif::read_exif(&out_clear);
+    assert_eq!((clear_meta.rating, clear_meta.color_flag.as_str(), clear_meta.pick_flag.as_str()), (0, "none", "none"));
+    assert_eq!(clear_meta.title, "KeepTitle");
+
+    // 3. Compatible naming + existing sibling's photo_sib.xmp -> writes photo_sib.jpg.xmp instead of overwriting photo_sib.xmp.
+    let sib_raw = dir.path().join("photo_sib.cr2");
+    fs::write(&sib_raw, b"raw").unwrap();
+    let sib_xmp = dir.path().join("photo_sib.xmp");
+    fs::write(&sib_xmp, b"<x:xmpmeta>sibling</x:xmpmeta>").unwrap();
+    let out_sib = dir.path().join("photo_sib.jpg");
+    fs::write(&out_sib, jpeg_bytes(32, 24)).unwrap();
+    let mut sib_opts = options(ResizeMode::MaxSide, 32, OutputFormat::Jpeg);
+    sib_opts.keep_metadata = false;
+    sib_opts.copy_sidecar = true;
+    sib_opts.clear_marks = false;
+    copy_patched_sidecar_with_naming(&path, &out_sib, &sib_opts, 1, 32, 24, true).unwrap();
+    assert_eq!(fs::read(&sib_xmp).unwrap(), b"<x:xmpmeta>sibling</x:xmpmeta>");
+    assert!(dir.path().join("photo_sib.jpg.xmp").is_file());
 }

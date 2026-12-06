@@ -1,4 +1,4 @@
-<!-- verified: d2ca00b | sources: src-tauri/src/geolocation.rs, src-tauri/src/place_search.rs, src/map-view.js, src/map-mode.js, src/map-config.js, src/map-tile-protocol.js, src/maps-settings.js, src/location-panel.js, src/geo-tools.js, src/place-search.js -->
+<!-- verified: a21286f | sources: src-tauri/src/geolocation.rs, src-tauri/src/place_search.rs, src/map-view.js, src/map-mode.js, src/map-config.js, src/map-tile-protocol.js, src/maps-settings.js, src/location-panel.js, src/geo-tools.js, src/place-search.js -->
 
 # Maps, map mode, location panel, geolocation editing, place search
 
@@ -37,10 +37,10 @@ Shows where photos were taken (small map in the Info panel, full map mode), lets
 
 **4. Erase / restore** (`geolocation.rs`, queued from `geo-tools.js` with `runLocked`):
 
-1. `erase_refusal`: a photo whose GPS is in EXIF is refused when that EXIF cannot be modified (`gps_in_exif_sidecar_format`: RAW, PNG, WebP…), because it would stay geolocated.
-2. Erase: coordinates saved in `erased_locations`, then removed from the file (`write_one_with` holds `exiftool::path_lock(path)` across `keep_cached_images` → `exif::write_metadata_locked`, re-read verification, and database update including `file_size`, `modified` and `effective_modified`; on read-back mismatch or SQL failure, marks `file_size = -1` for resync). Restore: saved coordinates rewritten by ExifTool. `GeoPhoto.effective_modified` is returned to `geo-tools.js` (`onPhotosUpdated`) so the grid re-sorts when ordered by modification date.
+1. `erase_refusal`: a photo whose GPS is in EXIF is refused when that EXIF cannot be modified (`gps_in_exif_sidecar_format` for RAW, PNG, WebP…; `gps_in_exif_sidecar_only` for JPEG/HEIC when `metadataSidecarOnly` is enabled), because it would stay geolocated.
+2. Erase: coordinates saved in `erased_locations`, then removed from the file (`write_one_with` holds `exiftool::path_lock(path)` across `keep_cached_images` → `exif::write_metadata_locked`, re-read verification, and database update including `file_size`, `modified` and `effective_modified`, plus any same-stem sibling sharing `photo.xmp` in `sibling_updates`; on read-back mismatch or SQL failure, marks `file_size = -1` for resync). Restore: saved coordinates rewritten by ExifTool. `GeoPhoto.effective_modified` is returned to `geo-tools.js` (`onPhotosUpdated`) so the grid re-sorts when ordered by modification date.
 3. The backup disappears by itself: SQLite triggers `erased_locations_relocated` (photo gets coordinates again, including by a rescan) and `erased_locations_removed` (photo deleted).
-   Result `GeoWriteResult` = `updated`, `refused`, `failed`, `cancelled`.
+   Result `GeoWriteResult` = `updated`, `sibling_updates`, `refused`, `failed`, `cancelled`.
 
 **5. Place search.** The box is shown only when offline mode is off; search starts on Enter, never while typing (provider policy: one request per second, own User-Agent). `search_places` (backend only, never the webview): `internet_disabled` if offline, Nominatim `SEARCH_URL`, 6 results max, response capped at 1 MB, invalid coordinates dropped (`exif::valid_gps`).
 

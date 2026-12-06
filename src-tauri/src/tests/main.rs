@@ -1074,3 +1074,51 @@ fn is_non_empty_file_rejects_zero_byte_cache_entry() {
     assert!(!is_non_empty_file(&missing));
     assert!(!is_non_empty_file(dir.path()));
 }
+
+#[test]
+fn sidecar_to_trash_and_orphan_rename_and_compat_move_reservation() {
+    let dir = tempfile::tempdir().unwrap();
+    let src_dir = dir.path().join("src");
+    let dst_dir = dir.path().join("dst");
+    fs::create_dir_all(&src_dir).unwrap();
+    fs::create_dir_all(&dst_dir).unwrap();
+
+    // 1. sidecar_to_trash finds uppercase .XMP and protects shared photo.xmp when sibling exists.
+    let jpg = src_dir.join("pic.jpg");
+    put(&jpg, b"jpg");
+    let upper = src_dir.join("pic.jpg.XMP");
+    put(&upper, b"<x:xmpmeta/>");
+    let found = sidecar_to_trash(&jpg).expect("sidecar expected");
+    assert!(found.to_string_lossy().eq_ignore_ascii_case(&upper.to_string_lossy()));
+    fs::remove_file(&upper).unwrap();
+
+    let compat = src_dir.join("pic.XMP");
+    put(&compat, b"<x:xmpmeta/>");
+    let found_compat = sidecar_to_trash(&jpg).expect("compatible sidecar expected");
+    assert!(found_compat.to_string_lossy().eq_ignore_ascii_case(&compat.to_string_lossy()));
+    let sibling = src_dir.join("pic.cr2");
+    put(&sibling, b"raw");
+    assert_eq!(sidecar_to_trash(&jpg), None, "shared photo.xmp must not be trashed while sibling exists");
+    fs::remove_file(&sibling).unwrap();
+
+    // 2. sidecar_already_taken blocks renaming/moving over an orphan target sidecar.
+    let orphan = dst_dir.join("renamed.jpg.xmp");
+    put(&orphan, b"<x:xmpmeta/>");
+    assert_eq!(sidecar_already_taken(&dst_dir.join("renamed.jpg")), Some(orphan));
+
+    // 3. reserve_destination_for_source shares identical photo.xmp and renames on different photo.xmp.
+    let src_compat = src_dir.join("pair.xmp");
+    put(&src_compat, b"<x:xmpmeta>same</x:xmpmeta>");
+    let dst_compat = dst_dir.join("pair.xmp");
+    put(&dst_compat, b"<x:xmpmeta>same</x:xmpmeta>");
+    assert!(files_have_same_bytes(&src_compat, &dst_compat));
+
+    let same = reserve_destination_for_source(&dst_dir, std::ffi::OsStr::new("pair.jpg"), Some(&src_compat)).unwrap();
+    assert_eq!(same.path, dst_dir.join("pair.jpg"));
+    assert!(same.skipped_sidecar.is_none());
+
+    put(&dst_compat, b"<x:xmpmeta>different</x:xmpmeta>");
+    let diff = reserve_destination_for_source(&dst_dir, std::ffi::OsStr::new("pair.jpg"), Some(&src_compat)).unwrap();
+    assert_eq!(diff.path, dst_dir.join("pair (1).jpg"));
+    assert_eq!(diff.skipped_sidecar, Some(dst_compat));
+}

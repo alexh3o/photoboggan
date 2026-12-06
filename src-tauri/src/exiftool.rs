@@ -41,10 +41,64 @@ struct Settings {
 }
 
 static SETTINGS: RwLock<Settings> = RwLock::new(Settings { custom_path: None });
+static SIDECAR_ONLY: AtomicBool = AtomicBool::new(false);
+static COMPATIBLE_SIDECAR_NAMING: AtomicBool = AtomicBool::new(false);
+static TRASH_MIGRATED_SIDECAR: AtomicBool = AtomicBool::new(false);
 /// Dossier de la version embarquée (`<ressources>/exiftool`), fixé au démarrage.
 static BUNDLED_DIR: OnceLock<PathBuf> = OnceLock::new();
 /// Exécutable détecté (ou raison de l'échec), gardé jusqu'au prochain changement de réglage ou à la prochaine demande d'état.
 static LAUNCHER: Mutex<Option<Result<Launcher, String>>> = Mutex::new(None);
+
+/// Returns true when metadata writes must go to XMP sidecar files only (never modifying JPEG/HEIC files).
+pub fn sidecar_only() -> bool {
+    SIDECAR_ONLY.load(Ordering::Relaxed)
+}
+
+/// Returns true when new sidecars should use `photo.xmp` (compatible naming) instead of `photo.ext.xmp`.
+pub fn compatible_sidecar_naming() -> bool {
+    COMPATIBLE_SIDECAR_NAMING.load(Ordering::Relaxed)
+}
+
+/// Returns true when an old unshared sidecar should be moved to the OS trash after migrating to the other naming format.
+pub fn trash_migrated_sidecar() -> bool {
+    TRASH_MIGRATED_SIDECAR.load(Ordering::Relaxed)
+}
+
+#[cfg(test)]
+pub(crate) struct SidecarSettingsGuard {
+    _lock: std::sync::MutexGuard<'static, ()>,
+    prev_sidecar_only: bool,
+    prev_compatible: bool,
+    prev_trash: bool,
+}
+
+#[cfg(test)]
+impl Drop for SidecarSettingsGuard {
+    fn drop(&mut self) {
+        SIDECAR_ONLY.store(self.prev_sidecar_only, Ordering::SeqCst);
+        COMPATIBLE_SIDECAR_NAMING.store(self.prev_compatible, Ordering::SeqCst);
+        TRASH_MIGRATED_SIDECAR.store(self.prev_trash, Ordering::SeqCst);
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn test_sidecar_settings(
+    sidecar_only: bool,
+    compatible_naming: bool,
+    trash_migrated: bool,
+) -> SidecarSettingsGuard {
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+    let guard = TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let prev_sidecar_only = SIDECAR_ONLY.swap(sidecar_only, Ordering::SeqCst);
+    let prev_compatible = COMPATIBLE_SIDECAR_NAMING.swap(compatible_naming, Ordering::SeqCst);
+    let prev_trash = TRASH_MIGRATED_SIDECAR.swap(trash_migrated, Ordering::SeqCst);
+    SidecarSettingsGuard {
+        _lock: guard,
+        prev_sidecar_only,
+        prev_compatible,
+        prev_trash,
+    }
+}
 
 /// À appeler au démarrage avec le dossier des ressources de l'application.
 pub fn init(resource_dir: Option<PathBuf>) {
@@ -53,10 +107,24 @@ pub fn init(resource_dir: Option<PathBuf>) {
     }
 }
 
-/// Sets the user-chosen `ExifTool` executable path (empty/None = auto-detect).
-/// Changing the path stops running processes and triggers detection on the next write.
+/// Sets the user-chosen `ExifTool` executable path (empty/None = auto-detect) and sidecar options.
+/// Changing the custom path stops running processes and triggers detection on the next write.
 #[tauri::command]
-pub fn set_metadata_writer(custom_path: Option<String>) -> Result<(), String> {
+pub fn set_metadata_writer(
+    custom_path: Option<String>,
+    sidecar_only: Option<bool>,
+    sidecar_naming: Option<String>,
+    trash_migrated_sidecar: Option<bool>,
+) -> Result<(), String> {
+    if let Some(enabled) = sidecar_only {
+        SIDECAR_ONLY.store(enabled, Ordering::Relaxed);
+    }
+    if let Some(naming) = sidecar_naming {
+        COMPATIBLE_SIDECAR_NAMING.store(naming == "compatible", Ordering::Relaxed);
+    }
+    if let Some(trash) = trash_migrated_sidecar {
+        TRASH_MIGRATED_SIDECAR.store(trash, Ordering::Relaxed);
+    }
     let custom_path = custom_path.map(|path| path.trim().to_string()).filter(|path| !path.is_empty()).map(PathBuf::from);
     {
         let mut settings = SETTINGS.write().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -645,6 +713,9 @@ enum Target {
 }
 
 fn target_of(path: &Path) -> Target {
+    if sidecar_only() {
+        return Target::Sidecar;
+    }
     let extension = path.extension().and_then(|value| value.to_str()).unwrap_or_default().to_ascii_lowercase();
     match extension.as_str() {
         "jpg" | "jpeg" => Target::Jpeg,
@@ -887,17 +958,25 @@ fn normalized_lock_key(path: &Path) -> String {
     stripped.replace('\\', "/").to_ascii_lowercase()
 }
 
-/// Verrous par « tranche » de chemin, aussi pris par les écritures internes d'exif.rs (HEIC, JPEG, sidecars) : deux écritures sur la même image
-/// (ou son sidecar) ne se font jamais en même temps (lecture-modification-remplacement qui s'écraseraient, fichiers temporaires communs, sidecar créé deux fois), alors que des photos différentes restent écrites en parallèle (sauf rencontre de tranche, sans conséquence).
+/// Per-stem striped mutexes: two files sharing `(parent_dir, file_stem)` (such as `IMG_001.ARW` and `IMG_001.JPG`
+/// sharing `IMG_001.xmp`) serialize on the same lock, while unrelated photos stay parallel.
 pub(crate) fn path_lock(path: &Path) -> std::sync::MutexGuard<'static, ()> {
     #[allow(clippy::declare_interior_mutable_const)]
     const UNLOCKED: Mutex<()> = Mutex::new(());
     static LOCKS: [Mutex<()>; 16] = [UNLOCKED; 16];
     let mut hasher = DefaultHasher::new();
+    let parent = path.parent().unwrap_or_else(|| Path::new(""));
+    let stem = path.file_stem().map(|s| s.to_string_lossy().to_lowercase()).unwrap_or_default();
     #[cfg(windows)]
-    normalized_lock_key(path).hash(&mut hasher);
+    {
+        normalized_lock_key(parent).hash(&mut hasher);
+        stem.hash(&mut hasher);
+    }
     #[cfg(not(windows))]
-    path.hash(&mut hasher);
+    {
+        parent.hash(&mut hasher);
+        stem.hash(&mut hasher);
+    }
     lock(&LOCKS[(hasher.finish() % LOCKS.len() as u64) as usize])
 }
 
@@ -978,29 +1057,231 @@ fn publish_new_sidecar(temp: &Path, sidecar: &Path) -> std::io::Result<()> {
     }
 }
 
+fn is_embedded_metadata_format(path: &Path) -> bool {
+    let extension = path.extension().and_then(|value| value.to_str()).unwrap_or_default().to_ascii_lowercase();
+    matches!(extension.as_str(), "jpg" | "jpeg" | "heic" | "heif" | "hif")
+}
+
+#[derive(Clone, Copy, Default)]
+struct TouchedFields {
+    keywords: bool,
+    title: bool,
+    description: bool,
+    author: bool,
+    copyright: bool,
+    credit: bool,
+    usage_terms: bool,
+    author_email: bool,
+    rating: bool,
+    label: bool,
+    pick: bool,
+    orientation: bool,
+}
+
+impl TouchedFields {
+    fn from_update(update: &crate::exif::MetadataUpdate) -> Self {
+        Self {
+            keywords: update.keywords.is_some(),
+            title: update.title.is_some(),
+            description: update.description.is_some(),
+            author: update.author.is_some(),
+            copyright: update.copyright.is_some(),
+            credit: update.credit.is_some(),
+            usage_terms: update.usage_terms.is_some(),
+            author_email: update.author_email.is_some(),
+            ..Default::default()
+        }
+    }
+
+    fn from_edit(edit: crate::exif::XmpEdit) -> Self {
+        Self {
+            rating: edit.rating.is_some(),
+            label: edit.label.is_some(),
+            pick: edit.pick.is_some(),
+            ..Default::default()
+        }
+    }
+
+    fn orientation() -> Self {
+        Self { orientation: true, ..Default::default() }
+    }
+}
+
+fn existing_has_editable_metadata(meta: &crate::exif::ExifMetadata) -> bool {
+    meta.rating > 0
+        || meta.color_flag != "none"
+        || meta.pick_flag != "none"
+        || !meta.keywords.is_empty()
+        || !meta.keyword_paths.is_empty()
+        || !meta.title.is_empty()
+        || !meta.caption.is_empty()
+        || !meta.rights.author.is_empty()
+        || !meta.rights.copyright.is_empty()
+        || !meta.rights.credit.is_empty()
+        || !meta.rights.usage_terms.is_empty()
+        || !meta.rights.author_email.is_empty()
+        || meta.faces.regions.as_ref().is_some_and(|regions| !regions.is_empty())
+        || meta.gps_sources[1].is_some()
+        || meta.rating_sources[..3].iter().any(|rating| rating.is_some_and(|value| value != 0))
+        || meta.pick_sources.iter().any(|pick| pick.is_some_and(|value| value != "none"))
+}
+
+fn seed_args_from_meta(meta: &crate::exif::ExifMetadata, touched: TouchedFields) -> Vec<String> {
+    let mut args = Vec::new();
+    if !touched.keywords {
+        if !meta.keyword_paths.is_empty() {
+            let mut leaves = crate::exif::keyword_leaves(&meta.keyword_paths);
+            for word in meta.keywords.split(", ").filter(|w| !w.is_empty()) {
+                if !leaves.iter().any(|existing| existing.eq_ignore_ascii_case(word)) {
+                    leaves.push(word.to_string());
+                }
+            }
+            let joined = |separator: &str| meta.keyword_paths.iter().map(|segments| segments.join(separator)).collect::<Vec<_>>();
+            push_list(&mut args, "XMP-dc:Subject", leaves);
+            push_list(&mut args, "XMP-digiKam:TagsList", joined("/"));
+            push_list(&mut args, "XMP-lr:HierarchicalSubject", joined("|"));
+            push_list(&mut args, "XMP-mediapro:CatalogSets", joined("|"));
+            push_list(&mut args, "XMP-microsoft:LastKeywordXMP", joined("/"));
+            args.push(assign("XMP-acdsee:Categories", &crate::exif::acdsee_categories_value(&meta.keyword_paths)));
+        } else if !meta.keywords.is_empty() {
+            let flat: Vec<String> = meta.keywords.split(", ").filter(|w| !w.is_empty()).map(str::to_string).collect();
+            push_list(&mut args, "XMP-dc:Subject", flat);
+        }
+    }
+    if !touched.title && !meta.title.is_empty() {
+        args.push(assign(&lang_alt_tag("XMP-dc:Title", &meta.title), &meta.title));
+        args.push(assign("XMP-acdsee:Caption", &meta.title));
+    }
+    if !touched.description && !meta.caption.is_empty() {
+        for tag in ["XMP-dc:Description", "XMP-exif:UserComment", "XMP-tiff:ImageDescription"] {
+            args.push(assign(&lang_alt_tag(tag, &meta.caption), &meta.caption));
+        }
+        args.push(assign("XMP-acdsee:Notes", &meta.caption));
+    }
+    if !touched.author && !meta.rights.author.is_empty() {
+        let authors = crate::exif::split_authors(&meta.rights.author);
+        if !authors.is_empty() {
+            let joined = authors.join("; ");
+            push_list(&mut args, "XMP-dc:Creator", authors);
+            args.push(assign("XMP-tiff:Artist", &joined));
+        }
+    }
+    if !touched.copyright && !meta.rights.copyright.is_empty() {
+        args.push(assign("XMP-dc:Rights", &meta.rights.copyright));
+        args.push(assign(&lang_alt_tag("XMP-tiff:Copyright", &meta.rights.copyright), &meta.rights.copyright));
+    }
+    if !touched.credit && !meta.rights.credit.is_empty() {
+        args.push(assign("XMP-photoshop:Credit", &meta.rights.credit));
+    }
+    if !touched.usage_terms && !meta.rights.usage_terms.is_empty() {
+        args.push(assign("XMP-xmpRights:UsageTerms", &meta.rights.usage_terms));
+    }
+    if !touched.author_email && !meta.rights.author_email.is_empty() {
+        args.push(assign("XMP-iptcCore:CreatorWorkEmail", &meta.rights.author_email));
+    }
+    if !touched.rating {
+        let has_embedded_xmp_rating = meta.rating_sources[..3].iter().any(|rating| rating.is_some_and(|value| value != 0));
+        if meta.rating > 0 || has_embedded_xmp_rating {
+            let rating = meta.rating.clamp(0, 5);
+            let microsoft_rating = match rating { 0 => 0, 1 => 1, 2 => 25, 3 => 50, 4 => 75, _ => 99 };
+            args.push(assign("XMP-xmp:Rating", &rating.to_string()));
+            args.push(assign("XMP-acdsee:Rating", &rating.to_string()));
+            args.push(assign("XMP-microsoft:RatingPercent", &microsoft_rating.to_string()));
+        }
+    }
+    if !touched.label && meta.color_flag != "none" {
+        if let Ok(Some(label)) = crate::exif::label_for_color_flag(&meta.color_flag) {
+            let number = crate::exif::color_to_urgency_and_digikam(label).map(|v| v.to_string()).unwrap_or_default();
+            args.push(assign("XMP-xmp:Label", label));
+            args.push(assign("XMP-photoshop:Urgency", &number));
+            args.push(assign("XMP-digiKam:ColorLabel", &number));
+        }
+    }
+    if !touched.pick {
+        let has_embedded_xmp_pick = meta.pick_sources.iter().any(|pick| pick.is_some_and(|value| value != "none"));
+        if meta.pick_flag != "none" || has_embedded_xmp_pick {
+            let (digikam, xmpdm_pick, xmpdm_good) = crate::exif::pick_values(&meta.pick_flag);
+            args.push(assign("XMP-digiKam:PickLabel", &digikam.to_string()));
+            args.push(assign("XMP-xmpDM:Pick", &xmpdm_pick.to_string()));
+            args.push(assign("XMP-xmpDM:Good", xmpdm_good.unwrap_or_default()));
+        }
+    }
+    if !touched.orientation && meta.faces.orientation > 1 {
+        args.push(format!("-XMP-tiff:Orientation#={}", meta.faces.orientation));
+    }
+    args
+}
+
+/// Moves an old sidecar to the OS trash after a naming migration when enabled and safe (never permanently deletes,
+/// and never trashes a `photo.xmp` that still has another sibling in the folder).
+fn maybe_trash_migrated_sidecar(image_path: &Path, old_sidecar: &Path) {
+    if !trash_migrated_sidecar() {
+        return;
+    }
+    let appended = crate::exif::append_os_suffix(image_path, ".xmp");
+    let is_compatible = !old_sidecar.to_string_lossy().eq_ignore_ascii_case(&appended.to_string_lossy());
+    if is_compatible && crate::exif::has_same_stem_sibling(image_path) != Some(false) {
+        return;
+    }
+    if !crate::has_trash(&old_sidecar.to_string_lossy()) {
+        return;
+    }
+    if let Err(error) = crate::trash_strict(old_sidecar) {
+        eprintln!("Migrated sidecar not moved to trash ({}): {error}", old_sidecar.display());
+    }
+}
+
 /// Writes `tag_args` to the file or its already-resolved XMP sidecar target under `ActiveWriteGuard` + `path_lock`.
-/// `has_values`: false when only deleting, in which case a missing sidecar (without `seed`) is not created.
+/// `has_values`: false when only deleting, in which case a missing sidecar (without `seed`) is not created unless
+/// `sidecar_only()` is active on an embedded-metadata image that already holds editable metadata (Option B).
 fn write_to_resolved(
     image_path: &Path,
     target: Target,
     sidecar: Option<crate::exif::SidecarTarget>,
     tag_args: Vec<String>,
     has_values: bool,
+    touched: TouchedFields,
 ) -> std::io::Result<()> {
     record_path_write(image_path);
     if !matches!(target, Target::Sidecar) { return overwrite(image_path, tag_args); }
     // See exif::write_xmp_sidecar_with: never a sidecar for an image that is no longer there.
     if !image_path.is_file() { return Err(crate::exif::image_gone(image_path)); }
-    let crate::exif::SidecarTarget { path: sidecar, exists, seed } = sidecar.unwrap_or_else(|| crate::exif::sidecar_target(image_path));
+    let crate::exif::SidecarTarget { path: sidecar, exists, seed, migrated_from } = sidecar.unwrap_or_else(|| crate::exif::sidecar_target(image_path));
     if exists { return overwrite(&sidecar, tag_args); }
     let temp = temp_sidecar_path(image_path);
     remove_temp_file(&temp);
     if let Some(seed) = seed {
-        // Own sidecar created from the shared `photo.xmp` (see exif::sidecar_target), even for a removal: the value to remove may come from
-        // `photo.xmp`, which the image would otherwise keep reading. Copy, update, flush, then publish without overwriting: `photo.xmp` is never modified.
         let created = std::fs::copy(&seed, &temp)
             .and_then(|_| make_writable(&temp))
             .and_then(|()| overwrite_file(&temp, tag_args, false))
+            .and_then(|()| crate::flush_to_disk(&temp))
+            .and_then(|()| publish_new_sidecar(&temp, &sidecar));
+        if created.is_err() {
+            remove_temp_file(&exiftool_temp_of(&temp));
+            remove_temp_file(&temp);
+        } else {
+            crate::sync_parent_dir(&sidecar);
+            if let Some(old_path) = migrated_from {
+                maybe_trash_migrated_sidecar(image_path, &old_path);
+            }
+        }
+        return created;
+    }
+    if sidecar_only() && is_embedded_metadata_format(image_path) {
+        let existing = crate::exif::read_exif_without_sidecar(image_path);
+        if !has_values && !existing_has_editable_metadata(&existing) {
+            return Ok(());
+        }
+        let mut seed_args = Vec::new();
+        if crate::exif::read_embedded_xmp(image_path).is_some() {
+            seed_args.push("-tagsFromFile".to_string());
+            seed_args.push(safe_arg_path(image_path)?);
+            seed_args.push("-XMP:All".to_string());
+        }
+        seed_args.extend(seed_args_from_meta(&existing, touched));
+        seed_args.extend(tag_args);
+        let created = std::fs::write(&temp, crate::exif::EMPTY_XMP_PACKET.as_bytes())
+            .and_then(|()| overwrite_file(&temp, seed_args, false))
             .and_then(|()| crate::flush_to_disk(&temp))
             .and_then(|()| publish_new_sidecar(&temp, &sidecar));
         if created.is_err() {
@@ -1033,9 +1314,10 @@ fn write_to_locked(
     _guard: &std::sync::MutexGuard<'static, ()>,
     tag_args: Vec<String>,
     has_values: bool,
+    touched: TouchedFields,
 ) -> std::io::Result<()> {
     let _active_write = ActiveWriteGuard::enter()?;
-    write_to_resolved(image_path, target_of(image_path), None, tag_args, has_values)
+    write_to_resolved(image_path, target_of(image_path), None, tag_args, has_values, touched)
 }
 
 /// Writes `tag_args` to the file or its XMP sidecar depending on format. `has_values`: false when only deleting,
@@ -1043,7 +1325,7 @@ fn write_to_locked(
 #[cfg(test)]
 fn write_to(image_path: &Path, tag_args: Vec<String>, has_values: bool) -> std::io::Result<()> {
     let guard = path_lock(image_path);
-    write_to_locked(image_path, &guard, tag_args, has_values)
+    write_to_locked(image_path, &guard, tag_args, has_values, TouchedFields::default())
 }
 
 /// Preserved non-face MWG regions read from the target's existing `XMP-mwg-rs:RegionInfo`.
@@ -1193,8 +1475,9 @@ pub(crate) fn write_metadata_locked(
         args = recoded;
     }
 
+    let touched = TouchedFields::from_update(update);
     let Some(regions) = &update.regions else {
-        return write_to_resolved(image_path, target, None, args, update.adds_values());
+        return write_to_resolved(image_path, target, None, args, update.adds_values(), touched);
     };
 
     let mut sidecar_target: Option<crate::exif::SidecarTarget> = None;
@@ -1211,8 +1494,22 @@ pub(crate) fn write_metadata_locked(
             if !image_path.is_file() { return Err(crate::exif::image_gone(image_path)); }
             let sc = crate::exif::sidecar_target(image_path);
             if sc.exists { ensure_writable(&sc.path)?; }
-            let src = if sc.exists { Some(sc.path.clone()) } else { sc.seed.clone() };
-            let xml = src.as_deref().and_then(|path| std::fs::read_to_string(path).ok());
+            let src = if sc.exists {
+                Some(sc.path.clone())
+            } else if let Some(seed) = sc.seed.clone() {
+                Some(seed)
+            } else if sidecar_only() && is_embedded_metadata_format(image_path) {
+                Some(image_path.to_path_buf())
+            } else {
+                None
+            };
+            let xml = if sc.exists || sc.seed.is_some() {
+                src.as_deref().and_then(|path| std::fs::read_to_string(path).ok())
+            } else if sidecar_only() && is_embedded_metadata_format(image_path) {
+                crate::exif::read_embedded_xmp(image_path)
+            } else {
+                None
+            };
             sidecar_target = Some(sc);
             (src, xml)
         }
@@ -1230,7 +1527,7 @@ pub(crate) fn write_metadata_locked(
     };
     let has_preserved = preserved.as_ref().is_some_and(|item| !item.regions.is_empty());
     args.extend(region_args(regions, preserved.as_ref()));
-    write_to_resolved(image_path, target, sidecar_target, args, update.adds_values() || has_preserved)
+    write_to_resolved(image_path, target, sidecar_target, args, update.adds_values() || has_preserved, touched)
 }
 
 /// Escapes a value inside an `ExifTool` structure (`{Field=value,...}`): syntax characters, `#` (comment start),
@@ -1482,7 +1779,7 @@ pub(crate) fn write_marking_locked(
         args.push(assign("XMP-xmpDM:Good", xmpdm_good.unwrap_or_default())); // empty value removes the tag
     }
     if args.is_empty() { return Ok(()); }
-    write_to_locked(image_path, guard, args, has_values)
+    write_to_locked(image_path, guard, args, has_values, TouchedFields::from_edit(edit))
 }
 
 /// Arguments of a lossless rotation (see orientation.rs): XMP `tiff:Orientation` always, and in a JPEG the EXIF `Orientation` of IFD0 too.
@@ -1505,7 +1802,7 @@ pub(crate) fn write_orientation_locked(
     guard: &std::sync::MutexGuard<'static, ()>,
     orientation: u32,
 ) -> std::io::Result<()> {
-    write_to_locked(image_path, guard, orientation_args(image_path, orientation), true)
+    write_to_locked(image_path, guard, orientation_args(image_path, orientation), true, TouchedFields::orientation())
 }
 
 #[cfg(test)]

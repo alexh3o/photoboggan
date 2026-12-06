@@ -228,6 +228,14 @@ fn sync_detects_added_modified_removed_and_never_trusts_a_missing_disk() {
     let quiet = sync_library(&pool, &[]).unwrap();
     assert!(quiet.updated.is_empty(), "unchanged sidecar must not be re-read: {:?}", quiet.updated);
 
+    // External sidecar deletion: sync detects effective_modified > modified with no sidecar on disk and re-reads.
+    fs::remove_file(&sidecar_path).unwrap();
+    let deleted_sidecar = sync_library(&pool, &[]).unwrap();
+    assert_eq!(deleted_sidecar.updated, full_paths(root, &["p.png"]), "external .xmp deletion must be detected");
+    let title_after_delete: String = conn.query_row("SELECT title FROM photos WHERE path = ?1", [&png_text], |r| r.get(0)).unwrap();
+    assert_eq!(title_after_delete, "");
+    assert_eq!(dates(&conn), (image_date, image_date));
+
     // Windows external case-only rename (`CASE.jpg` -> `case.jpg`): keeps the same photo id without creating duplicates.
     #[cfg(windows)]
     {
@@ -571,4 +579,42 @@ fn xmp_lookup_key_matches_uppercase_and_lowercase_xmp_extension() {
         xmp_lookup_key(Path::new("/Photos/Trip/IMG_001.XMP")),
         xmp_lookup_key(Path::new("/Photos/Trip/IMG_001.xmp"))
     );
+}
+
+#[test]
+fn store_read_batch_with_cache_invalidates_thumbnail_on_orientation_change() {
+    let (dir, pool) = temp_catalog();
+    let album = dir.path().join("album");
+    fs::create_dir_all(&album).unwrap();
+    let jpg = album.join("photo.jpg");
+    fs::write(&jpg, jpeg_bytes(16, 16)).unwrap();
+
+    let cache_dirs = crate::ImageCacheDirs {
+        thumbnails: dir.path().join("thumbnails"),
+        raw_previews: dir.path().join("raw_previews"),
+    };
+    fs::create_dir_all(&cache_dirs.thumbnails).unwrap();
+    fs::create_dir_all(&cache_dirs.raw_previews).unwrap();
+
+    add_folder(&pool, &album.to_string_lossy()).unwrap();
+    let meta = fs::metadata(&jpg).unwrap();
+    let (size, modified) = (meta.len() as i64, modified_millis(&meta));
+    let read = read_photo(&jpg.to_string_lossy(), size, modified).unwrap();
+    {
+        let conn = pool.get().unwrap();
+        store_read_batch_with_cache(&conn, &[read], Some(&cache_dirs)).unwrap();
+    }
+
+    // Put a cached thumbnail and verify store_read_batch_with_cache invalidates it when orientation changes.
+    let thumb = crate::thumbnail_cache_file(&cache_dirs.thumbnails, &jpg.to_string_lossy()).unwrap();
+    fs::create_dir_all(thumb.parent().unwrap()).unwrap();
+    fs::write(&thumb, b"cached-thumb").unwrap();
+    let mut rotated = read_photo(&jpg.to_string_lossy(), size, modified).unwrap();
+    rotated.photo.orientation = 6;
+    rotated.faces.orientation = 6;
+    {
+        let conn = pool.get().unwrap();
+        store_read_batch_with_cache(&conn, &[rotated], Some(&cache_dirs)).unwrap();
+    }
+    assert!(!thumb.exists(), "cached thumbnail must be invalidated when orientation changes");
 }

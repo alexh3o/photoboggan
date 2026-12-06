@@ -465,7 +465,7 @@ async function finishWrite(items, sentBy, result, error, sourceSnapshot = null, 
   } finally {
     clearInFlight?.();
   }
-  publishWritten(result.written);
+  publishWritten([...result.written, ...(result.sibling_written ?? [])]);
   if (result.failed.length) {
     const failedIds = new Set(result.failed.map(failure => failure.photo_id));
     const isFailed = item => failedIds.has(item.photo_id);

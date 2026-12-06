@@ -1297,3 +1297,111 @@ fn utf16_sidecar_preserves_non_face_mwg_regions_on_face_write() {
     assert_eq!(list.iter().find(|r| r["Type"] == "Pet").unwrap()["Name"], "Rex");
     assert!(leftovers(dir.path()).is_empty(), "{:?}", leftovers(dir.path()));
 }
+
+struct TitleOrderGuard;
+impl Drop for TitleOrderGuard {
+    fn drop(&mut self) {
+        let _ = crate::exif::set_read_priority(
+            "title",
+            &["xmp-dc".into(), "xmp-acdsee".into(), "iptc".into(), "exif-xp".into()],
+        );
+    }
+}
+
+#[test]
+#[ignore = "intégration : lance ExifTool"]
+fn sidecar_only_option_b_seeds_from_resolved_embedded_without_touching_jpeg() {
+    if !exiftool_available() { return; }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("photo.jpg");
+    std::fs::write(&path, jpeg_bytes(32, 24)).unwrap();
+
+    // Populate embedded EXIF camera + GPS + IPTC title + XMP title + third-party XMP tag before enabling sidecar-only mode.
+    let status = std::process::Command::new(launcher().unwrap().display_path())
+        .args([
+            "-overwrite_original",
+            "-charset", "exiftool=utf8",
+            "-charset", "iptc=utf8",
+            "-EXIF:Make=TestCam",
+            "-EXIF:GPSLatitude=48.8566",
+            "-EXIF:GPSLatitudeRef=N",
+            "-EXIF:GPSLongitude=2.3522",
+            "-EXIF:GPSLongitudeRef=E",
+            "-IPTC:CodedCharacterSet=UTF8",
+            "-IPTC:ObjectName=IPTC Title",
+            "-XMP-dc:Title=XMP Title",
+            "-XMP-crs:Exposure2012=+0.50",
+        ])
+        .arg(&path)
+        .status()
+        .unwrap();
+    assert!(status.success(), "initial ExifTool setup failed");
+    let original = std::fs::read(&path).unwrap();
+
+    let _guard = crate::exiftool::test_sidecar_settings(true, false, false);
+    let _order_guard = TitleOrderGuard;
+    crate::exif::set_read_priority(
+        "title",
+        &["iptc".into(), "xmp-dc".into(), "xmp-acdsee".into(), "exif-xp".into()],
+    ).unwrap();
+
+    write_marking(&path, XmpEdit { rating: Some(4), label: None, pick: None }).unwrap();
+
+    assert_eq!(std::fs::read(&path).unwrap(), original, "JPEG file must never be modified in sidecar-only mode");
+    let sidecar = dir.path().join("photo.jpg.xmp");
+    assert!(sidecar.is_file(), "appended sidecar must be created");
+
+    let meta = read_exif(&path);
+    assert_eq!(meta.rating, 4);
+    assert_eq!(meta.title, "IPTC Title", "seeded sidecar must match user's read priority");
+    assert!(meta.gps.is_some(), "EXIF GPS fallback must still work");
+
+    let sidecar_tags = query_exiftool_json(&sidecar, &["-XMP-crs:Exposure2012", "-Make", "-GPSLatitude"]);
+    assert!(!sidecar_tags[0]["Exposure2012"].is_null(), "third-party XMP must be preserved: {sidecar_tags}");
+    assert!(sidecar_tags[0]["Make"].is_null(), "camera EXIF must not be copied into sidecar: {sidecar_tags}");
+    assert!(sidecar_tags[0]["GPSLatitude"].is_null(), "EXIF GPS must not be copied into sidecar: {sidecar_tags}");
+
+    // Erasing title writes to the sidecar only; reading back returns "" without falling back to embedded.
+    write_metadata(&path, &MetadataUpdate { title: Some(String::new()), ..Default::default() }).unwrap();
+    assert_eq!(read_exif(&path).title, "");
+    assert_eq!(std::fs::read(&path).unwrap(), original);
+    assert!(leftovers(dir.path()).is_empty(), "{:?}", leftovers(dir.path()));
+}
+
+#[test]
+#[ignore = "intégration : lance ExifTool"]
+fn compatible_sidecar_naming_shares_photo_xmp_and_migrates_from_appended() {
+    if !exiftool_available() { return; }
+    let dir = tempfile::tempdir().unwrap();
+    let pair_jpg = dir.path().join("pair.jpg");
+    let pair_cr2 = dir.path().join("pair.cr2");
+    std::fs::write(&pair_jpg, jpeg_bytes(16, 16)).unwrap();
+    std::fs::write(&pair_cr2, b"II*\0 faux raw").unwrap();
+
+    // Create appended pair.cr2.xmp first under default appended naming.
+    {
+        let _guard = crate::exiftool::test_sidecar_settings(true, false, false);
+        write_marking(&pair_cr2, XmpEdit { rating: Some(3), label: None, pick: None }).unwrap();
+    }
+    let old_appended = dir.path().join("pair.cr2.xmp");
+    assert!(old_appended.is_file());
+
+    // Switch to compatible naming (photo.xmp, trash_migrated = false).
+    let _guard = crate::exiftool::test_sidecar_settings(true, true, false);
+    write_metadata(&pair_cr2, &MetadataUpdate { keywords: Some(paths(&[&["Trip"]])), ..Default::default() }).unwrap();
+
+    let shared = dir.path().join("pair.xmp");
+    assert!(shared.is_file(), "pair.xmp must be created from pair.cr2.xmp");
+    assert!(old_appended.is_file(), "old sidecar must be kept when trash_migrated is false");
+    let cr2_meta = read_exif(&pair_cr2);
+    assert_eq!(cr2_meta.rating, 3);
+    assert_eq!(cr2_meta.keyword_paths, paths(&[&["Trip"]]));
+    let jpg_meta = read_exif(&pair_jpg);
+    assert_eq!(jpg_meta.rating, 3);
+    assert_eq!(jpg_meta.keyword_paths, paths(&[&["Trip"]]));
+
+    // Writing on pair.jpg updates the shared pair.xmp in place, visible on pair.cr2.
+    write_marking(&pair_jpg, XmpEdit { rating: None, label: Some(Some("Green")), pick: None }).unwrap();
+    assert_eq!(read_exif(&pair_cr2).color_flag, "green");
+    assert!(leftovers(dir.path()).is_empty(), "{:?}", leftovers(dir.path()));
+}

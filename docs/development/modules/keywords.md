@@ -1,4 +1,4 @@
-<!-- verified: d2ca00b | sources: src-tauri/src/keywords.rs, src/keywords-panel.js, src/description-panel.js -->
+<!-- verified: a21286f | sources: src-tauri/src/keywords.rs, src/keywords-panel.js, src/description-panel.js -->
 
 # Hierarchical keywords and description
 
@@ -33,9 +33,9 @@ Input: `KeywordWriteItem { photo_id, path, keyword_ids?, title?, description?, a
 2. The tree is loaded once (`nodes`) so paths can be computed (`node_path`). Items whose `id` + `path` pair is not in the catalogue fail with "Photo absente du catalogue"; duplicates of one photo are merged (last value per field).
 3. Faces: a photo with `faces == true` or with face changes pending (`faces::has_pending_face_write`) gets a plan from `faces::plan_face_write` (regions to write, person keywords to add or remove, and an ordered face snapshot). A planning error fails that photo only. See `faces.md`.
 4. Files are written, re-read, verified, and stat'd in parallel by a rayon pool of **3 threads**, each holding `exiftool::path_lock(&item.path)` for the full per-file sequence: check cancel, turn ids into paths (an id missing from the tree **fails the photo**), build `MetadataUpdate`, call `exif::write_metadata_locked` inside `keep_cached_images`, re-read with `exif::read_exif`, verify (`verify_written_metadata` + `detect_sidecar_conflict` on mismatch), and capture `(file_size, image_modified, effective_modified)`. `scan-progress` is emitted per file.
-5. One single SQLite transaction persists all verified items: `photos` columns + `restamp_photo_caches`, `faces::finish_face_write` (conditional on the face snapshot), `store_photo_keywords_in`, and `faces::store_photo_faces_in` (all inside the same `tx`, saving a commit and rolling back `finish_face_write` too on any DB error), followed by reading back `photo_keyword_ids`. Any mismatch or DB error marks `file_size = -1` outside the transaction so the next sync re-reads the file.
+5. One single SQLite transaction persists all verified items: `photos` columns + `restamp_photo_caches`, `faces::finish_face_write` (conditional on the face snapshot), `store_photo_keywords_in`, and `faces::store_photo_faces_in` (all inside the same `tx`, saving a commit and rolling back `finish_face_write` too on any DB error), followed by reading back `photo_keyword_ids`, plus refreshing any same-stem siblings sharing `photo.xmp` (`sibling_written`). Any mismatch or DB error marks `file_size = -1` outside the transaction so the next sync re-reads the file.
 6. Commit, then `semantic_keywords::on_keywords_changed()` (strictly after a successful commit) so suggestions are rebuilt. If the transaction fails, every written photo is reported as failed and marked `file_size = -1`.
-   Result `KeywordWriteResult { written (with the keyword ids stored after re-read), failed, cancelled, deleted, unlinked_persons }`. `written.keyword_ids` can differ from the request because faces may add or remove person keywords.
+   Result `KeywordWriteResult { written (with the keyword ids stored after re-read), sibling_written, failed, cancelled, deleted, unlinked_persons }`. `written.keyword_ids` can differ from the request because faces may add or remove person keywords.
 
 ### Create, rename, delete
 

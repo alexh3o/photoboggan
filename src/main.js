@@ -3220,11 +3220,28 @@ function writeMarking(targets, fields, { startMessage, doneMessage, apply, refil
     const written = new Set(result.written);
     const successful = targets.filter(photo => written.has(photo.id));
     for (const photo of successful) apply(photo);
+    const siblingUpdates = result.sibling_updates ?? [];
+    const siblingById = new Map(siblingUpdates.map(entry => [entry.id, entry]));
+    if (siblingById.size) {
+      for (const list of new Set([loadedPhotos, folderTreePhotos, photos])) {
+        for (const photo of list) {
+          const sib = siblingById.get(photo.id);
+          if (!sib) continue;
+          photo.rating = sib.rating;
+          photo.color_flag = sib.color_flag;
+          photo.pick_flag = sib.pick_flag;
+        }
+      }
+    }
     // Modification dates of the rewritten files or sidecars: the sort by modification date moves the photos written just now to the top.
-    const reordered = applyEffectiveModified((result.dates ?? []).map(entry => [entry.id, entry.effective_modified]));
-    forgetCachedImagePaths(successful.map(photo => photo.path));
-    if (successful.length && (refilter() || reordered)) applyPhotoFilters({ keepState: true });
-    else { updateUIOnSelection(); if (successful.length) refreshListView({ dataChanged: true }); }
+    const datePairs = [
+      ...(result.dates ?? []).map(entry => [entry.id, entry.effective_modified]),
+      ...siblingUpdates.map(entry => [entry.id, entry.effective_modified]),
+    ];
+    const reordered = applyEffectiveModified(datePairs);
+    forgetCachedImagePaths([...successful.map(photo => photo.path), ...siblingUpdates.map(entry => loadedPhotos.find(p => p.id === entry.id)?.path).filter(Boolean)]);
+    if ((successful.length || siblingUpdates.length) && (refilter() || reordered)) applyPhotoFilters({ keepState: true });
+    else { updateUIOnSelection(); if (successful.length || siblingUpdates.length) refreshListView({ dataChanged: true }); }
     if (markedProperty === 'rating') updateFullscreenRatingStars();
     // Only the photos actually written can be given their previous value back.
     let undoEntry = null;
@@ -3348,8 +3365,30 @@ function rotatePhotos(quarterTurns, explicitTargets = null, { undo = false, undo
       photo.view_fix = entry.view_fix;
       photo.orientation = entry.orientation;
     }
-    const reordered = applyEffectiveModified(result.written.map(entry => [entry.id, entry.effective_modified]));
-    refreshRotatedPhotos(turned, quarterTurns, reordered);
+    const siblingUpdates = result.sibling_updates ?? [];
+    const siblingById = new Map(siblingUpdates.map(entry => [entry.id, entry]));
+    const siblingTurned = [];
+    if (siblingById.size) {
+      const seenSibs = new Set();
+      for (const list of new Set([loadedPhotos, folderTreePhotos, photos])) {
+        for (const photo of list) {
+          const entry = siblingById.get(photo.id);
+          if (!entry) continue;
+          photo.view_fix = entry.view_fix;
+          photo.orientation = entry.orientation;
+          if (!seenSibs.has(photo.id)) {
+            seenSibs.add(photo.id);
+            siblingTurned.push(photo);
+          }
+        }
+      }
+    }
+    const datePairs = [
+      ...result.written.map(entry => [entry.id, entry.effective_modified]),
+      ...siblingUpdates.map(entry => [entry.id, entry.effective_modified]),
+    ];
+    const reordered = applyEffectiveModified(datePairs);
+    refreshRotatedPhotos([...turned, ...siblingTurned], quarterTurns, reordered);
     const turnedEntries = turned.map(photo => ({
       id: photo.id,
       path: photo.path,

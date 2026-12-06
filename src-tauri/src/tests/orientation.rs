@@ -95,3 +95,13 @@ fn heif_and_videos_are_not_rotatable() {
     assert!(write(&path, 6).is_err());
     assert!(!dir.path().join("photo.heic.xmp").exists());
 }
+
+#[test]
+fn resolve_with_prefer_xmp_lets_jpeg_sidecar_override_exif_and_falls_back_to_exif() {
+    let preferred = resolve_with(Kind::Jpeg, Some(6), Some(3), true);
+    assert_eq!(preferred.stored, 3);
+    assert_eq!(compose(6, preferred.view_fix), 3);
+
+    let fallback = resolve_with(Kind::Jpeg, Some(6), None, true);
+    assert_eq!(fallback, Resolved { stored: 6, view_fix: 1 });
+}

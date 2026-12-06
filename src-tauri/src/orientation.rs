@@ -97,19 +97,23 @@ pub(crate) struct Resolved {
     pub view_fix: u32,
 }
 
-/// Orientation of a file: in a JPEG, the EXIF tag wins over XMP, as in most software;
+/// Orientation of a file: in a JPEG, the EXIF tag wins over XMP unless `prefer_xmp` is true (sidecar-only mode with an existing sidecar);
 /// in sidecar formats, the sidecar's XMP wins over the file's EXIF.
-pub(crate) fn resolve(kind: Kind, exif: Option<u32>, xmp: Option<u32>) -> Resolved {
+pub(crate) fn resolve_with(kind: Kind, exif: Option<u32>, xmp: Option<u32>, prefer_xmp: bool) -> Resolved {
     let exif = exif.filter(|value| (1..=8).contains(value));
     let xmp = xmp.filter(|value| (1..=8).contains(value));
     let stored = match kind {
         Kind::Fixed => return Resolved { stored: 1, view_fix: 1 },
-        Kind::Jpeg => exif.or(xmp),
+        Kind::Jpeg if !prefer_xmp => exif.or(xmp),
         _ => xmp.or(exif),
     }
     .unwrap_or(1);
     let view_fix = if kind == Kind::Raw { 1 } else { compose(inverse(exif.unwrap_or(1)), stored) };
     Resolved { stored, view_fix }
+}
+
+pub(crate) fn resolve(kind: Kind, exif: Option<u32>, xmp: Option<u32>) -> Resolved {
+    resolve_with(kind, exif, xmp, false)
 }
 
 /// Orientation to apply to the JPEG preview of a RAW: `preview` is the one found without the sidecar (see `thumbnails::raw_orientation`),
@@ -125,7 +129,8 @@ pub(crate) fn raw_preview_orientation(preview: u32, container: u32, sidecar: Opt
 pub(crate) fn read(path: &Path) -> Resolved {
     let kind = kind_of(path);
     if kind == Kind::Fixed { return Resolved { stored: 1, view_fix: 1 }; }
-    resolve(kind, crate::thumbnails::exif_orientation(path), crate::exif::read_xmp_orientation(path))
+    let prefer_xmp = crate::exiftool::sidecar_only() && crate::exif::active_sidecar(path).is_some();
+    resolve_with(kind, crate::thumbnails::exif_orientation(path), crate::exif::read_xmp_orientation(path), prefer_xmp)
 }
 
 /// Writes `orientation` via `ExifTool` (see the module comment). Refused for HEIC / HEIF and videos.

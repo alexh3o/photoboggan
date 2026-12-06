@@ -44,33 +44,37 @@ fn sidecar_target_from_entries_matches_case_insensitively() {
     let image = Path::new("d/IMG_001.CR2");
     let [appended, compatible] = sidecar_candidates(image);
 
-    // Case-variant appended sidecar (`IMG_001.CR2.XMP`) is reused in place.
+    // Case-variant appended sidecar (`IMG_001.CR2.XMP`) is reused in place in appended mode.
     let entries = vec![image.to_path_buf(), PathBuf::from("d/IMG_001.CR2.XMP")];
-    let target = sidecar_target_from_dir_entries(image, &appended, &compatible, Some(&entries));
+    let target = sidecar_target_from_dir_entries(image, &appended, &compatible, Some(&entries), false);
     assert_eq!(target.path, PathBuf::from("d/IMG_001.CR2.XMP"));
     assert!(target.exists);
     assert_eq!(target.seed, None);
+    assert_eq!(target.migrated_from, None);
 
-    // Case-variant compatible sidecar (`IMG_001.XMP`) without sibling is reused in place.
+    // Case-variant compatible sidecar (`IMG_001.XMP`) in appended mode migrates to `IMG_001.CR2.xmp`.
     let entries = vec![image.to_path_buf(), PathBuf::from("d/IMG_001.XMP")];
-    let target = sidecar_target_from_dir_entries(image, &appended, &compatible, Some(&entries));
-    assert_eq!(target.path, PathBuf::from("d/IMG_001.XMP"));
-    assert!(target.exists);
-    assert_eq!(target.seed, None);
-
-    // Case-variant compatible sidecar shared with another sidecar writer seeds `IMG_001.CR2.xmp`.
-    let entries = vec![image.to_path_buf(), PathBuf::from("d/IMG_001.DNG"), PathBuf::from("d/IMG_001.XMP")];
-    let target = sidecar_target_from_dir_entries(image, &appended, &compatible, Some(&entries));
+    let target = sidecar_target_from_dir_entries(image, &appended, &compatible, Some(&entries), false);
     assert_eq!(target.path, appended);
     assert!(!target.exists);
     assert_eq!(target.seed, Some(PathBuf::from("d/IMG_001.XMP")));
+    assert_eq!(target.migrated_from, Some(PathBuf::from("d/IMG_001.XMP")));
 
-    // Case-variant compatible sidecar paired only with a JPEG stays shared as intended.
-    let entries = vec![image.to_path_buf(), PathBuf::from("d/IMG_001.JPG"), PathBuf::from("d/IMG_001.XMP")];
-    let target = sidecar_target_from_dir_entries(image, &appended, &compatible, Some(&entries));
+    // In compatible mode, `IMG_001.XMP` is reused in place and shared with same-stem siblings.
+    let entries = vec![image.to_path_buf(), PathBuf::from("d/IMG_001.DNG"), PathBuf::from("d/IMG_001.XMP")];
+    let target = sidecar_target_from_dir_entries(image, &appended, &compatible, Some(&entries), true);
     assert_eq!(target.path, PathBuf::from("d/IMG_001.XMP"));
     assert!(target.exists);
     assert_eq!(target.seed, None);
+    assert_eq!(target.migrated_from, None);
+
+    // In compatible mode, when only `IMG_001.CR2.XMP` exists, migrate/seed to `IMG_001.xmp`.
+    let entries = vec![image.to_path_buf(), PathBuf::from("d/IMG_001.CR2.XMP")];
+    let target = sidecar_target_from_dir_entries(image, &appended, &compatible, Some(&entries), true);
+    assert_eq!(target.path, compatible);
+    assert!(!target.exists);
+    assert_eq!(target.seed, Some(PathBuf::from("d/IMG_001.CR2.XMP")));
+    assert_eq!(target.migrated_from, Some(PathBuf::from("d/IMG_001.CR2.XMP")));
 }
 
 // --- Fonctions pures ---
@@ -596,4 +600,63 @@ fn active_sidecar_kind_and_conflict_handle_uppercase_xmp() {
     assert!(matches!(kind, ActiveSidecar::Compatible(_)));
     let conflict = detect_sidecar_conflict(&jpg, || true).expect("conflict expected for compatible uppercase sidecar");
     assert!(conflict.shared, "compatible sidecar with a sibling must be marked shared");
+}
+
+#[test]
+fn sidecar_only_reading_is_authoritative_when_sidecar_exists_and_uses_read_order_otherwise() {
+    let dir = tempfile::tempdir().unwrap();
+    let embedded_xmp = concat!(
+        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">",
+        "<rdf:Description xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" ",
+        "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" ",
+        "xmlns:lr=\"http://ns.adobe.com/lightroom/1.0/\" ",
+        "xmlns:photoshop=\"http://ns.adobe.com/photoshop/1.0/\" ",
+        "xmp:Rating=\"5\">",
+        "<dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">Embedded Title</rdf:li></rdf:Alt></dc:title>",
+        "<dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">Embedded Desc</rdf:li></rdf:Alt></dc:description>",
+        "<dc:subject><rdf:Bag><rdf:li>OldKw</rdf:li></rdf:Bag></dc:subject>",
+        "<lr:hierarchicalSubject><rdf:Bag><rdf:li>OldKw</rdf:li></rdf:Bag></lr:hierarchicalSubject>",
+        "</rdf:Description></rdf:RDF></x:xmpmeta>"
+    );
+    let jpg = write_sample(dir.path(), "sample.jpg", &with_xmp(&jpeg_bytes(16, 16), embedded_xmp));
+
+    // Without a sidecar: sidecar-only mode still reads embedded metadata per normal read order.
+    let before = read_exif_with_mode(&jpg, true, true);
+    assert_eq!(before.rating, 5);
+    assert_eq!(before.title, "Embedded Title");
+    assert_eq!(before.caption, "Embedded Desc");
+    assert_eq!(before.keyword_paths, vec![vec!["OldKw".to_string()]]);
+    assert!(read_xmp_packet(&jpg).unwrap_or_default().contains("Embedded Title"));
+
+    // With a sidecar: sidecar is authoritative for all editable fields (no fallback to embedded).
+    let sidecar_xmp = concat!(
+        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">",
+        "<rdf:Description xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" ",
+        "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" ",
+        "xmlns:acdsee=\"http://ns.acdsee.com/iptc/1.0/\" ",
+        "xmlns:lr=\"http://ns.adobe.com/lightroom/1.0/\" ",
+        "xmp:Rating=\"2\" acdsee:caption=\"Sidecar Title\">",
+        "<dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">Sidecar Title</rdf:li></rdf:Alt></dc:title>",
+        "<dc:subject><rdf:Bag><rdf:li>NewKw</rdf:li></rdf:Bag></dc:subject>",
+        "<lr:hierarchicalSubject><rdf:Bag><rdf:li>NewKw</rdf:li></rdf:Bag></lr:hierarchicalSubject>",
+        "</rdf:Description></rdf:RDF></x:xmpmeta>"
+    );
+    fs::write(dir.path().join("sample.jpg.xmp"), sidecar_xmp).unwrap();
+
+    let after = read_exif_with_mode(&jpg, true, true);
+    assert_eq!(after.rating, 2);
+    assert_eq!(after.title, "Sidecar Title");
+    assert_eq!(after.caption, "", "must not fall back to embedded description when sidecar exists");
+    assert_eq!(after.keyword_paths, vec![vec!["NewKw".to_string()]], "must not merge embedded OldKw");
+    assert_eq!(read_marking_with_mode(&jpg, true, true).rating, 2);
+    assert!(read_xmp_packet_with_mode(&jpg, true).unwrap_or_default().contains("Sidecar Title"));
+
+    let update = MetadataUpdate {
+        title: Some("Sidecar Title".into()),
+        description: Some(String::new()),
+        ..Default::default()
+    };
+    assert_eq!(text_mismatch_for_mode(&jpg, &update, &after, false), None);
+    let rights = MetadataUpdate::default();
+    assert_eq!(rights_mismatch_for_mode(&jpg, &rights, &after, false), None);
 }

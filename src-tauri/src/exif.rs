@@ -157,7 +157,7 @@ pub(crate) fn read_embedded_jpeg_xmp(path: &Path) -> Option<String> {
 }
 
 /// Embedded XMP packet of a file: APP1 segment of a JPEG, or XMP item of a HEIC / HEIF.
-fn read_embedded_xmp(path: &Path) -> Option<String> {
+pub(crate) fn read_embedded_xmp(path: &Path) -> Option<String> {
     // Video: never read an embedded XMP packet (costly on large files); only the sidecar counts.
     if crate::video::is_video_path(path) { return None; }
     if crate::heif::is_heif_path(path) { crate::heif::read_xmp(path) } else { read_embedded_jpeg_xmp(path) }
@@ -168,8 +168,13 @@ fn xmp_orientation(xml: &str) -> Option<u32> {
     xmp_value(xml, &["tiff:Orientation"]).and_then(|value| value.trim().parse::<u32>().ok()).filter(|value| (1..=8).contains(value))
 }
 
-/// XMP `tiff:Orientation` of an image: its own packet for a JPEG (where the writers put it), else its sidecar (see orientation.rs).
+/// XMP `tiff:Orientation` of an image: in sidecar-only mode an existing sidecar wins; otherwise embedded JPEG XMP first, then sidecar (see orientation.rs).
 pub(crate) fn read_xmp_orientation(path: &Path) -> Option<u32> {
+    if crate::exiftool::sidecar_only() {
+        if let Some(text) = read_sidecar(path) {
+            return xmp_orientation(&text);
+        }
+    }
     if crate::orientation::kind_of(path) == crate::orientation::Kind::Jpeg {
         if let Some(value) = read_embedded_jpeg_xmp(path).as_deref().and_then(xmp_orientation) { return Some(value); }
     }
@@ -937,23 +942,30 @@ pub(crate) fn read_marking_without_sidecar(path: &Path) -> ExifMetadata {
 }
 
 fn read_marking_with(path: &Path, include_sidecar: bool) -> ExifMetadata {
+    read_marking_with_mode(path, include_sidecar, crate::exiftool::sidecar_only())
+}
+
+pub(crate) fn read_marking_with_mode(path: &Path, include_sidecar: bool, sidecar_only: bool) -> ExifMetadata {
     let mut meta = ExifMetadata::default();
     let extension = path.extension().and_then(|value| value.to_str()).unwrap_or_default().to_ascii_lowercase();
     let jpeg = matches!(extension.as_str(), "jpg" | "jpeg");
-    let embedded = if jpeg {
+    let sidecar = if include_sidecar { read_sidecar(path) } else { None };
+    let sidecar_authoritative = sidecar_only && sidecar.is_some();
+    let embedded = if sidecar_authoritative {
+        None
+    } else if jpeg {
         read_embedded_jpeg_xmp(path)
     } else if crate::heif::is_heif_path(path) {
         crate::heif::read_xmp(path)
     } else {
         None
     };
-    let sidecar = if include_sidecar { read_sidecar(path) } else { None };
     for xml in [embedded, sidecar].into_iter().flatten() {
         for (slot, value) in meta.rating_sources.iter_mut().zip(xmp_ratings(&xml)) { if slot.is_none() { *slot = value; } }
         for (slot, value) in meta.color_sources.iter_mut().zip(xmp_colors(&xml)) { if slot.is_none() { *slot = value; } }
         for (slot, value) in meta.pick_sources.iter_mut().zip(xmp_picks(&xml)) { if slot.is_none() { *slot = value; } }
     }
-    if jpeg {
+    if jpeg && !sidecar_authoritative {
         // JPEG: the EXIF reader stops at the APP1 segment, at the start of the file.
         for exif in crate::thumbnails::read_exif_sources(path) {
             keep(&mut meta.rating_sources[3], exif.get_field(Tag(Context::Tiff, 0x4746), In::PRIMARY).and_then(|field| field.value.get_uint(0)).map(|rating| (rating as i32).clamp(0, 5)));
@@ -1333,59 +1345,69 @@ pub(crate) fn read_exif_without_sidecar(path: &Path) -> ExifMetadata {
 }
 
 fn read_exif_with(path: &Path, include_sidecar: bool) -> ExifMetadata {
+    read_exif_with_mode(path, include_sidecar, crate::exiftool::sidecar_only())
+}
+
+pub(crate) fn read_exif_with_mode(path: &Path, include_sidecar: bool, sidecar_only: bool) -> ExifMetadata {
     if crate::video::is_video_path(path) {
         return if include_sidecar { read_video_metadata(path) } else { ExifMetadata::default() };
     }
     let mut meta = ExifMetadata::default();
-    let (embedded_xmp, jpeg) = if crate::heif::is_heif_path(path) {
-        (crate::heif::read_xmp(path), JpegFields::default())
+    let sidecar = include_sidecar.then(|| read_sidecar(path)).flatten();
+    let sidecar_authoritative = sidecar_only && sidecar.is_some();
+    let (embedded_xmp, jpeg) = if sidecar_authoritative || crate::heif::is_heif_path(path) {
+        (if sidecar_authoritative { None } else { crate::heif::read_xmp(path) }, JpegFields::default())
     } else {
         let mut jpeg = scan_jpeg_headers(path, false);
         (jpeg.xmp.take(), jpeg)
     };
-    let parsed = parse_xmp_sources(embedded_xmp, include_sidecar.then(|| read_sidecar(path)).flatten());
+    let parsed = parse_xmp_sources(embedded_xmp, sidecar);
     let xmp_orientation = parsed.orientation;
     apply_parsed_xmp(&mut meta, parsed);
     let mut exif_orientation: Option<u32> = None;
-    let mut keywords: Vec<String> = meta.keywords.split(", ").filter(|s| !s.is_empty()).map(str::to_string).collect();
-    for word in jpeg.keywords { if !keywords.contains(&word) { keywords.push(word); } }
-    meta.keywords = keywords.join(", ");
-    meta.text_sources.title[2] = jpeg.object_name;
-    meta.text_sources.description[4] = jpeg.comment;
-    meta.text_sources.description[8] = jpeg.caption;
-    let iptc_authors: Vec<String> = jpeg.by_lines.iter().flat_map(|name| split_authors(name)).collect();
-    meta.rights_sources.author[2] = (!iptc_authors.is_empty()).then(|| iptc_authors.join("; "));
-    meta.rights_sources.copyright[2] = jpeg.copyright;
-    meta.rights_sources.credit[1] = jpeg.credit;
+    if !sidecar_authoritative {
+        let mut keywords: Vec<String> = meta.keywords.split(", ").filter(|s| !s.is_empty()).map(str::to_string).collect();
+        for word in jpeg.keywords { if !keywords.contains(&word) { keywords.push(word); } }
+        meta.keywords = keywords.join(", ");
+        meta.text_sources.title[2] = jpeg.object_name;
+        meta.text_sources.description[4] = jpeg.comment;
+        meta.text_sources.description[8] = jpeg.caption;
+        let iptc_authors: Vec<String> = jpeg.by_lines.iter().flat_map(|name| split_authors(name)).collect();
+        meta.rights_sources.author[2] = (!iptc_authors.is_empty()).then(|| iptc_authors.join("; "));
+        meta.rights_sources.copyright[2] = jpeg.copyright;
+        meta.rights_sources.credit[1] = jpeg.credit;
+    }
     let mut xp_keywords: Vec<String> = Vec::new();
     // Une ou plusieurs sources EXIF (CR3 : boîtes CMT, RAF : JPEG intégré, voir read_exif_sources) ; les valeurs absentes d'une source n'effacent pas celles d'une autre.
     for exif in crate::thumbnails::read_exif_sources(path) {
-        // XPKeywords (EXIF, mots-clés de l'Explorateur Windows) : texte UTF-16 terminé par un zéro, mots séparés par « ; ».
-        if let Some(text) = exif.get_field(Tag(Context::Tiff, 0x9c9e), In::PRIMARY).and_then(exif_xp_text) {
-            xp_keywords = text.split(';').map(|word| word.trim().to_string()).filter(|word| !word.is_empty()).collect();
-        }
-        // Note EXIF de Windows : Rating (étoiles) et RatingPercent.
-        keep(&mut meta.rating_sources[3], exif.get_field(Tag(Context::Tiff, 0x4746), In::PRIMARY).and_then(|field| field.value.get_uint(0)).map(|rating| (rating as i32).clamp(0, 5)));
-        keep(&mut meta.rating_sources[4], exif.get_field(Tag(Context::Tiff, 0x4749), In::PRIMARY).and_then(|field| field.value.get_uint(0)).map(|percent| stars_from_percent(percent as i32)));
-        // Titre et description EXIF : XPTitle, ImageDescription, UserComment, XPComment.
-        keep(&mut meta.text_sources.title[3], exif.get_field(Tag(Context::Tiff, 0x9c9b), In::PRIMARY).and_then(exif_xp_text).and_then(|text| clean_title(&text)));
-        if let Some(field) = exif.get_field(Tag::ImageDescription, In::PRIMARY) {
-            if let Value::Ascii(ref parts) = field.value {
-                let bytes: Vec<u8> = parts.iter().flatten().copied().collect();
-                meta.text_sources.description[5] = clean_exif_description(&text_from_bytes(&bytes));
+        if !sidecar_authoritative {
+            // XPKeywords (EXIF, mots-clés de l'Explorateur Windows) : texte UTF-16 terminé par un zéro, mots séparés par « ; ».
+            if let Some(text) = exif.get_field(Tag(Context::Tiff, 0x9c9e), In::PRIMARY).and_then(exif_xp_text) {
+                xp_keywords = text.split(';').map(|word| word.trim().to_string()).filter(|word| !word.is_empty()).collect();
             }
-        }
-        keep(&mut meta.text_sources.description[6], exif.get_field(Tag::UserComment, In::PRIMARY).and_then(|field| exif_user_comment(field, exif.little_endian())));
-        keep(&mut meta.text_sources.description[7], exif.get_field(Tag(Context::Tiff, 0x9c9c), In::PRIMARY).and_then(exif_xp_text).and_then(|text| clean_text(&text)));
-        // Auteur (EXIF Artist) et copyright (EXIF Copyright, photographe et éditeur éventuels séparés par « - »).
-        if let Some(Value::Ascii(parts)) = exif.get_field(Tag::Artist, In::PRIMARY).map(|field| &field.value) {
-            let text = parts.iter().map(|part| text_from_bytes(part)).collect::<Vec<_>>().join(" ");
-            let authors = split_authors(&text).join("; ");
-            keep(&mut meta.rights_sources.author[3], (!authors.is_empty()).then_some(authors));
-        }
-        if let Some(Value::Ascii(parts)) = exif.get_field(Tag::Copyright, In::PRIMARY).map(|field| &field.value) {
-            let text = parts.iter().map(|part| text_from_bytes(part)).filter(|part| !part.trim().is_empty()).collect::<Vec<_>>().join(" - ");
-            keep(&mut meta.rights_sources.copyright[3], clean_title(&text));
+            // Note EXIF de Windows : Rating (étoiles) et RatingPercent.
+            keep(&mut meta.rating_sources[3], exif.get_field(Tag(Context::Tiff, 0x4746), In::PRIMARY).and_then(|field| field.value.get_uint(0)).map(|rating| (rating as i32).clamp(0, 5)));
+            keep(&mut meta.rating_sources[4], exif.get_field(Tag(Context::Tiff, 0x4749), In::PRIMARY).and_then(|field| field.value.get_uint(0)).map(|percent| stars_from_percent(percent as i32)));
+            // Titre et description EXIF : XPTitle, ImageDescription, UserComment, XPComment.
+            keep(&mut meta.text_sources.title[3], exif.get_field(Tag(Context::Tiff, 0x9c9b), In::PRIMARY).and_then(exif_xp_text).and_then(|text| clean_title(&text)));
+            if let Some(field) = exif.get_field(Tag::ImageDescription, In::PRIMARY) {
+                if let Value::Ascii(ref parts) = field.value {
+                    let bytes: Vec<u8> = parts.iter().flatten().copied().collect();
+                    meta.text_sources.description[5] = clean_exif_description(&text_from_bytes(&bytes));
+                }
+            }
+            keep(&mut meta.text_sources.description[6], exif.get_field(Tag::UserComment, In::PRIMARY).and_then(|field| exif_user_comment(field, exif.little_endian())));
+            keep(&mut meta.text_sources.description[7], exif.get_field(Tag(Context::Tiff, 0x9c9c), In::PRIMARY).and_then(exif_xp_text).and_then(|text| clean_text(&text)));
+            // Auteur (EXIF Artist) et copyright (EXIF Copyright, photographe et éditeur éventuels séparés par « - »).
+            if let Some(Value::Ascii(parts)) = exif.get_field(Tag::Artist, In::PRIMARY).map(|field| &field.value) {
+                let text = parts.iter().map(|part| text_from_bytes(part)).collect::<Vec<_>>().join(" ");
+                let authors = split_authors(&text).join("; ");
+                keep(&mut meta.rights_sources.author[3], (!authors.is_empty()).then_some(authors));
+            }
+            if let Some(Value::Ascii(parts)) = exif.get_field(Tag::Copyright, In::PRIMARY).map(|field| &field.value) {
+                let text = parts.iter().map(|part| text_from_bytes(part)).filter(|part| !part.trim().is_empty()).collect::<Vec<_>>().join(" - ");
+                keep(&mut meta.rights_sources.copyright[3], clean_title(&text));
+            }
         }
         if let Some(field) = exif.get_field(Tag::DateTimeOriginal, In::PRIMARY) {
             meta.date_taken = field.display_value().with_unit(&exif).to_string();
@@ -1442,9 +1464,12 @@ fn read_exif_with(path: &Path, include_sidecar: bool) -> ExifMetadata {
     }
     add_hierarchical_leaves(&mut meta);
     resolve_values(&mut meta);
+    if sidecar_authoritative {
+        meta.gps = meta.gps_sources[1].or(meta.gps_sources[0]);
+    }
     // Orientation (EXIF tag or XMP tiff:Orientation, see orientation.rs): face areas are in the frame of the stored image and the interface
     // turns them with it; `view_fix` is what the interface adds on top of the webview, which only knows the EXIF tag.
-    let orientation = crate::orientation::resolve(crate::orientation::kind_of(path), exif_orientation, xmp_orientation);
+    let orientation = crate::orientation::resolve_with(crate::orientation::kind_of(path), exif_orientation, xmp_orientation, sidecar_authoritative);
     meta.faces.orientation = orientation.stored;
     meta.faces.view_fix = orientation.view_fix;
     if crate::heif::is_heif_path(path) {
@@ -1465,7 +1490,7 @@ fn read_exif_with(path: &Path, include_sidecar: bool) -> ExifMetadata {
     meta
 }
 
-const EMPTY_XMP_PACKET: &str = "<?xpacket begin=\"\u{feff}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\"/></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>";
+pub(crate) const EMPTY_XMP_PACKET: &str = "<?xpacket begin=\"\u{feff}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\"/></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>";
 
 // Conversion des flags couleur standard vers digikam et photoshop (numériques)
 pub(crate) fn color_to_urgency_and_digikam(flag: &str) -> Option<i32> {
@@ -1854,9 +1879,14 @@ pub(crate) fn update_xmp_regions(xml: &str, update: &RegionsUpdate) -> String {
     insert_description_children(&updated, &format!("{mwg}{microsoft}"), &namespaces).unwrap_or(updated)
 }
 
-/// Zones de visage d'un fichier telles qu'il les contient (paquet intégré, sinon sidecar), quel que soit le réglage de lecture des visages :
-/// sert à vérifier une écriture.
+/// Zones de visage d'un fichier telles qu'il les contient (paquet intégré, sinon sidecar ; ou sidecar prioritaire en mode sidecar seul),
+/// quel que soit le réglage de lecture des visages : sert à vérifier une écriture.
 pub fn read_face_regions(path: &Path) -> Vec<crate::faces::FaceRegion> {
+    if crate::exiftool::sidecar_only() {
+        if let Some(text) = read_sidecar(path) {
+            return crate::faces::parse_regions(&text);
+        }
+    }
     if let Some(embedded) = read_embedded_xmp(path) {
         let regions = crate::faces::parse_regions(&embedded);
         if !regions.is_empty() { return regions; }
@@ -1929,35 +1959,42 @@ pub(crate) struct SidecarTarget {
     pub path: std::path::PathBuf,
     /// `path` already exists: it is updated in place.
     pub exists: bool,
-    /// `path` is to be created from this shared `photo.xmp`, so the image keeps the values it read there.
+    /// `path` is to be created from this existing sidecar (`photo.xmp` or `photo.ext.xmp`) so the image keeps its values.
     pub seed: Option<std::path::PathBuf>,
+    /// Old sidecar path when migrating from the other naming convention (may be trashed after creation if configured and unshared).
+    pub migrated_from: Option<std::path::PathBuf>,
 }
 
-/// XMP sidecar of an image: `photo.ext.xmp` if it exists; otherwise `photo.xmp` (compatible name: Lightroom, digiKam option) if it exists and
-/// belongs to this image only; otherwise `photo.ext.xmp`, to create.
-/// A `photo.xmp` shared with another image that also writes to a sidecar (RAW + DNG, RAW + PNG, HEIC + MOV…) is never written: two writes
-/// on two different images would modify the same file at the same time, and each image would overwrite the other's values. The image gets its
-/// own `photo.ext.xmp` instead, created from the content of `photo.xmp` (`seed`); `photo.xmp` stays as is for the other image. A JPEG writes
-/// in its own file: RAW + JPEG pairs keep writing to `photo.xmp`.
+/// Resolves the XMP sidecar write target for `image_path` according to `exiftool::compatible_sidecar_naming()`:
+/// - When `compatible_naming` is false (`photo.ext.xmp` preferred): reuses `photo.ext.xmp` if present, otherwise migrates from `photo.xmp` if present, otherwise creates `photo.ext.xmp`.
+/// - When `compatible_naming` is true (`photo.xmp` preferred): reuses `photo.xmp` if present (shared across extensions), otherwise migrates from `photo.ext.xmp` if present, otherwise creates `photo.xmp`.
 pub(crate) fn sidecar_target(image_path: &Path) -> SidecarTarget {
+    let compatible_naming = crate::exiftool::compatible_sidecar_naming();
     let [appended, compatible] = sidecar_candidates(image_path);
-    if appended.exists() { return SidecarTarget { path: appended, exists: true, seed: None }; }
     #[cfg(not(windows))]
     {
         let entries = image_path
             .parent()
             .and_then(|parent| fs::read_dir(parent).ok())
             .map(|dir| dir.flatten().map(|entry| entry.path()).collect::<Vec<_>>());
-        return sidecar_target_from_dir_entries(image_path, &appended, &compatible, entries.as_deref());
+        return sidecar_target_from_dir_entries(image_path, &appended, &compatible, entries.as_deref(), compatible_naming);
     }
     #[cfg(windows)]
     {
-        if !compatible.exists() { return SidecarTarget { path: appended, exists: false, seed: None }; }
-        // Folder unreadable: treated as shared, the safe side.
-        if shares_sidecar_with_sidecar_writer(image_path).unwrap_or(true) {
-            return SidecarTarget { path: appended, exists: false, seed: Some(compatible) };
+        let _ = image_path;
+        let (preferred, fallback) = if compatible_naming { (&compatible, &appended) } else { (&appended, &compatible) };
+        if preferred.is_file() {
+            return SidecarTarget { path: preferred.clone(), exists: true, seed: None, migrated_from: None };
         }
-        SidecarTarget { path: compatible, exists: true, seed: None }
+        if fallback.is_file() {
+            return SidecarTarget {
+                path: preferred.clone(),
+                exists: false,
+                seed: Some(fallback.clone()),
+                migrated_from: Some(fallback.clone()),
+            };
+        }
+        SidecarTarget { path: preferred.clone(), exists: false, seed: None, migrated_from: None }
     }
 }
 
@@ -1974,58 +2011,45 @@ fn find_case_insensitive_file(entries: &[std::path::PathBuf], expected: &Path) -
         .cloned()
 }
 
-/// Resolves the write target on case-sensitive filesystems using the single `read_dir` already needed to check siblings.
+/// Resolves the write target on case-sensitive filesystems using a single `read_dir` slice.
 #[cfg(any(not(windows), test))]
 pub(crate) fn sidecar_target_from_dir_entries(
-    image_path: &Path,
+    _image_path: &Path,
     appended: &Path,
     compatible: &Path,
     entries: Option<&[std::path::PathBuf]>,
+    compatible_naming: bool,
 ) -> SidecarTarget {
+    let (preferred, fallback) = if compatible_naming { (compatible, appended) } else { (appended, compatible) };
     let Some(entries) = entries else {
-        if compatible.exists() {
-            return SidecarTarget { path: appended.to_path_buf(), exists: false, seed: Some(compatible.to_path_buf()) };
+        if fallback.is_file() {
+            return SidecarTarget {
+                path: preferred.to_path_buf(),
+                exists: false,
+                seed: Some(fallback.to_path_buf()),
+                migrated_from: Some(fallback.to_path_buf()),
+            };
         }
-        return SidecarTarget { path: appended.to_path_buf(), exists: false, seed: None };
+        return SidecarTarget { path: preferred.to_path_buf(), exists: false, seed: None, migrated_from: None };
     };
-    if let Some(found_appended) = find_case_insensitive_file(entries, appended) {
-        return SidecarTarget { path: found_appended, exists: true, seed: None };
+    if let Some(found_preferred) = find_case_insensitive_file(entries, preferred) {
+        return SidecarTarget { path: found_preferred, exists: true, seed: None, migrated_from: None };
     }
-    let Some(found_compatible) = find_case_insensitive_file(entries, compatible) else {
-        return SidecarTarget { path: appended.to_path_buf(), exists: false, seed: None };
-    };
-    let Some(stem) = image_path.file_stem().map(|value| value.to_string_lossy().to_lowercase()) else {
-        return SidecarTarget { path: appended.to_path_buf(), exists: false, seed: Some(found_compatible) };
-    };
-    let shared = entries.iter().any(|other| {
-        other != image_path
-            && other.file_stem().is_some_and(|name| name.to_string_lossy().to_lowercase() == stem)
-            && !other.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("xmp"))
-            && is_sidecar_writer_photo(other)
-    });
-    if shared {
-        SidecarTarget { path: appended.to_path_buf(), exists: false, seed: Some(found_compatible) }
-    } else {
-        SidecarTarget { path: found_compatible, exists: true, seed: None }
+    if let Some(found_fallback) = find_case_insensitive_file(entries, fallback) {
+        return SidecarTarget {
+            path: preferred.to_path_buf(),
+            exists: false,
+            seed: Some(found_fallback.clone()),
+            migrated_from: Some(found_fallback),
+        };
     }
-}
-
-fn is_sidecar_writer_photo(path: &Path) -> bool {
-    crate::library_sync::is_photo_file(path)
-        && !path.extension().and_then(|value| value.to_str()).is_some_and(|ext| ext.eq_ignore_ascii_case("jpg") || ext.eq_ignore_ascii_case("jpeg"))
+    SidecarTarget { path: preferred.to_path_buf(), exists: false, seed: None, migrated_from: None }
 }
 
 /// True if another file of the folder with the same name without extension (case ignored), not a `.xmp`, shares `photo.xmp` with the image.
 /// None if the folder cannot be read.
 pub(crate) fn has_same_stem_sibling(image_path: &Path) -> Option<bool> {
     same_stem_siblings(image_path).map(|siblings| !siblings.is_empty())
-}
-
-/// Same as `has_same_stem_sibling`, restricted to catalogued images that write to a sidecar (anything but JPEG).
-#[cfg(windows)]
-fn shares_sidecar_with_sidecar_writer(image_path: &Path) -> Option<bool> {
-    let siblings = same_stem_siblings(image_path)?;
-    Some(siblings.iter().any(|other| is_sidecar_writer_photo(other)))
 }
 
 fn same_stem_siblings(image_path: &Path) -> Option<Vec<std::path::PathBuf>> {
@@ -2038,8 +2062,8 @@ fn same_stem_siblings(image_path: &Path) -> Option<Vec<std::path::PathBuf>> {
     Some(siblings.collect())
 }
 
-/// Content of the sidecar an image reads: `photo.ext.xmp` if it exists, else `photo.xmp`. Never both merged: once an image has its own
-/// sidecar (see `sidecar_target`), a value removed from it must not come back from a `photo.xmp` shared with another image.
+/// Content of the sidecar an image reads: active sidecar (`photo.ext.xmp` or `photo.xmp` depending on `compatible_sidecar_naming()`).
+/// Never both merged: once an image has its preferred sidecar, a removed value must not come back from the other form.
 pub(crate) fn read_sidecar(image_path: &Path) -> Option<String> {
     fs::read_to_string(active_sidecar(image_path)?).ok()
 }
@@ -2052,7 +2076,7 @@ pub(crate) fn append_os_suffix(path: &Path, suffix: &str) -> std::path::PathBuf 
 }
 
 /// Distinguishes whether an image's active sidecar is its own (`photo.ext.xmp` / `.XMP`)
-/// or the digiKam-compatible form (`photo.xmp` / `.XMP`).
+/// or the digiKam/Lightroom-compatible form (`photo.xmp` / `.XMP`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum ActiveSidecar {
     Appended(std::path::PathBuf),
@@ -2067,10 +2091,7 @@ impl ActiveSidecar {
     }
 }
 
-/// Resolves the active XMP sidecar for `image_path` in O(1) without directory listing.
-/// On non-Windows case-sensitive filesystems, checks `.xmp` then uppercase `.XMP` for each form.
-pub(crate) fn active_sidecar_kind(image_path: &Path) -> Option<ActiveSidecar> {
-    let [appended, compatible] = sidecar_candidates(image_path);
+fn check_appended_sidecar(image_path: &Path, appended: std::path::PathBuf) -> Option<ActiveSidecar> {
     if appended.is_file() {
         return Some(ActiveSidecar::Appended(appended));
     }
@@ -2081,6 +2102,12 @@ pub(crate) fn active_sidecar_kind(image_path: &Path) -> Option<ActiveSidecar> {
             return Some(ActiveSidecar::Appended(appended_upper));
         }
     }
+    #[cfg(windows)]
+    let _ = image_path;
+    None
+}
+
+fn check_compatible_sidecar(image_path: &Path, compatible: std::path::PathBuf) -> Option<ActiveSidecar> {
     if compatible.is_file() {
         return Some(ActiveSidecar::Compatible(compatible));
     }
@@ -2091,7 +2118,23 @@ pub(crate) fn active_sidecar_kind(image_path: &Path) -> Option<ActiveSidecar> {
             return Some(ActiveSidecar::Compatible(compatible_upper));
         }
     }
+    #[cfg(windows)]
+    let _ = image_path;
     None
+}
+
+/// Resolves the active XMP sidecar for `image_path` in O(1) without directory listing.
+/// Checks `photo.xmp` first when `compatible_sidecar_naming()` is enabled, otherwise `photo.ext.xmp` first.
+/// On non-Windows case-sensitive filesystems, checks `.xmp` then uppercase `.XMP` for each form.
+pub(crate) fn active_sidecar_kind(image_path: &Path) -> Option<ActiveSidecar> {
+    let [appended, compatible] = sidecar_candidates(image_path);
+    if crate::exiftool::compatible_sidecar_naming() {
+        check_compatible_sidecar(image_path, compatible)
+            .or_else(|| check_appended_sidecar(image_path, appended))
+    } else {
+        check_appended_sidecar(image_path, appended)
+            .or_else(|| check_compatible_sidecar(image_path, compatible))
+    }
 }
 
 /// The sidecar an image reads, if it exists: `photo.ext.xmp`, else `photo.xmp` (the same choice as `read_sidecar`, which reads it). Its
@@ -2142,7 +2185,17 @@ pub(crate) fn write_metadata_locked(
 /// Vérification après écriture du titre et de la description : chaque source écrite doit contenir la valeur demandée (coupée à la longueur
 /// maximale du champ). None si tout est conforme, sinon la description de l'écart.
 pub fn text_mismatch(path: &Path, update: &MetadataUpdate, meta: &ExifMetadata) -> Option<String> {
-    let jpeg = matches!(path.extension().and_then(|value| value.to_str()).map(str::to_ascii_lowercase).as_deref(), Some("jpg" | "jpeg"));
+    text_mismatch_for_mode(path, update, meta, crate::exiftool::writes_in_file(path))
+}
+
+pub(crate) fn text_mismatch_for_mode(
+    path: &Path,
+    update: &MetadataUpdate,
+    meta: &ExifMetadata,
+    writes_in_file: bool,
+) -> Option<String> {
+    let jpeg = matches!(path.extension().and_then(|value| value.to_str()).map(str::to_ascii_lowercase).as_deref(), Some("jpg" | "jpeg"))
+        && writes_in_file;
     let with_exif = jpeg;
     if let Some(title) = update.clean_title() {
         let mut sources = vec![0, 1];
@@ -2169,13 +2222,19 @@ pub fn text_mismatch(path: &Path, update: &MetadataUpdate, meta: &ExifMetadata) 
             }
         }
     }
-    rights_mismatch(path, update, meta)
+    rights_mismatch_for_mode(path, update, meta, writes_in_file)
 }
 
 /// Vérification après écriture de l'auteur et des droits : mêmes sources que pour le titre (XMP toujours, IPTC pour un JPEG, EXIF pour un JPEG écrit
 /// par `ExifTool`), valeurs coupées à la longueur maximale du champ IPTC, `©` remplacé par `(c)` dans l'EXIF Copyright.
-fn rights_mismatch(path: &Path, update: &MetadataUpdate, meta: &ExifMetadata) -> Option<String> {
-    let jpeg = matches!(path.extension().and_then(|value| value.to_str()).map(str::to_ascii_lowercase).as_deref(), Some("jpg" | "jpeg"));
+fn rights_mismatch_for_mode(
+    path: &Path,
+    update: &MetadataUpdate,
+    meta: &ExifMetadata,
+    writes_in_file: bool,
+) -> Option<String> {
+    let jpeg = matches!(path.extension().and_then(|value| value.to_str()).map(str::to_ascii_lowercase).as_deref(), Some("jpg" | "jpeg"))
+        && writes_in_file;
     let with_exif = jpeg;
     let sources = &meta.rights_sources;
     // The source holds exactly `expected`, or nothing when `expected` is empty.
@@ -2259,8 +2318,15 @@ fn read_exif_entries(path: &Path) -> Vec<MetadataEntry> {
     entries
 }
 
-/// Paquet XMP du fichier : celui intégré au JPEG, sinon le sidecar (`photo.jpg.xmp` ou `photo.xmp`).
+/// Paquet XMP du fichier : celui intégré au JPEG, sinon le sidecar (ou sidecar en priorité en mode sidecar seul).
 fn read_xmp_packet(path: &Path) -> Option<String> {
+    read_xmp_packet_with_mode(path, crate::exiftool::sidecar_only())
+}
+
+pub(crate) fn read_xmp_packet_with_mode(path: &Path, sidecar_only: bool) -> Option<String> {
+    if sidecar_only {
+        return read_sidecar(path).or_else(|| read_embedded_xmp(path));
+    }
     if let Some(embedded) = read_embedded_xmp(path) { return Some(embedded); }
     read_sidecar(path)
 }

@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use rayon::prelude::*;
-use tauri::{Emitter, State};
+use tauri::{Emitter, Manager, State};
 use tokio::sync::mpsc;
 use walkdir::WalkDir;
 
@@ -86,6 +86,7 @@ async fn run_scan(app: tauri::AppHandle, pool: DbPool, scan_path: String, scan_m
     let (tx, mut rx) = mpsc::channel::<library_sync::ReadPhoto>(100);
 
     let pool_clone = pool.clone();
+    let cache_dirs = crate::ImageCacheDirs::of(&app.state::<AppState>());
     let writer = tokio::task::spawn_blocking(move || {
         let mut batch = Vec::with_capacity(500);
         let conn = pool_clone.get().map_err(|error| format!("Connexion à la base impossible : {error}"))?;
@@ -93,7 +94,7 @@ async fn run_scan(app: tauri::AppHandle, pool: DbPool, scan_path: String, scan_m
         while let Some(item) = rx.blocking_recv() {
             batch.push(item);
             if batch.len() >= 500 {
-                if let Err(error) = library_sync::store_read_batch(&conn, &batch) {
+                if let Err(error) = library_sync::store_read_batch_with_cache(&conn, &batch, Some(&cache_dirs)) {
                     eprintln!("Scan batch not stored: {error}");
                     failed_batches += 1;
                 }
@@ -101,7 +102,7 @@ async fn run_scan(app: tauri::AppHandle, pool: DbPool, scan_path: String, scan_m
             }
         }
         if !batch.is_empty() {
-            if let Err(error) = library_sync::store_read_batch(&conn, &batch) {
+            if let Err(error) = library_sync::store_read_batch_with_cache(&conn, &batch, Some(&cache_dirs)) {
                 eprintln!("Scan batch not stored: {error}");
                 failed_batches += 1;
             }

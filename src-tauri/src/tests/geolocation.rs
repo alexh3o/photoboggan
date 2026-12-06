@@ -120,3 +120,12 @@ fn write_one_marks_photo_for_resync_on_verification_or_db_failure() {
     let size_after_sql_err: i64 = conn.query_row("SELECT file_size FROM photos WHERE id = ?1", params![photo_id], |r| r.get(0)).unwrap();
     assert_eq!(size_after_sql_err, -1);
 }
+
+#[test]
+fn sidecar_only_mode_refuses_erasing_exif_gps_on_jpeg() {
+    let jpeg = Path::new("C:/Photos/a.jpg");
+    assert_eq!(erase_refusal_for_mode(jpeg, true, true), Some("gps_in_exif_sidecar_only"));
+    assert_eq!(erase_refusal_for_mode(jpeg, false, true), None);
+    assert_eq!(erase_refusal_for_mode(jpeg, true, false), None);
+    assert_eq!(erase_refusal_for_mode(Path::new("C:/Photos/a.cr2"), true, false), Some("gps_in_exif_sidecar_format"));
+}

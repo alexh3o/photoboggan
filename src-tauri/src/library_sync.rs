@@ -159,14 +159,27 @@ pub fn already_read(read: &HashMap<String, (i64, i64)>, path: &str, size: i64, m
 /// Skips any item written by a newer metadata write (`exiftool::was_written_since`).
 /// On failure, rolls back and marks existing non-stale rows in the batch `file_size = -1` so the next sync re-reads them.
 pub(crate) fn store_read_batch(conn: &rusqlite::Connection, items: &[ReadPhoto]) -> Result<(), String> {
+    store_read_batch_with_cache(conn, items, None)
+}
+
+pub(crate) fn store_read_batch_with_cache(
+    conn: &rusqlite::Connection,
+    items: &[ReadPhoto],
+    cache_dirs: Option<&crate::ImageCacheDirs>,
+) -> Result<(), String> {
     if items.is_empty() { return Ok(()); }
     let mut persisted = 0usize;
+    let mut orientation_changed: Vec<String> = Vec::new();
     let stored = (|| -> Result<(), String> {
         let scanned_at = now_millis();
         let tx = conn.unchecked_transaction().map_err(|e| format!("transaction not started: {e}"))?;
         {
             let check_geometry = crate::faces::has_face_scans(&tx).map_err(|e| format!("faces not stored: {e}"))?;
             let (mut node_cache, mut touched) = (HashMap::new(), HashSet::new());
+            let mut prev_ori_stmt = cache_dirs
+                .map(|_| tx.prepare_cached("SELECT COALESCE(orientation, 1) FROM photos WHERE path = ?1"))
+                .transpose()
+                .map_err(|e| format!("orientation check failed: {e}"))?;
             let mut upsert = tx.prepare_cached(
                 "INSERT INTO photos (path, filename, date_taken, aperture, shutter_speed, iso, focal_length, manufacturer, camera_model, width, height, file_size, rating, color_flag, keywords, caption, lens_model, title, pick_flag, gps_lat, gps_lon, flash, author, copyright, credit, usage_terms, author_email, orientation, view_fix, modified, effective_modified, created, scanned_at)
                  VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28,?29,?30,?31,?32,?33)
@@ -178,6 +191,13 @@ pub(crate) fn store_read_batch(conn: &rusqlite::Connection, items: &[ReadPhoto])
                 // A metadata write touched this file after `read_photo` started: the catalog already has fresher data.
                 if crate::exiftool::was_written_since(Path::new(&p.path), item.read_epoch) {
                     continue;
+                }
+                if let Some(stmt) = prev_ori_stmt.as_mut() {
+                    if let Ok(prev_ori) = stmt.query_row(params![p.path], |row| row.get::<_, u32>(0)) {
+                        if prev_ori != item.faces.orientation {
+                            orientation_changed.push(p.path.clone());
+                        }
+                    }
                 }
                 let photo_id: i64 = upsert.query_row(params![
                     p.path, p.filename, p.date_taken, p.aperture, p.shutter_speed, p.iso, p.focal_length, p.manufacturer, p.camera_model,
@@ -198,6 +218,19 @@ pub(crate) fn store_read_batch(conn: &rusqlite::Connection, items: &[ReadPhoto])
     })();
     if stored.is_ok() {
         // Strictly after `tx.commit()` (see invariants.md §3): concurrent suggestion builds must see committed links.
+        if let Some(dirs) = cache_dirs {
+            for path in &orientation_changed {
+                for file in [
+                    crate::thumbnail_cache_file(&dirs.thumbnails, path).ok(),
+                    crate::raw_preview_cache_file(&dirs.raw_previews, path).ok(),
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    let _ = fs::remove_file(file);
+                }
+            }
+        }
         if persisted > 0 {
             crate::semantic_keywords::on_keywords_changed();
         }
@@ -323,7 +356,7 @@ struct KnownPhoto {
     seen: bool,
 }
 
-fn xmp_lookup_key(path: &Path) -> String {
+pub(crate) fn xmp_lookup_key(path: &Path) -> String {
     #[cfg(windows)]
     { path.to_string_lossy().replace('\\', "/").to_lowercase() }
     #[cfg(not(windows))]
@@ -334,6 +367,40 @@ fn xmp_lookup_key(path: &Path) -> String {
             path.to_string_lossy().into_owned()
         }
     }
+}
+
+/// Finds catalogued photos in the same folder (excluding `exclude_ids`) that share the same active `photo.xmp`
+/// sidecar as `source_path`. Returns immediately when `source_path` does not use a `Compatible` (`photo.xmp`) sidecar.
+pub(crate) fn find_shared_sidecar_siblings(
+    conn: &rusqlite::Connection,
+    source_path: &Path,
+    exclude_ids: &HashSet<i64>,
+) -> Vec<(i64, String)> {
+    let Some(crate::exif::ActiveSidecar::Compatible(compat_path)) = crate::exif::active_sidecar_kind(source_path) else {
+        return Vec::new();
+    };
+    let Some(parent) = source_path.parent() else { return Vec::new(); };
+    let Some(stem) = source_path.file_stem().map(|s| s.to_string_lossy().to_lowercase()) else {
+        return Vec::new();
+    };
+    let compat_key = xmp_lookup_key(&compat_path);
+    let (start, end) = db::folder_bounds(&parent.to_string_lossy());
+    let folder_sql = db::folder_range_sql("path", false, 1, 2);
+    let sql = format!("SELECT id, path FROM photos WHERE {folder_sql}");
+    let Ok(mut stmt) = conn.prepare(&sql) else { return Vec::new(); };
+    let Ok(rows) = stmt.query_map(params![start, end], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))) else {
+        return Vec::new();
+    };
+    rows.flatten()
+        .filter(|(id, path)| {
+            if exclude_ids.contains(id) {
+                return false;
+            }
+            let p = Path::new(path);
+            p.file_stem().is_some_and(|s| s.to_string_lossy().to_lowercase() == stem)
+                && matches!(crate::exif::active_sidecar_kind(p), Some(crate::exif::ActiveSidecar::Compatible(c)) if xmp_lookup_key(&c) == compat_key)
+        })
+        .collect()
 }
 
 /// Returns true when an active sidecar mtime indicates an external sidecar edit not yet reflected in `effective_modified`.
@@ -411,6 +478,14 @@ fn is_excluded(excluded: &[String], path: &str) -> bool {
 /// `excluded`: folders of paused scans, left alone (neither read nor checked for removals): the scan reads them when it is resumed,
 /// instead of the synchronization reading a whole paused root folder in the background.
 pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, String> {
+    sync_library_with_cache(pool, excluded, None)
+}
+
+pub(crate) fn sync_library_with_cache(
+    pool: &DbPool,
+    excluded: &[String],
+    cache_dirs: Option<&crate::ImageCacheDirs>,
+) -> Result<SyncChanges, String> {
     if RUNNING.swap(true, Ordering::SeqCst) {
         return Ok(SyncChanges::default());
     }
@@ -536,23 +611,30 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
         }
     }
 
-    // Check active sidecars in RAM (zero extra stat/read_dir) only when at least one .xmp was walked.
-    if !xmp_mtimes.is_empty() {
+    // Check active sidecars in RAM (zero extra stat/read_dir) when any .xmp was walked or a catalogued photo had an active sidecar.
+    let had_sidecars = known.values().any(|entry| entry.seen && entry.modified > 0 && entry.effective_modified > entry.modified);
+    if !xmp_mtimes.is_empty() || had_sidecars {
         let already_changed: HashSet<&str> = changed.iter().map(|(p, _, _, _)| p.as_str()).collect();
+        let compatible_naming = crate::exiftool::compatible_sidecar_naming();
         let mut sidecar_changed: Vec<(String, i64, i64, bool)> = Vec::new();
         for (path, entry) in &known {
             if !entry.seen || already_changed.contains(path.as_str()) {
                 continue;
             }
             let [appended, compatible] = crate::exif::sidecar_candidates(Path::new(path));
+            let (first, second) = if compatible_naming { (&compatible, &appended) } else { (&appended, &compatible) };
             let sidecar_mtime = xmp_mtimes
-                .get(&xmp_lookup_key(&appended))
-                .or_else(|| xmp_mtimes.get(&xmp_lookup_key(&compatible)))
+                .get(&xmp_lookup_key(first))
+                .or_else(|| xmp_mtimes.get(&xmp_lookup_key(second)))
                 .copied();
-            if let Some(sidecar_mtime) = sidecar_mtime {
-                if sidecar_needs_reread(entry.modified, entry.effective_modified, sidecar_mtime) {
+            match sidecar_mtime {
+                Some(mtime) if sidecar_needs_reread(entry.modified, entry.effective_modified, mtime) => {
                     sidecar_changed.push((path.clone(), entry.file_size, entry.modified, false));
                 }
+                None if entry.modified > 0 && entry.effective_modified > entry.modified => {
+                    sidecar_changed.push((path.clone(), entry.file_size, entry.modified, false));
+                }
+                _ => {}
             }
         }
         changed.extend(sidecar_changed);
@@ -622,7 +704,7 @@ pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, S
         }
         changed.retain(|(path, _, _, _)| !unread.contains(path));
         for chunk in batch.chunks(500) {
-            store_read_batch(&conn, chunk)
+            store_read_batch_with_cache(&conn, chunk, cache_dirs)
                 .map_err(|error| format!("Synchronization stopped: {error}"))?;
         }
     }

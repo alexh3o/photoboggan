@@ -114,6 +114,16 @@
   "keywordFilterIncludeChildren": true,
   // Apply keyword, title and description changes automatically.
   "keywordsAutoApply": false,
+  // Write all metadata edits to XMP sidecars only (never modifying JPEG/HEIC files).
+  "metadataSidecarOnly": false,
+  // Preferred naming for new XMP sidecars: "appended" (photo.ext.xmp) | "compatible" (photo.xmp).
+  "sidecarNaming": "appended",
+  // Move old unshared sidecar to OS trash after migrating to the other naming format.
+  "trashMigratedSidecar": false,
+  // Include active XMP sidecars when copying photos to the OS clipboard.
+  "copySidecarsToClipboard": true,
+  // Copy and patch active XMP sidecars when resizing photos.
+  "copySidecarsOnResize": true,
   // Show a map of the photo location (needs Internet unless the area is saved on disk).
   "showMap": false,
   // Default map zoom for one photo: integer 7 to 14.

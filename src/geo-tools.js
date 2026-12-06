@@ -42,7 +42,14 @@ function report(result, error, restored) {
       : tp('Geolocation erased for {count} photo', result.updated.length));
   }
   if (result.refused.length) {
-    messages.push(tp('{count} photo kept: the location stored inside this file format cannot be erased', result.refused.length));
+    const sidecarOnlyCount = result.refused.filter(failure => failure.error === 'gps_in_exif_sidecar_only').length;
+    const formatCount = result.refused.length - sidecarOnlyCount;
+    if (sidecarOnlyCount) {
+      messages.push(tp('{count} photo kept: the location stored in the file cannot be erased in XMP sidecar-only mode', sidecarOnlyCount));
+    }
+    if (formatCount) {
+      messages.push(tp('{count} photo kept: the location stored inside this file format cannot be erased', formatCount));
+    }
   }
   if (result.failed.length) {
     console.error('Geolocation write failures', result.failed);
@@ -59,7 +66,8 @@ async function run(command, photos, restored) {
   }
   await runLocked(command, { photoIds: photos.map(photo => photo.id) }, photos.length, async (result, error) => {
     await reloadErasedIds();
-    if (result?.updated.length) host.onPhotosUpdated(result.updated);
+    const updatedAll = [...(result?.updated ?? []), ...(result?.sibling_updates ?? [])];
+    if (updatedAll.length) host.onPhotosUpdated(updatedAll);
     report(result, error, restored);
   });
 }
