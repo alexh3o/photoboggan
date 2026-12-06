@@ -1093,6 +1093,15 @@
             <section class="settings-section">
               <label class="settings-row settings-check" data-i18n-title="Enable face detection help"><input id="face-detection-toggle" type="checkbox" /><span data-i18n="Enable face detection and recognition"></span></label>
               <label class="settings-row settings-check"><input id="face-scan-subfolders" type="checkbox" /><span data-i18n="Always include subfolders when detecting faces"></span></label>
+              <label class="settings-row" for="face-review-min-resolution" data-i18n-title="Re-render blurry faces help">
+                <span data-i18n="Re-render blurry faces below"></span>
+                <select id="face-review-min-resolution">
+                  <option value="0" data-i18n="Disabled"></option>
+                  <option value="64">64 px</option>
+                  <option value="96">96 px</option>
+                  <option value="120">120 px</option>
+                </select>
+              </label>
               <div id="face-detection-settings" class="face-detection-settings" hidden>
                 <h4 data-i18n="Model"></h4>
                 <p id="face-model-status" class="sort-note"></p>

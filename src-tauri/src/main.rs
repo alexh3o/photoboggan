@@ -504,7 +504,7 @@ async fn generate_thumbnail(state: State<'_, AppState>, source_path: String, max
 }
 
 // Les aperçus (RAW, HEIC, vidéo) ont le même nom de cache que les miniatures (chemin, taille, date du fichier), dans leur propre dossier.
-fn raw_preview_cache_file(raw_previews_dir: &Path, source_path: &str) -> Result<PathBuf, String> {
+pub(crate) fn raw_preview_cache_file(raw_previews_dir: &Path, source_path: &str) -> Result<PathBuf, String> {
     thumbnail_cache_file(raw_previews_dir, source_path)
 }
 
@@ -3615,6 +3615,7 @@ fn main() {
             faces::person_delete_info,
             faces::delete_person,
             faces::get_person_cover,
+            faces::render_face_crops,
             faces::cluster_unknown_faces, faces::merge_persons, faces::get_person_merges, faces::undo_person_merge, faces::get_persons_without_faces, faces::delete_persons, faces::add_manual_face, faces::delete_faces, faces::snapshot_full_faces, faces::restore_deleted_faces, faces::undo_manual_face, faces::set_person_alias,
             face_models::get_face_model_status,
             face_models::download_face_models,

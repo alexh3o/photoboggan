@@ -11,9 +11,10 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { t, tp, labelWithColon, onLanguageChange } from './i18n.js';
-import { faceCropStyle, getPersonCover, fillAvatar, refreshFaces, getPendingFaceWriteCount, getPendingFaceWritePhotoIds, getPersonFilterIds, promptPersonName, faceNameErrorMessage } from './faces-panel.js';
+import { faceCropStyle, orientRect, getPersonCover, fillAvatar, refreshFaces, getPendingFaceWriteCount, getPendingFaceWritePhotoIds, getPersonFilterIds, promptPersonName, faceNameErrorMessage } from './faces-panel.js';
 import { applyPending, isWriteLocked, onLockChange, choiceDialog } from './metadata-writes.js';
-import { readChoice } from './settings-defaults.js';
+import { DEFAULTS, readChoice, readNumber, writeStored } from './settings-defaults.js';
+import { RAW_EXTENSIONS, HEIF_EXTENSIONS } from './format-filters.js';
 import { pushUndo, runUndo, hasUndo, clearUndo, dropFaceUndoFromCommon, undoToastActions, historyToastAction, formatUndoToast, buildFaceBreakdown } from './undo.js';
 
 const STATUSES_STORAGE_KEY = 'facesViewStatuses';
@@ -97,6 +98,200 @@ function renderSortButton() {
 }
 const renderedNodes = new Map(); // clé de l'élément de layout -> nœud
 const thumbnailInfo = new Map(); // chemin de la photo -> Promise<{ url, width, height } | null>
+
+// On-the-fly RAM-only high-res face crop cache & prioritized per-photo queue (lives until Faces view closes).
+const MIN_RES_STORAGE_KEY = 'faceReviewMinResolution';
+const ALLOWED_MIN_RESOLUTIONS = [0, 64, 96, 120];
+const JPEG_EXTENSIONS = new Set(['jpg', 'jpeg', 'jfif']);
+const HD_CROP_LRU_MAX = 1500;
+const HD_CROP_MAX_CONCURRENT = 2;
+const HD_CROP_SCROLL_DEBOUNCE_MS = 100;
+let minCropResolution = loadMinCropResolution();
+const hdCropCache = new Map(); // `${faceId}:${orientation}` -> objectUrl
+const hdCropQueue = new Map(); // photoId -> { photoId, path, orientation, photoWidth, photoHeight, thumbWidth, thumbHeight, isHeic, y }
+const hdCropInFlight = new Set(); // photoId
+const hdCropNoGain = new Set(); // `${faceId}:${orientation}`
+let hdCropSession = 0;
+let hdCropDebounceTimer = null;
+let shownIds = new Set();
+
+function loadMinCropResolution() {
+  const value = readNumber(MIN_RES_STORAGE_KEY, 0, 120);
+  return ALLOWED_MIN_RESOLUTIONS.includes(value) ? value : DEFAULTS.faceReviewMinResolution;
+}
+
+function hdCropFormatKind(path) {
+  const ext = (path || '').split('.').pop()?.toLowerCase();
+  if (JPEG_EXTENSIONS.has(ext)) return 'jpeg';
+  if (RAW_EXTENSIONS.has(ext)) return 'raw';
+  if (HEIF_EXTENSIONS.has(ext)) return 'heic';
+  return null;
+}
+
+const hdCropKey = face => `${face.id}:${face.orientation}`;
+
+function cropSideInImage(face, orientation, imgW, imgH) {
+  const rect = orientRect(face, orientation);
+  return Math.min(Math.max(rect.w * imgW, rect.h * imgH) * 1.3, imgW, imgH);
+}
+
+function origCropSide(face) {
+  if (face.photo_width > 0 && face.photo_height > 0) {
+    return Math.min(Math.max(face.w * face.photo_width, face.h * face.photo_height) * 1.3, face.photo_width, face.photo_height);
+  }
+  return Infinity;
+}
+
+function getHdCropCached(key) {
+  const url = hdCropCache.get(key);
+  if (!url) return null;
+  hdCropCache.delete(key);
+  hdCropCache.set(key, url);
+  return url;
+}
+
+function setHdCropCached(key, url) {
+  if (hdCropCache.has(key)) {
+    const old = hdCropCache.get(key);
+    if (old && old !== url) URL.revokeObjectURL(old);
+    hdCropCache.delete(key);
+  } else if (hdCropCache.size >= HD_CROP_LRU_MAX) {
+    const oldestKey = hdCropCache.keys().next().value;
+    const oldestUrl = hdCropCache.get(oldestKey);
+    hdCropCache.delete(oldestKey);
+    if (oldestUrl) URL.revokeObjectURL(oldestUrl);
+  }
+  hdCropCache.set(key, url);
+}
+
+function clearHdCropCache() {
+  hdCropSession += 1;
+  if (hdCropDebounceTimer !== null) {
+    clearTimeout(hdCropDebounceTimer);
+    hdCropDebounceTimer = null;
+  }
+  for (const url of hdCropCache.values()) URL.revokeObjectURL(url);
+  hdCropCache.clear();
+  hdCropQueue.clear();
+  hdCropInFlight.clear();
+  hdCropNoGain.clear();
+}
+
+function scheduleHdCropPump() {
+  if (hdCropDebounceTimer !== null) clearTimeout(hdCropDebounceTimer);
+  hdCropDebounceTimer = setTimeout(() => {
+    hdCropDebounceTimer = null;
+    pumpHdCropQueue();
+  }, HD_CROP_SCROLL_DEBOUNCE_MS);
+}
+
+function applyHdCropToElement(element, url) {
+  element.style.backgroundImage = `url("${url}")`;
+  element.style.backgroundSize = 'cover';
+  element.style.backgroundPosition = 'center';
+}
+
+function pumpHdCropQueue() {
+  if (!open || minCropResolution <= 0) return;
+  const visiblePhotoIds = new Set();
+  for (const [key, node] of renderedNodes) {
+    if (!key.startsWith('f:') || !node.isConnected) continue;
+    if (node.dataset.thumbReady !== '1') return; // wait until every visible cached photo thumbnail is displayed
+    if (node.dataset.photoId) visiblePhotoIds.add(Number(node.dataset.photoId));
+  }
+  for (const photoId of hdCropQueue.keys()) {
+    if (!visiblePhotoIds.has(photoId)) hdCropQueue.delete(photoId);
+  }
+  const area = scroller();
+  const viewportCenter = area ? area.scrollTop + area.clientHeight / 2 : 0;
+
+  while (hdCropInFlight.size < HD_CROP_MAX_CONCURRENT && hdCropQueue.size > 0) {
+    let bestJob = null;
+    let bestPriority = Infinity;
+    let bestThumbSide = Infinity;
+    let bestDist = Infinity;
+    for (const job of hdCropQueue.values()) {
+      const priority = job.isHeic ? 1 : 0; // HEIC always queued strictly after JPEG and RAW
+      const dist = Math.abs(job.y - viewportCenter);
+      if (
+        priority < bestPriority
+        || (priority === bestPriority && (job.minThumbSide < bestThumbSide || (job.minThumbSide === bestThumbSide && dist < bestDist)))
+      ) {
+        bestPriority = priority;
+        bestThumbSide = job.minThumbSide;
+        bestDist = dist;
+        bestJob = job;
+      }
+    }
+    if (!bestJob) break;
+    hdCropQueue.delete(bestJob.photoId);
+
+    const specs = [];
+    for (const f of faces) {
+      if (f.photo_id !== bestJob.photoId) continue;
+      const key = hdCropKey(f);
+      if (hdCropCache.has(key) || hdCropNoGain.has(key)) continue;
+      const thumbSide = cropSideInImage(f, bestJob.orientation, bestJob.thumbWidth, bestJob.thumbHeight);
+      if (!(thumbSide < minCropResolution)) continue;
+      if (!(origCropSide(f) > thumbSide * 1.1)) continue;
+      specs.push({
+        id: f.id,
+        x: f.x,
+        y: f.y,
+        w: f.w,
+        h: f.h,
+        active: shownIds.has(f.id),
+        minUsefulSide: Math.round(thumbSide),
+      });
+    }
+    if (!specs.some(spec => spec.active)) continue;
+
+    hdCropInFlight.add(bestJob.photoId);
+    const session = hdCropSession;
+    const outputSide = Math.min(240, Math.max(120, Math.round(TILE * Math.min(window.devicePixelRatio || 1, 2))));
+    invoke('render_face_crops', {
+      sourcePath: bestJob.path,
+      orientation: bestJob.orientation,
+      photoWidth: bestJob.photoWidth,
+      photoHeight: bestJob.photoHeight,
+      outputSide,
+      faces: specs,
+    })
+      .then(bytes => {
+        if (!open || session !== hdCropSession || minCropResolution <= 0) return;
+        const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+        const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        const returnedIds = new Set();
+        let offset = 0;
+        while (offset + 12 <= u8.byteLength) {
+          const faceId = Number(view.getBigInt64(offset, true));
+          const len = view.getUint32(offset + 8, true);
+          offset += 12;
+          if (offset + len > u8.byteLength) break;
+          const slice = u8.subarray(offset, offset + len);
+          offset += len;
+          returnedIds.add(faceId);
+          const url = URL.createObjectURL(new Blob([slice], { type: 'image/jpeg' }));
+          setHdCropCached(`${faceId}:${bestJob.orientation}`, url);
+          const tileNode = renderedNodes.get(`f:${faceId}`);
+          const imgEl = tileNode?.querySelector('.face-tile-image');
+          if (imgEl && imgEl.isConnected) applyHdCropToElement(imgEl, url);
+        }
+        for (const spec of specs) {
+          if (spec.active && !returnedIds.has(spec.id)) hdCropNoGain.add(`${spec.id}:${bestJob.orientation}`);
+        }
+      })
+      .catch(() => {
+        for (const spec of specs) {
+          if (spec.active) hdCropNoGain.add(`${spec.id}:${bestJob.orientation}`);
+        }
+      })
+      .finally(() => {
+        hdCropInFlight.delete(bestJob.photoId);
+        if (open && session === hdCropSession) pumpHdCropQueue();
+      });
+  }
+}
 
 const view = () => document.getElementById('faces-view');
 const scroller = () => document.getElementById('faces-scroll');
@@ -204,6 +399,7 @@ export function closeFacesView() {
   pendingMode = false;
   // Miniatures relues à la prochaine ouverture : elles ont pu être régénérées (résolution du cache, fichier modifié) et la liste ne grossit pas.
   thumbnailInfo.clear();
+  clearHdCropCache();
   document.getElementById('btn-faces-pending')?.classList.remove('active');
   view().hidden = true;
   host.setPhotoGridVisible(true);
@@ -345,6 +541,7 @@ function rebuild() {
     || a.face.x - b.face.x
     || a.face.id - b.face.id);
   shown = entries.map(entry => entry.face);
+  shownIds = new Set(shown.map(face => face.id));
   const fullWidth = Math.max(BAR + TILE, scroller().clientWidth - 2 * SIDE_MARGIN);
   const columnsFor = available => Math.max(1, Math.floor((available - BAR + GAP) / (TILE + GAP)));
   // Plus de 5 vignettes en largeur : la barre d'actions passe à droite, à la verticale, et une marge de sa largeur lui est réservée (le nombre de
@@ -568,9 +765,10 @@ function createTile(face) {
   const node = document.createElement('div');
   node.className = `face-tile state-${face.state}`;
   node.dataset.faceId = String(face.id);
+  node.dataset.photoId = String(face.photo_id);
   const image = document.createElement('div');
   image.className = 'face-tile-image';
-  loadCrop(image, face);
+  loadCrop(image, face, node);
   const label = document.createElement('span');
   label.className = 'face-tile-label';
   label.textContent = face.state === 'suggested' ? `${shownName(face) ?? '?'} ?` : (shownName(face) ?? '');
@@ -588,7 +786,16 @@ function createTile(face) {
 }
 
 // Vignette : la zone du visage (orientée comme la miniature), élargie et rendue carrée, découpée dans la miniature en cache.
-function loadCrop(element, face) {
+function loadCrop(element, face, tileNode) {
+  if (minCropResolution > 0) {
+    const cachedUrl = getHdCropCached(hdCropKey(face));
+    if (cachedUrl) {
+      applyHdCropToElement(element, cachedUrl);
+      tileNode.dataset.thumbReady = '1';
+      if (hdCropQueue.size > 0) scheduleHdCropPump();
+      return;
+    }
+  }
   let info = thumbnailInfo.get(face.path);
   if (!info) {
     // Dropped when the tile has left the screen before its turn; the entry is then forgotten so that a later tile asks again.
@@ -603,12 +810,50 @@ function loadCrop(element, face) {
     thumbnailInfo.set(face.path, info);
   }
   info.then(thumbnail => {
-    if (!thumbnail || !element.isConnected || !(thumbnail.width > 0 && thumbnail.height > 0)) return;
+    tileNode.dataset.thumbReady = '1';
+    if (!thumbnail || !element.isConnected || !(thumbnail.width > 0 && thumbnail.height > 0)) {
+      if (hdCropQueue.size > 0) scheduleHdCropPump();
+      return;
+    }
     const { url, width, height } = thumbnail;
     const crop = faceCropStyle(face, face.orientation, width, height, 1.3);
     element.style.backgroundImage = `url("${url}")`;
     element.style.backgroundSize = crop.size;
     element.style.backgroundPosition = crop.position;
+
+    if (minCropResolution <= 0) return;
+    const key = hdCropKey(face);
+    if (!hdCropCache.has(key) && !hdCropNoGain.has(key)) {
+      const kind = hdCropFormatKind(face.path);
+      if (kind) {
+        const thumbSide = cropSideInImage(face, face.orientation, width, height);
+        if (thumbSide < minCropResolution && origCropSide(face) > thumbSide * 1.1) {
+          if (!hdCropInFlight.has(face.photo_id)) {
+            const existing = hdCropQueue.get(face.photo_id);
+            if (existing) {
+              existing.minThumbSide = Math.min(existing.minThumbSide, thumbSide);
+            } else {
+              hdCropQueue.set(face.photo_id, {
+                photoId: face.photo_id,
+                path: face.path,
+                orientation: face.orientation,
+                photoWidth: face.photo_width,
+                photoHeight: face.photo_height,
+                thumbWidth: width,
+                thumbHeight: height,
+                isHeic: kind === 'heic',
+                minThumbSide: thumbSide,
+                y: faceRows.get(face.id) ?? 0,
+              });
+            }
+          }
+        }
+      }
+    }
+    if (hdCropQueue.size > 0) scheduleHdCropPump();
+  }).catch(() => {
+    tileNode.dataset.thumbReady = '1';
+    if (hdCropQueue.size > 0) scheduleHdCropPump();
   });
 }
 
@@ -1023,6 +1268,7 @@ export function initFacesGrid(hostApi) {
   let scrollPending = false;
   scroller().addEventListener('scroll', () => {
     updateStickySeparator(scroller().scrollTop); // tout de suite (pas dans le requestAnimationFrame) : les titres collants suivent le défilement
+    if (hdCropQueue.size > 0) scheduleHdCropPump();
     if (scrollPending) return;
     scrollPending = true;
     requestAnimationFrame(() => { scrollPending = false; renderVisible(); positionActionBar(); });
@@ -1116,5 +1362,22 @@ export function initFacesGrid(hostApi) {
     renderSortButton();
     rebuild();
   });
+  const minResSelect = document.getElementById('face-review-min-resolution');
+  if (minResSelect) {
+    minResSelect.value = String(minCropResolution);
+    minResSelect.addEventListener('change', () => {
+      const value = Number(minResSelect.value);
+      minCropResolution = ALLOWED_MIN_RESOLUTIONS.includes(value) ? value : DEFAULTS.faceReviewMinResolution;
+      minResSelect.value = String(minCropResolution);
+      writeStored(MIN_RES_STORAGE_KEY, minCropResolution);
+      if (minCropResolution === 0) {
+        clearHdCropCache();
+      } else {
+        hdCropQueue.clear();
+        hdCropNoGain.clear();
+      }
+      if (open) rebuild();
+    });
+  }
   onLanguageChange(() => { renderSortButton(); if (open) rebuild(); });
 }

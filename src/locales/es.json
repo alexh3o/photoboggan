@@ -1457,6 +1457,8 @@
   "Remove orphan thumbnails help": "Elimina las miniaturas de la caché que ya no corresponden a ninguna foto del catálogo (fotos modificadas, eliminadas o movidas fuera de la aplicación). Esta acción también forma parte de la relectura completa de la colección.",
   "Remove the link between this person and their keyword": "Eliminar el vínculo entre esta persona y su palabra clave",
   "Remove this area (useful for an area drawn by mistake)": "Eliminar esta región (útil para una región dibujada por error)",
+  "Re-render blurry faces below": "Recortar caras borrosas por debajo de",
+  "Re-render blurry faces help": "En la vista Caras, las caras cuyo recorte en la miniatura en caché sea menor que este tamaño se vuelven a recortar en memoria desde la foto original (JPEG, vista previa incrustada de RAW, HEIC). No se escribe ningún archivo en el disco. PNG y WebP conservan la miniatura en caché.",
   "Remove this person from the list (hidden people can be shown again)": "Quitar a esta persona de la lista (las personas ocultas se pueden volver a mostrar)",
   "Remove this step": "Quitar este paso",
   "Removing color for {count} file…": "Eliminando color en {count} archivo…",

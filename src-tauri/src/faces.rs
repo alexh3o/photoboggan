@@ -9,7 +9,7 @@
 //! - la lecture n'a lieu que si l'utilisateur l'a activée (Paramètres > Visages) : désactivée, la base n'est pas touchée.
 
 use rusqlite::{params, Connection, OptionalExtension};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::RwLock;
@@ -840,6 +840,8 @@ pub struct FaceItem {
     pub alias: Option<String>,
     /// Modification à écrire dans le fichier (bouton « Visages en attente »).
     pub dirty: bool,
+    pub photo_width: i64,
+    pub photo_height: i64,
 }
 
 /// Visages des photos `photo_ids` (celles affichées dans la vue Photos). Les photos « à revérifier » sont écartées jusqu'à leur rescan (§4.2).
@@ -853,7 +855,8 @@ pub fn get_faces_for_photos(state: State<'_, AppState>, photo_ids: Vec<i64>) -> 
         .prepare(
             "SELECT f.id, f.photo_id, p.path, p.orientation, f.x, f.y, f.w, f.h, f.state, f.origin, f.person_id, f.suggested_person_id,
                     COALESCE(k.name, pr.name, ks.name, ps.name), f.score,
-                    CASE WHEN f.person_id IS NOT NULL THEN pr.alias ELSE ps.alias END, f.dirty
+                    CASE WHEN f.person_id IS NOT NULL THEN pr.alias ELSE ps.alias END, f.dirty,
+                    COALESCE(p.width, 0), COALESCE(p.height, 0)
              FROM faces f JOIN photos p ON p.id = f.photo_id
              LEFT JOIN persons pr ON pr.id = f.person_id LEFT JOIN keyword_nodes k ON k.id = pr.keyword_node_id
              LEFT JOIN persons ps ON ps.id = f.suggested_person_id LEFT JOIN keyword_nodes ks ON ks.id = ps.keyword_node_id
@@ -881,6 +884,8 @@ pub fn get_faces_for_photos(state: State<'_, AppState>, photo_ids: Vec<i64>) -> 
                 score: row.get(13)?,
                 alias: row.get(14)?,
                 dirty: row.get(15)?,
+                photo_width: row.get(16)?,
+                photo_height: row.get(17)?,
             })
         })
         .map_err(|error| error.to_string())?;
@@ -2053,6 +2058,205 @@ fn render_face_cover(source: &std::path::Path, rect: [f64; 4], orientation: u32,
     let resized = if output_side == square { crop } else { crate::thumbnails::resize_area(&crop, square, square, output_side, output_side) };
     let (oriented, oriented_width, oriented_height) = crate::thumbnails::apply_orientation(resized, output_side, output_side, orientation);
     crate::thumbnails::write_jpeg(destination, &oriented, oriented_width, oriented_height)
+}
+
+// ---------------------------------------------------------------------------
+// On-the-fly RAM-only face crops for Faces Review (zero disk writes)
+// ---------------------------------------------------------------------------
+
+/// Must match the 1.3 zoom factor of `faceCropStyle` in `faces-grid.js` so swapping avoids any framing jump.
+const FACE_TILE_MARGIN: f64 = 1.3;
+const FACE_CROP_JPEG_QUALITY: u8 = 80;
+const MAX_CONCURRENT_FACE_CROPS: usize = 2;
+static FACE_CROP_GATE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(MAX_CONCURRENT_FACE_CROPS);
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FaceCropSpec {
+    pub id: i64,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    #[serde(default = "default_true")]
+    pub active: bool,
+    #[serde(default)]
+    pub min_useful_side: u32,
+}
+
+fn is_jpeg_path(path: &std::path::Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| matches!(ext.to_ascii_lowercase().as_str(), "jpg" | "jpeg" | "jfif"))
+}
+
+/// Decodes `source` once in read-only mode (JPEG via DCT scaling, RAW via embedded JPEG preview or existing `raw_previews/` file,
+/// HEIC via existing `raw_previews/` file or `heif::decode`; PNG/WebP/video return empty) and packs RAM-only JPEG crops for all
+/// eligible faces as `(i64 LE face_id, u32 LE byte_len, jpeg_bytes)*`.
+pub(crate) fn render_face_crops_bytes(
+    source: &std::path::Path,
+    raw_previews_dir: Option<&std::path::Path>,
+    orientation: u32,
+    photo_width: i64,
+    photo_height: i64,
+    output_side: u32,
+    faces: &[FaceCropSpec],
+) -> Result<Vec<u8>, String> {
+    if faces.is_empty() {
+        return Ok(Vec::new());
+    }
+    let is_heif = crate::heif::is_heif_path(source);
+    let is_raw = !is_heif && crate::thumbnails::is_raw_path(source);
+    let is_jpeg = !is_heif && !is_raw && is_jpeg_path(source);
+    if !is_heif && !is_raw && !is_jpeg {
+        return Ok(Vec::new());
+    }
+
+    let target_side = (output_side as usize).clamp(64, 320);
+    let has_active = faces.iter().any(|face| face.active);
+    let mut wanted_max_side = target_side;
+    for face in faces {
+        if has_active && !face.active {
+            continue;
+        }
+        if !(face.w > 0.0 && face.h > 0.0) {
+            continue;
+        }
+        let needed = if photo_width > 0 && photo_height > 0 {
+            let pw = photo_width as f64;
+            let ph = photo_height as f64;
+            let sq = ((face.w * pw).max(face.h * ph) * FACE_TILE_MARGIN).min(pw.min(ph)).max(1.0);
+            ((pw.max(ph) * target_side as f64) / sq).ceil() as usize
+        } else {
+            target_side * 6
+        };
+        wanted_max_side = wanted_max_side.max(needed);
+    }
+    let wanted_max_side = wanted_max_side.clamp(target_side, 8000);
+
+    let cached_preview = if is_heif || is_raw {
+        raw_previews_dir
+            .and_then(|dir| crate::raw_preview_cache_file(dir, &source.to_string_lossy()).ok())
+            .filter(|path| crate::is_non_empty_file(path))
+    } else {
+        None
+    };
+
+    let (rgb, decoded_width, decoded_height, decoded_orientation) = if is_heif {
+        if let Some(cached) = cached_preview {
+            let file = std::fs::File::open(&cached).map_err(|e| e.to_string())?;
+            let (rgb, w, h) = crate::thumbnails::decode_scaled_jpeg_reader(std::io::BufReader::new(file), wanted_max_side)?;
+            (rgb, w, h, 1)
+        } else {
+            let decoded = crate::heif::decode(source)?;
+            (decoded.rgb, decoded.width, decoded.height, 1)
+        }
+    } else if is_raw {
+        if let Some(cached) = cached_preview {
+            let ori = crate::thumbnails::exif_orientation(&cached).unwrap_or(1);
+            let file = std::fs::File::open(&cached).map_err(|e| e.to_string())?;
+            let (rgb, w, h) = crate::thumbnails::decode_scaled_jpeg_reader(std::io::BufReader::new(file), wanted_max_side)?;
+            (rgb, w, h, ori)
+        } else {
+            let jpeg = crate::thumbnails::extract_raw_preview(source)?;
+            let ori = crate::thumbnails::raw_display_orientation(source, &jpeg);
+            let (rgb, w, h) = crate::thumbnails::decode_scaled_jpeg_reader(std::io::Cursor::new(jpeg), wanted_max_side)?;
+            (rgb, w, h, ori)
+        }
+    } else {
+        let ori = if (1..=8).contains(&orientation) { orientation } else { 1 };
+        let file = std::fs::File::open(source).map_err(|e| e.to_string())?;
+        let (rgb, w, h) = crate::thumbnails::decode_scaled_jpeg_reader(std::io::BufReader::with_capacity(256 * 1024, file), wanted_max_side)?;
+        (rgb, w, h, ori)
+    };
+
+    if decoded_width == 0 || decoded_height == 0 || rgb.len() != decoded_width * decoded_height * 3 {
+        return Ok(Vec::new());
+    }
+
+    let photos_ori = if (1..=8).contains(&orientation) { orientation } else { 1 };
+    let dw = decoded_width as f64;
+    let dh = decoded_height as f64;
+    let min_dim = decoded_width.min(decoded_height);
+    let mut output = Vec::new();
+
+    for face in faces {
+        if !(face.w > 0.0 && face.h > 0.0) {
+            continue;
+        }
+        let rect = [face.x, face.y, face.w, face.h];
+        let rect_in_decoded = if photos_ori == decoded_orientation {
+            rect
+        } else {
+            let displayed = crate::face_detect::orient_rect(rect, photos_ori);
+            crate::face_detect::orient_rect(displayed, crate::orientation::inverse(decoded_orientation))
+        };
+
+        let square_f = ((rect_in_decoded[2] * dw).max(rect_in_decoded[3] * dh) * FACE_TILE_MARGIN)
+            .min(dw.min(dh))
+            .max(1.0);
+        if face.min_useful_side > 0 && square_f <= f64::from(face.min_useful_side) * 1.05 {
+            continue;
+        }
+        let square = (square_f.round() as usize).clamp(1, min_dim);
+        let center_x = (rect_in_decoded[0] + rect_in_decoded[2] / 2.0) * dw;
+        let center_y = (rect_in_decoded[1] + rect_in_decoded[3] / 2.0) * dh;
+        let left = (center_x - square as f64 / 2.0).round().clamp(0.0, (decoded_width - square) as f64) as usize;
+        let top = (center_y - square as f64 / 2.0).round().clamp(0.0, (decoded_height - square) as f64) as usize;
+
+        let mut crop = Vec::with_capacity(square * square * 3);
+        for row in top..top + square {
+            let start = (row * decoded_width + left) * 3;
+            crop.extend_from_slice(&rgb[start..start + square * 3]);
+        }
+
+        let out_side = square.min(target_side).max(1);
+        let resized = if out_side < square {
+            crate::thumbnails::resize_area(&crop, square, square, out_side, out_side)
+        } else {
+            crop
+        };
+        let (oriented, ow, oh) = crate::thumbnails::apply_orientation(resized, out_side, out_side, decoded_orientation);
+        let jpeg = crate::thumbnails::encode_jpeg_bytes_fast(&oriented, ow, oh, FACE_CROP_JPEG_QUALITY)?;
+        output.extend_from_slice(&face.id.to_le_bytes());
+        output.extend_from_slice(&(jpeg.len() as u32).to_le_bytes());
+        output.extend_from_slice(&jpeg);
+    }
+
+    Ok(output)
+}
+
+#[tauri::command]
+pub async fn render_face_crops(
+    state: State<'_, AppState>,
+    source_path: String,
+    orientation: u32,
+    photo_width: i64,
+    photo_height: i64,
+    output_side: u32,
+    faces: Vec<FaceCropSpec>,
+) -> Result<tauri::ipc::Response, String> {
+    let _permit = FACE_CROP_GATE.acquire().await.map_err(|error| error.to_string())?;
+    let raw_previews_dir = state.raw_previews_dir();
+    let bytes = tokio::task::spawn_blocking(move || {
+        let _priority = crate::runtime::PriorityGuard::new();
+        render_face_crops_bytes(
+            std::path::Path::new(&source_path),
+            Some(&raw_previews_dir),
+            orientation,
+            photo_width,
+            photo_height,
+            output_side,
+            &faces,
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())??;
+    Ok(tauri::ipc::Response::new(bytes))
 }
 
 #[cfg(test)]

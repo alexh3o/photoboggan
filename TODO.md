@@ -2,7 +2,7 @@
 
 ## 🚀 Next in line / Done
 
-- [ ] 
+- [x] *feat* `faces`: re-render faces under a user set dimensions in faces review (RAM only, no disk writes)
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
@@ -12,7 +12,6 @@
 - [ ] *fix* `metadata`: xmp sidecars are not synced as image embedded metadata when modified
 - [ ] *feat* `metadata`: allow writing to xmp sidecar instead of embedded xmp
 - [ ] *chore* `semantic`: add content search score setting filter to recipes
-- [ ] *fix* `semantic`: some field are mentionned as non content analyzed but skipped during analyze (videos without thumbs)
 
 ## ⚖️ Undecided
 
@@ -58,4 +57,3 @@
 
 - [ ] `linux` Test Linux Release
 - [ ] `backup` restoring data from data folder
-- [ ] *style* `import`: critique import design

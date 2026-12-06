@@ -1457,6 +1457,8 @@
   "Remove orphan thumbnails help": "Removes cached thumbnails that no longer match any photo in the catalog (photos modified, deleted or moved outside the application). This action is also built into the full collection rescan.",
   "Remove the link between this person and their keyword": "Remove the link between this person and their keyword",
   "Remove this area (useful for an area drawn by mistake)": "Remove this area (useful for an area drawn by mistake)",
+  "Re-render blurry faces below": "Re-render blurry faces below",
+  "Re-render blurry faces help": "In the Faces view, faces whose crop in the cached photo thumbnail is smaller than this size are re-cropped in memory from the original photo (JPEG, RAW embedded preview, HEIC). No files are written to disk. PNG and WebP stay on the cached thumbnail.",
   "Remove this person from the list (hidden people can be shown again)": "Remove this person from the list (hidden people can be shown again)",
   "Remove this step": "Remove this step",
   "Removing color for {count} file…": "Removing color for {count} file…",

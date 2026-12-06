@@ -508,7 +508,7 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `pub AttributionSummary` · L208
 - `pub attribute_faces` · L216 — Attribue les visages non confirmés qui ont une empreinte (« inconnu », « suggéré », « auto ») : ceux des photos `photo_ids`, ou tous.
 
-## faces.rs (106)
+## faces.rs (111)
 
 - *struct* `pub FaceRegion` · L22 — Zone de visage lue dans un fichier : coin haut-gauche et taille normalisés, repère de l'image stockée. `name` : None pour un visage sans no…
 - *struct* `pub PhotoFaces` · L31 — Ce que la lecture d'un fichier apprend sur ses visages : orientation EXIF (1 à 8) et zones (None : lecture des visages désactivée).
@@ -551,71 +551,76 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `pub get_photo_faces` · L753 — Visages d'une photo (repère de l'image stockée) et son orientation EXIF. Les visages « filtrés » ne sont jamais renvoyés ; les « ignorés » …
 - `pub link_person_keyword` · L799 — Relie une personne à un nœud de l'arbre des mots-clés (None : la délie). Un nœud ne peut être lié qu'à une seule personne
 - *struct* `pub FaceItem` · L824 — Visage de la vue Visages : de quoi découper sa vignette (chemin de la photo, orientation), son état et son nom (personne attribuée,
-- `pub get_faces_for_photos` · L847 — Visages des photos `photo_ids` (celles affichées dans la vue Photos). Les photos « à revérifier » sont écartées jusqu'à leur rescan (§4.2).
-- `pub get_face_scan_index` · L893 — Statut de scan des photos (filtre de la vue Photos) : (photo, à revérifier ?) pour les photos scannées avec le modèle actuel ou à revérifie…
-- `pub in_transaction` · L907 — Exécute `body` dans une transaction : validée si `body` réussit, annulée sinon (y compris en cas de panique). Une erreur de validation est
-- `ids_json` · L914
-- `pub confirm_faces` · L920 — Valider : les visages attribués automatiquement ou suggérés deviennent « confirmés » pour leur personne. Renvoie le nombre de visages valid…
-- `valid_person_name` · L934 — Caractères refusés dans un nom de personne (mêmes règles que les mots-clés : séparateurs de niveaux et de liste).
-- `resolve_person` · L943 — Personne désignée pour « Nommer » : une personne existante (`person_id`), la personne d'un mot-clé de l'arbre (`keyword_id` : créée et reli…
-- `pub assign_faces` · L996 — Nommer : les visages deviennent « confirmés » pour la personne désignée (voir `resolve_person`). Renvoie l'identifiant de la personne.
-- `set_faces_unknown_in` · L1021 — Inconnu : la personne attribuée ou suggérée est retirée ; le visage reste inconnu (`unknown_locked`) : l'attribution ne le propose plus à
-- `pub set_faces_unknown` · L1032
-- `pub ignore_faces` · L1040 — Ignorer : visage écarté volontairement (inconnu dans la foule, faux visage) ; il n'est plus attribué ni proposé.
-- `pub unignore_faces` · L1054 — Ne plus ignorer : le visage redevient « inconnu » (la prochaine attribution peut le reconnaître).
-- `pub mark_faces_not_a_face` · L1067 — N'est pas un visage : fausse détection. Comme « ignoré », le visage n'est ni attribué, ni proposé, ni écrit dans les fichiers (une zone déjà
-- `pub unmark_faces_not_a_face` · L1081 — Annule « N'est pas un visage » : le visage redevient « inconnu » (la prochaine attribution peut le reconnaître).
-- *struct* `pub FaceSnapshot` · L1093 — Review state of one face, as captured before an action so that the action can be undone (Ctrl+Z in the Faces view).
-- `pub snapshot_faces` · L1105 — Captures the review state of `face_ids` (see `restore_faces`).
-- `person_exists` · L1130
-- `pub restore_faces_in` · L1140 — Puts faces back in the state captured by `snapshot_faces`. A person deleted since then is dropped (a confirmed face whose person was
-- `pub restore_faces` · L1176
-- *struct* `pub DeletedFaceSnapshot` · L1184 — Full row of a deleted face, captured before `delete_faces` so an undo can re-insert it with its original id, embeddings and write state.
-- `pub snapshot_full_faces_in` · L1211
-- `pub snapshot_full_faces` · L1257 — Captures full face rows before `delete_faces` (see `restore_deleted_faces`).
-- `pub restore_deleted_faces_in` · L1264 — Re-inserts faces captured by `snapshot_full_faces`, keeping their original id and recomputing pending write flags (`dirty` / `photo_face_wr…
-- `pub restore_deleted_faces` · L1333
-- `pub undo_manual_face_in` · L1340 — Undoes `add_manual_face`: deletes the inserted face without queuing a spurious `photo_face_writes` entry if it was never written to disk.
-- `pub undo_manual_face` · L1358
-- `pub recognize_faces` · L1367 — Attribution sans nouveau scan (après une révision ou un changement de seuil) : seulement les empreintes en base, pas d'ONNX.
-- *struct* `pub FaceWritePlan` · L1378 — Ce qu'une écriture doit mettre dans un fichier pour ses visages : zones nommées et mots-clés actifs qui en découlent.
-- `photo_faces_snapshot` · L1393
-- `pub has_pending_face_write` · L1400 — La photo a des visages à écrire (visage modifié, ou zone à retirer).
-- `id_set` · L1409
-- `pub plan_face_write` · L1419 — Plan d'écriture des visages d'une photo :
-- `pub finish_face_write` · L1459 — After a verified write: updates `face_keywords` to match what was written, and clears `dirty` / `photo_face_writes`
-- `pub mark_photo_for_write` · L1474 — Photo dont un visage nommé disparaît de la base (rescan, effacement) : sa zone est à retirer du fichier.
-- `pub get_pending_face_writes` · L1480 — Photos dont les visages attendent d'être écrits dans les fichiers : (identifiant, chemin).
-- `pub discard_pending_face_writes` · L1491 — Abandonner les visages en attente d'écriture : chaque photo concernée retrouve les visages que son fichier contient. Les modifications
-- `pending_face_writes` · L1530 — Photos dont les visages attendent d'être écrits : (identifiant, chemin).
-- *struct* `pub KeywordChange` · L1542
-- *struct* `pub FaceKeywordConflict` · L1549 — Mot-clé d'une personne retiré à la main d'une photo alors qu'un de ses visages nommés y reste (spec §6.3).
-- `pub face_keyword_conflicts` · L1559 — Avant d'appliquer des mots-clés modifiés : retraits qui contredisent un visage nommé (mot-clé présent sur la photo, absent de la nouvelle l…
-- `pub erase_face_data` · L1592 — « Effacer les données de visages » : les visages des photos sont supprimés de la base, les photos redeviennent « non scannées » et sont
-- `pub cluster_unknown_faces` · L1617 — Groupes de visages inconnus qui se ressemblent, parmi ceux des photos `photo_ids` (vue de gestion) : DBSCAN sur leurs empreintes. Deux visa…
-- `pub rename_person` · L1644 — Renomme une personne non reliée à un mot-clé (pour une personne reliée, le nom affiché et écrit est celui du mot-clé : c'est lui qu'on reno…
-- `pub set_person_alias` · L1668 — Alias d'une personne (None ou texte vide : retiré). Affichage seulement : les fichiers et le filtre Personnes gardent le nom du mot-clé.
-- `pub set_person_hidden` · L1678 — Masque ou affiche une personne : masquée, elle n'est plus attribuée ni proposée (`face_recognize::attribute_faces`), et l'interface la cach…
-- `pub set_person_cover` · L1687 — Visage représentatif choisi par l'utilisateur (vue de gestion) : il doit être attribué à cette personne.
-- *struct* `pub PersonDeleteInfo` · L1700 — Ce que la suppression d'une personne touche (fenêtre d'alerte) : visages encore rattachés et photos qui les portent.
-- `pub person_delete_info` · L1707
-- `pub delete_person` · L1727 — Supprime une personne et ses caractéristiques de reconnaissance (ses visages confirmés ne servent plus de référence). Ses visages restants
-- `delete_person_rows` · L1736 — Suppression d'une personne en base (voir `delete_person`), dans la transaction de l'appelant.
-- `merge_rows` · L1755 — Fusion en base (voir `merge_persons`), dans la transaction de l'appelant.
-- `undo_merge_rows` · L1788 — Annulation en base (voir `undo_person_merge`), dans la transaction de l'appelant. `person` : nom, clé du nom, mot-clé lié, visage représent…
-- *struct* `pub MergeResult` · L1823 — Résultat d'une fusion : identifiant du journal (pour l'annuler) et nombre de visages passés à la personne gardée.
-- `pub merge_persons` · L1832 — Fusionne `from_person_id` dans `into_person_id` : les visages de la première passent à la seconde (à réécrire : nom des zones et mot-clé
-- *struct* `pub MergeInfo` · L1847 — Fusion annulable, absorbée par une personne (menu de cette personne).
-- `pub get_person_merges` · L1855
-- `pub undo_person_merge` · L1876 — Annule une fusion : la personne absorbée est recréée (même identifiant, nom, masquage ; mot-clé lié s'il existe encore et n'a pas été relié
-- `pub get_persons_without_faces` · L1898 — Personnes sans aucun visage attribué (« Nettoyer les personnes sans visage », Paramètres > Visages) : (identifiant, nom affiché).
-- `pub delete_persons` · L1913 — Supprime plusieurs personnes (nettoyage), comme `delete_person`. Renvoie le nombre de personnes supprimées.
-- `pub add_manual_face` · L1931 — Ajoute une zone dessinée à la main sur une photo (`rect` : x, y, w, h normalisés, repère de l'image STOCKÉE) pour la personne désignée
-- `pub delete_faces` · L1964 — Supprime des zones de visage (plein écran) : les photos dont une zone nommée disparaît sont à réécrire. Un visage détecté supprimé peut
-- `pub person_covers_dir` · L1980 — Dossier des vignettes de la vue Personnes (dans les données de l'application, déplacé avec elles).
-- `remove_person_covers` · L1985 — Supprime les vignettes d'une personne, sauf `keep` (la vignette à jour).
-- `pub get_person_cover` · L2000 — Vignette d'une personne pour la vue Personnes : son visage représentatif (choisi, à défaut le plus grand), recadré en carré autour du visage
-- `render_face_cover` · L2030 — Recadre le visage `rect` (normalisé, repère de l'image stockée) dans un carré de 1,6 fois son plus grand côté, depuis l'original décodé à u…
+- `pub get_faces_for_photos` · L849 — Visages des photos `photo_ids` (celles affichées dans la vue Photos). Les photos « à revérifier » sont écartées jusqu'à leur rescan (§4.2).
+- `pub get_face_scan_index` · L898 — Statut de scan des photos (filtre de la vue Photos) : (photo, à revérifier ?) pour les photos scannées avec le modèle actuel ou à revérifie…
+- `pub in_transaction` · L912 — Exécute `body` dans une transaction : validée si `body` réussit, annulée sinon (y compris en cas de panique). Une erreur de validation est
+- `ids_json` · L919
+- `pub confirm_faces` · L925 — Valider : les visages attribués automatiquement ou suggérés deviennent « confirmés » pour leur personne. Renvoie le nombre de visages valid…
+- `valid_person_name` · L939 — Caractères refusés dans un nom de personne (mêmes règles que les mots-clés : séparateurs de niveaux et de liste).
+- `resolve_person` · L948 — Personne désignée pour « Nommer » : une personne existante (`person_id`), la personne d'un mot-clé de l'arbre (`keyword_id` : créée et reli…
+- `pub assign_faces` · L1001 — Nommer : les visages deviennent « confirmés » pour la personne désignée (voir `resolve_person`). Renvoie l'identifiant de la personne.
+- `set_faces_unknown_in` · L1026 — Inconnu : la personne attribuée ou suggérée est retirée ; le visage reste inconnu (`unknown_locked`) : l'attribution ne le propose plus à
+- `pub set_faces_unknown` · L1037
+- `pub ignore_faces` · L1045 — Ignorer : visage écarté volontairement (inconnu dans la foule, faux visage) ; il n'est plus attribué ni proposé.
+- `pub unignore_faces` · L1059 — Ne plus ignorer : le visage redevient « inconnu » (la prochaine attribution peut le reconnaître).
+- `pub mark_faces_not_a_face` · L1072 — N'est pas un visage : fausse détection. Comme « ignoré », le visage n'est ni attribué, ni proposé, ni écrit dans les fichiers (une zone déjà
+- `pub unmark_faces_not_a_face` · L1086 — Annule « N'est pas un visage » : le visage redevient « inconnu » (la prochaine attribution peut le reconnaître).
+- *struct* `pub FaceSnapshot` · L1098 — Review state of one face, as captured before an action so that the action can be undone (Ctrl+Z in the Faces view).
+- `pub snapshot_faces` · L1110 — Captures the review state of `face_ids` (see `restore_faces`).
+- `person_exists` · L1135
+- `pub restore_faces_in` · L1145 — Puts faces back in the state captured by `snapshot_faces`. A person deleted since then is dropped (a confirmed face whose person was
+- `pub restore_faces` · L1181
+- *struct* `pub DeletedFaceSnapshot` · L1189 — Full row of a deleted face, captured before `delete_faces` so an undo can re-insert it with its original id, embeddings and write state.
+- `pub snapshot_full_faces_in` · L1216
+- `pub snapshot_full_faces` · L1262 — Captures full face rows before `delete_faces` (see `restore_deleted_faces`).
+- `pub restore_deleted_faces_in` · L1269 — Re-inserts faces captured by `snapshot_full_faces`, keeping their original id and recomputing pending write flags (`dirty` / `photo_face_wr…
+- `pub restore_deleted_faces` · L1338
+- `pub undo_manual_face_in` · L1345 — Undoes `add_manual_face`: deletes the inserted face without queuing a spurious `photo_face_writes` entry if it was never written to disk.
+- `pub undo_manual_face` · L1363
+- `pub recognize_faces` · L1372 — Attribution sans nouveau scan (après une révision ou un changement de seuil) : seulement les empreintes en base, pas d'ONNX.
+- *struct* `pub FaceWritePlan` · L1383 — Ce qu'une écriture doit mettre dans un fichier pour ses visages : zones nommées et mots-clés actifs qui en découlent.
+- `photo_faces_snapshot` · L1398
+- `pub has_pending_face_write` · L1405 — La photo a des visages à écrire (visage modifié, ou zone à retirer).
+- `id_set` · L1414
+- `pub plan_face_write` · L1424 — Plan d'écriture des visages d'une photo :
+- `pub finish_face_write` · L1464 — After a verified write: updates `face_keywords` to match what was written, and clears `dirty` / `photo_face_writes`
+- `pub mark_photo_for_write` · L1479 — Photo dont un visage nommé disparaît de la base (rescan, effacement) : sa zone est à retirer du fichier.
+- `pub get_pending_face_writes` · L1485 — Photos dont les visages attendent d'être écrits dans les fichiers : (identifiant, chemin).
+- `pub discard_pending_face_writes` · L1496 — Abandonner les visages en attente d'écriture : chaque photo concernée retrouve les visages que son fichier contient. Les modifications
+- `pending_face_writes` · L1535 — Photos dont les visages attendent d'être écrits : (identifiant, chemin).
+- *struct* `pub KeywordChange` · L1547
+- *struct* `pub FaceKeywordConflict` · L1554 — Mot-clé d'une personne retiré à la main d'une photo alors qu'un de ses visages nommés y reste (spec §6.3).
+- `pub face_keyword_conflicts` · L1564 — Avant d'appliquer des mots-clés modifiés : retraits qui contredisent un visage nommé (mot-clé présent sur la photo, absent de la nouvelle l…
+- `pub erase_face_data` · L1597 — « Effacer les données de visages » : les visages des photos sont supprimés de la base, les photos redeviennent « non scannées » et sont
+- `pub cluster_unknown_faces` · L1622 — Groupes de visages inconnus qui se ressemblent, parmi ceux des photos `photo_ids` (vue de gestion) : DBSCAN sur leurs empreintes. Deux visa…
+- `pub rename_person` · L1649 — Renomme une personne non reliée à un mot-clé (pour une personne reliée, le nom affiché et écrit est celui du mot-clé : c'est lui qu'on reno…
+- `pub set_person_alias` · L1673 — Alias d'une personne (None ou texte vide : retiré). Affichage seulement : les fichiers et le filtre Personnes gardent le nom du mot-clé.
+- `pub set_person_hidden` · L1683 — Masque ou affiche une personne : masquée, elle n'est plus attribuée ni proposée (`face_recognize::attribute_faces`), et l'interface la cach…
+- `pub set_person_cover` · L1692 — Visage représentatif choisi par l'utilisateur (vue de gestion) : il doit être attribué à cette personne.
+- *struct* `pub PersonDeleteInfo` · L1705 — Ce que la suppression d'une personne touche (fenêtre d'alerte) : visages encore rattachés et photos qui les portent.
+- `pub person_delete_info` · L1712
+- `pub delete_person` · L1732 — Supprime une personne et ses caractéristiques de reconnaissance (ses visages confirmés ne servent plus de référence). Ses visages restants
+- `delete_person_rows` · L1741 — Suppression d'une personne en base (voir `delete_person`), dans la transaction de l'appelant.
+- `merge_rows` · L1760 — Fusion en base (voir `merge_persons`), dans la transaction de l'appelant.
+- `undo_merge_rows` · L1793 — Annulation en base (voir `undo_person_merge`), dans la transaction de l'appelant. `person` : nom, clé du nom, mot-clé lié, visage représent…
+- *struct* `pub MergeResult` · L1828 — Résultat d'une fusion : identifiant du journal (pour l'annuler) et nombre de visages passés à la personne gardée.
+- `pub merge_persons` · L1837 — Fusionne `from_person_id` dans `into_person_id` : les visages de la première passent à la seconde (à réécrire : nom des zones et mot-clé
+- *struct* `pub MergeInfo` · L1852 — Fusion annulable, absorbée par une personne (menu de cette personne).
+- `pub get_person_merges` · L1860
+- `pub undo_person_merge` · L1881 — Annule une fusion : la personne absorbée est recréée (même identifiant, nom, masquage ; mot-clé lié s'il existe encore et n'a pas été relié
+- `pub get_persons_without_faces` · L1903 — Personnes sans aucun visage attribué (« Nettoyer les personnes sans visage », Paramètres > Visages) : (identifiant, nom affiché).
+- `pub delete_persons` · L1918 — Supprime plusieurs personnes (nettoyage), comme `delete_person`. Renvoie le nombre de personnes supprimées.
+- `pub add_manual_face` · L1936 — Ajoute une zone dessinée à la main sur une photo (`rect` : x, y, w, h normalisés, repère de l'image STOCKÉE) pour la personne désignée
+- `pub delete_faces` · L1969 — Supprime des zones de visage (plein écran) : les photos dont une zone nommée disparaît sont à réécrire. Un visage détecté supprimé peut
+- `pub person_covers_dir` · L1985 — Dossier des vignettes de la vue Personnes (dans les données de l'application, déplacé avec elles).
+- `remove_person_covers` · L1990 — Supprime les vignettes d'une personne, sauf `keep` (la vignette à jour).
+- `pub get_person_cover` · L2005 — Vignette d'une personne pour la vue Personnes : son visage représentatif (choisi, à défaut le plus grand), recadré en carré autour du visage
+- `render_face_cover` · L2035 — Recadre le visage `rect` (normalisé, repère de l'image stockée) dans un carré de 1,6 fois son plus grand côté, depuis l'original décodé à u…
+- `default_true` · L2073
+- *struct* `pub FaceCropSpec` · L2079
+- `is_jpeg_path` · L2091
+- `pub render_face_crops_bytes` · L2100 — Decodes `source` once in read-only mode (JPEG via DCT scaling, RAW via embedded JPEG preview or existing `raw_previews/` file,
+- `pub render_face_crops` · L2234
 
 ## geolocation.rs (18)
 
@@ -964,7 +969,7 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `get_cached_thumbnail_paths` · L453 — Cached thumbnail lookup, batched: one IPC round trip for many thumbnails. `async` so the disk
 - *struct* `GeneratedThumbnail` · L463
 - `generate_thumbnail` · L480
-- `raw_preview_cache_file` · L507 — Les aperçus (RAW, HEIC, vidéo) ont le même nom de cache que les miniatures (chemin, taille, date du fichier), dans leur propre dossier.
+- `pub raw_preview_cache_file` · L507 — Les aperçus (RAW, HEIC, vidéo) ont le même nom de cache que les miniatures (chemin, taille, date du fichier), dans leur propre dossier.
 - *struct* `pub ImageCacheDirs` · L513 — Dossiers du cache d'images (miniatures, aperçus extraits des RAW / HEIC / vidéos).
 - `pub ImageCacheDirs::of` · L519
 - `pub keep_cached_images` · L527 — Écriture de métadonnées seules (note, couleur, mots-clés, titre, zones de visage…) : l'image ne change pas, mais la taille et la date du
@@ -1123,15 +1128,15 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `file_uri` · L3334 — URI « file:/// » avec caractères spéciaux encodés en %XX (ex. /home/x/a b.jpg -> file:///home/x/a%20b.jpg).
 - `pub init_catalog` · L3349 — Opens the core SQLite pool (`db::init_core`) and initializes every feature module's schema.
 - `main` · L3398
-- `move_file_or_copy` · L3756 — Fonctions de déplacmeents des fichiers de base
-- `copy_dir_recursive` · L3777 — `durable`: each copy is flushed to the disk (see `copy_durably`), for data that cannot be rebuilt once the old location is removed.
-- `remove_storage` · L3795 — Supprime les fichiers et dossiers de données d'un dossier de stockage (au mieux : un échec est tracé, rien n'est jamais bloquant).
-- `copy_storage` · L3812 — Copie (sans rien supprimer à la source) la base et les dossiers de données vers `to`. La base est copiée pendant qu'une transaction d'écrit…
-- *struct* `StorageLocationInfo` · L3840
-- `get_storage_location` · L3847
-- `canonicalize_or_nearest_ancestor` · L3858 — Canonicalizes `path` if it exists, or canonicalizes its nearest existing ancestor and appends the remaining
-- `validate_storage_target_dir` · L3893 — Rejects any storage target equal to, inside, or an ancestor of `current_base`
-- `change_storage_location` · L3915
+- `move_file_or_copy` · L3757 — Fonctions de déplacmeents des fichiers de base
+- `copy_dir_recursive` · L3778 — `durable`: each copy is flushed to the disk (see `copy_durably`), for data that cannot be rebuilt once the old location is removed.
+- `remove_storage` · L3796 — Supprime les fichiers et dossiers de données d'un dossier de stockage (au mieux : un échec est tracé, rien n'est jamais bloquant).
+- `copy_storage` · L3813 — Copie (sans rien supprimer à la source) la base et les dossiers de données vers `to`. La base est copiée pendant qu'une transaction d'écrit…
+- *struct* `StorageLocationInfo` · L3841
+- `get_storage_location` · L3848
+- `canonicalize_or_nearest_ancestor` · L3859 — Canonicalizes `path` if it exists, or canonicalizes its nearest existing ancestor and appends the remaining
+- `validate_storage_target_dir` · L3894 — Rejects any storage target equal to, inside, or an ancestor of `current_base`
+- `change_storage_location` · L3916
 
 ## model_files.rs (11)
 
@@ -1709,7 +1714,7 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `pub resize_area` · L645 — Réduction par moyenne des aires (séparable : horizontal puis vertical).
 - `pub apply_orientation` · L682 — Applique l'orientation EXIF (2 = miroir horizontal, 3 = 180°, 4 = miroir vertical, 5 = transposition,
 - `pub encode_jpeg_bytes` · L706 — Encodes an RGB buffer as JPEG bytes in memory with optimized Huffman tables (zero disk writes).
-- `encode_jpeg_bytes_fast` · L717 — Fast single-pass RAM JPEG encoding (skips 2-pass Huffman optimization for transient import thumbnails).
+- `pub encode_jpeg_bytes_fast` · L717 — Fast single-pass RAM JPEG encoding (skips 2-pass Huffman optimization for transient import thumbnails).
 - `jpeg_sof_dimensions` · L728 — Reads (width, height) from the first SOF marker of an in-memory JPEG without decoding pixels.
 - `jpeg_exif_tiff_slice` · L741
 - *struct* `TiffEndian` · L748

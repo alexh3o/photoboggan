@@ -714,7 +714,7 @@ pub(crate) fn encode_jpeg_bytes(rgb: &[u8], width: usize, height: usize, quality
 }
 
 /// Fast single-pass RAM JPEG encoding (skips 2-pass Huffman optimization for transient import thumbnails).
-fn encode_jpeg_bytes_fast(rgb: &[u8], width: usize, height: usize, quality: u8) -> Result<Vec<u8>, String> {
+pub(crate) fn encode_jpeg_bytes_fast(rgb: &[u8], width: usize, height: usize, quality: u8) -> Result<Vec<u8>, String> {
     let mut buffer = Vec::new();
     let mut encoder = Encoder::new(&mut buffer, quality);
     encoder.set_optimized_huffman_tables(false);

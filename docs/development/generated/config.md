@@ -30,6 +30,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `faceDetection` | `false` | faces-panel.js |
 | `facePersonRoot` | `""` | faces-panel.js |
 | `faceReading` | `true` | faces-panel.js |
+| `faceReviewMinResolution` | `0` | faces-grid.js |
 | `faceScanSubfolders` | `false` | faces-panel.js |
 | `faceSettings` | `{"scanRaw":false,"minSizePermille":6,"minConfiden…` | faces-panel.js |
 | `facesViewSort` | `"grid"` | faces-grid.js |
@@ -150,7 +151,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 
 ## Translations
 
-- Languages: en (2291 keys), es (2291 keys), fr (2291 keys)
+- Languages: en (2293 keys), es (2293 keys), fr (2293 keys)
 - es.json: 0 key(s) of en.json missing (shown in English): none
 - es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none

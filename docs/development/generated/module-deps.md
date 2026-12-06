@@ -19,10 +19,10 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `face_detect` | db, face_models, face_recognize, faces, heif, keywords, main, onnx_runtime, runtime, thumbnails, video | exif, faces |
 | `face_models` | main, model_files, runtime | face_detect, semantic, semantic_keywords, semantic_models, semantic_search |
 | `face_recognize` | faces, keywords, semantic_search | face_detect, faces |
-| `faces` | db, exif, face_detect, face_recognize, keywords, main, privacy, thumbnails | exif, exiftool, face_detect, face_recognize, keywords, library_sync |
+| `faces` | db, exif, face_detect, face_recognize, heif, keywords, main, orientation, privacy, runtime, thumbnails | exif, exiftool, face_detect, face_recognize, keywords, library_sync |
 | `geolocation` | db, exif, exiftool, keywords, library_sync, main | keywords |
 | `hash_tasks` | db, duplicates, library_sync, main, phash, runtime, semantic, similar, thumbnails | — |
-| `heif` | thumbnails | exif, exiftool, face_detect, integrity, orientation, resize, thumbnails |
+| `heif` | thumbnails | exif, exiftool, face_detect, faces, integrity, orientation, resize, thumbnails |
 | `import` | db, duplicates, import_platform | — |
 | `import_platform` | — | import |
 | `integrity` | db, duplicates, heif, main, phash, similar | semantic |
@@ -31,14 +31,14 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `main` | — | albums, batch_rename, exiftool, face_detect, face_models, faces, geolocation, hash_tasks, integrity, keywords, library_sync, phash, privacy, private_maps, resize, rights, semantic, semantic_keywords, semantic_models, semantic_search, similar, stats, test_support, update_check |
 | `model_files` | — | face_models, semantic_models, update_check |
 | `onnx_runtime` | — | face_detect, semantic, semantic_search |
-| `orientation` | exif, exiftool, heif, thumbnails, video | exif, thumbnails |
+| `orientation` | exif, exiftool, heif, thumbnails, video | exif, faces, thumbnails |
 | `phash` | main | hash_tasks, integrity, semantic, similar, stats |
 | `place_search` | exif, runtime | — |
 | `privacy` | keywords, main | albums, db, duplicates, faces, keywords, rights |
 | `private_maps` | db, main, runtime | — |
 | `resize` | exif, exiftool, heif, main, thumbnails | — |
 | `rights` | exif, main, privacy | — |
-| `runtime` | — | batch_rename, duplicates, face_detect, face_models, hash_tasks, keywords, place_search, private_maps, semantic, semantic_models, similar, update_check |
+| `runtime` | — | batch_rename, duplicates, face_detect, face_models, faces, hash_tasks, keywords, place_search, private_maps, semantic, semantic_models, similar, update_check |
 | `scan` | db | — |
 | `semantic` | db, duplicates, face_models, integrity, keywords, main, onnx_runtime, phash, runtime, semantic_models, semantic_search, similar, thumbnails | duplicates, hash_tasks, semantic_models, semantic_search, similar |
 | `semantic_keywords` | face_models, keywords, main, semantic_models, semantic_search | keywords, library_sync, semantic_search |
@@ -68,7 +68,7 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `duplicates-modal` | duplicates, i18n, raw-settings | duplicates-view, main |
 | `duplicates-settings` | duplicates-view, i18n, metadata-writes, photo-actions, semantic-settings, settings-defaults | duplicates-view, import-view, list-view, main, semantic-settings |
 | `duplicates-view` | albums-panel, duplicate-names, duplicates, duplicates-modal, duplicates-settings, format-filters, i18n, metadata-writes, raw-settings | duplicates-settings, import-view, list-view, main, semantic-settings |
-| `faces-grid` | faces-panel, i18n, metadata-writes, settings-defaults, undo | main, semantic-results |
+| `faces-grid` | faces-panel, format-filters, i18n, metadata-writes, settings-defaults, undo | main, semantic-results |
 | `faces-panel` | filter-suggest, filter-tags, i18n, metadata-writes, photo-actions, settings-defaults, sidebar-search, undo | faces-grid, fullscreen, import-view, list-view, main, persons-view, setup-wizard, stats |
 | `file-dates` | i18n | main |
 | `file-kinds` | format-filters | fullscreen, list-view, main, photo-actions, preview-zoom, undo |
@@ -77,7 +77,7 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `find-raw` | raw-settings, shooting-filters | find-raw-mode, main |
 | `find-raw-mode` | albums-panel, date-filter, find-raw, i18n, raw-settings | main |
 | `folder-tree` | albums-panel, i18n, metadata-writes, photo-actions, settings-defaults, sidebar-search, sticky-folders | main |
-| `format-filters` | filter-suggest, filter-tags, i18n | duplicates-view, file-kinds, list-view, main, stats |
+| `format-filters` | filter-suggest, filter-tags, i18n | duplicates-view, faces-grid, file-kinds, list-view, main, stats |
 | `fullscreen` | date-filter, faces-panel, file-kinds, histogram, i18n, preview-zoom, settings-defaults, slideshow | main |
 | `geo-tools` | i18n, metadata-writes, photo-actions | main |
 | `guide` | i18n | main |

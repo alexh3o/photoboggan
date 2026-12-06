@@ -62,14 +62,14 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L21–L454 | 434 | DUPLICATES |
 | L455–L477 | 23 | INITIALIZATION |
 
-## src/faces-grid.js (1121 lines)
+## src/faces-grid.js (1384 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L273–L614 | 342 | FILTRE, GROUPES ET DISPOSITION |
-| L615–L764 | 150 | SÉLECTION |
-| L765–L1015 | 251 | BARRE D'OUTILS : FILTRE PAR STATUT, ACTIONS |
-| L1016–L1121 | 106 | INITIALISATION |
+| L469–L859 | 391 | FILTRE, GROUPES ET DISPOSITION |
+| L860–L1009 | 150 | SÉLECTION |
+| L1010–L1260 | 251 | BARRE D'OUTILS : FILTRE PAR STATUT, ACTIONS |
+| L1261–L1384 | 124 | INITIALISATION |
 
 ## src/faces-panel.js (1950 lines)
 
@@ -358,7 +358,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L329–L413 | 85 | Photos à scanner |
 | L414–L787 | 374 | Scan et enregistrement |
 
-## src-tauri/src/faces.rs (2065 lines)
+## src-tauri/src/faces.rs (2269 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -366,12 +366,13 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L64–L326 | 263 | Lecture des zones dans un paquet XMP |
 | L327–L589 | 263 | Base de données |
 | L590–L816 | 227 | Commandes de l'interface |
-| L817–L1372 | 556 | Vue Visages (lot 3) : liste des visages, statut de scan, révision |
-| L1373–L1605 | 233 | Écriture dans les fichiers (lot 4) : zones de visage et mots-clés des personnes (spec §6.2 à §6.4) |
-| L1606–L1636 | 31 | Regroupement des visages inconnus (lot 5b, spec §5.3) |
-| L1637–L1749 | 113 | Gestion des personnes (lot 5a) : renommer, masquer, visage représentatif, supprimer, vignette de la vue Personnes |
-| L1750–L1921 | 172 | Fusion de personnes et nettoyage (lot 5c, spec §8 et §9.5) |
-| L1922–L2057 | 136 | Zones dessinées à la main en plein écran (lot 5c, spec §9.4) |
+| L817–L1377 | 561 | Vue Visages (lot 3) : liste des visages, statut de scan, révision |
+| L1378–L1610 | 233 | Écriture dans les fichiers (lot 4) : zones de visage et mots-clés des personnes (spec §6.2 à §6.4) |
+| L1611–L1641 | 31 | Regroupement des visages inconnus (lot 5b, spec §5.3) |
+| L1642–L1754 | 113 | Gestion des personnes (lot 5a) : renommer, masquer, visage représentatif, supprimer, vignette de la vue Personnes |
+| L1755–L1926 | 172 | Fusion de personnes et nettoyage (lot 5c, spec §8 et §9.5) |
+| L1927–L2062 | 136 | Zones dessinées à la main en plein écran (lot 5c, spec §9.4) |
+| L2063–L2261 | 199 | On-the-fly RAM-only face crops for Faces Review (zero disk writes) |
 
 ## src-tauri/src/hash_tasks.rs (913 lines)
 
@@ -420,11 +421,11 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L258–L730 | 473 | Écriture des mots-clés dans les fichiers |
 | L731–L1016 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
 
-## src-tauri/src/main.rs (4017 lines)
+## src-tauri/src/main.rs (4018 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L3106–L4009 | 904 | Programs allowed for "Open with" |
+| L3106–L4010 | 905 | Programs allowed for "Open with" |
 
 ## src-tauri/src/phash.rs (201 lines)
 

@@ -134,6 +134,8 @@
   "facePersonRoot": "",
   // Order of the faces inside a group of the Faces view: "grid" (as the photos of the main grid) | "score" (most similar first).
   "facesViewSort": "grid",
+  // Minimum face crop resolution (px) in Faces view before re-cropping from the original in RAM: 0 (disabled) | 64 | 96 | 120.
+  "faceReviewMinResolution": 0,
 
   // ---------------------------------------------------------------- Settings: Content search
   // Content search (local AI, SigLIP 2): off until the user enables it and installs the model.

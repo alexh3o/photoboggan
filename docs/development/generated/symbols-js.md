@@ -297,69 +297,80 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `export mergeGroups(parts)` · L225
 - `export firstPathOf(members)` · L259 — Smallest path of a group, used to order groups by path.
 
-## src/faces-grid.js (61)
+## src/faces-grid.js (72)
 
-- `export fillSortButton(button, sortMode)` · L80 — Icon, "Sort:" prefix (shown only with "Show all labels", see faces.css) and the current mode. Both modes are laid out in the same grid cell,
-- `renderSortButton()` · L95
-- `view()` · L101
-- `scroller()` · L102
-- `content()` · L103
-- `loadOrigins()` · L105
-- `renderOriginFilters()` · L113
-- `toggleClusters()` · L133
-- `loadStatuses()` · L160
-- `saveStatuses()` · L168
-- `export isFacesViewOpen()` · L172
-- `export hasFaceSelection()` · L177 — Des visages sont sélectionnés : une lettre tapée commence un nom (la touche G n'ouvre alors pas le guide, voir main.js).
-- `export openFacesView(statuses = null)` · L182 — Ouvre la vue Visages ; `statuses` (facultatif) : statuts à afficher (ex. depuis la section Personnes, « À valider »).
-- `export closeFacesView()` · L198
-- `export toggleFacesView()` · L213
-- `export requestCloseFacesView()` · L219 — Quitte la vue en demandant quoi faire des visages en attente d'écriture (comme à la fermeture de l'application) : les écrire, les laisser en
-- `export reloadFacesView()` · L255 — Recharge les visages des photos affichées (changement de dossier ou de filtre, scan terminé, action de révision). Défilement conservé.
-- `shownName(face)` · L277 — ==========================================
-- `scopedFaces()` · L282 — Visages concernés avant les filtres de statut et d'origine : ceux en attente d'écriture (mode « Visages en attente ») ; sinon, si des perso…
-- `groupOf(face)` · L289
-- `readTileMetrics()` · L308 — Valeurs CSS en px (toute unité, rem compris) : mesurées sur un élément temporaire de la vue.
-- `rebuild()` · L325
-- `updateEmptyState()` · L415 — Vue vide : message centré selon la cause. Aucun visage dans les photos affichées (le plus souvent un dossier sélectionné dans l'arbre) ;
-- `renderVisible()` · L425
-- `clearSticky()` · L457
-- `stickyLayer()` · L462 — Les titres collants vivent dans une couche posée par-dessus la zone de défilement, et non dans son contenu : ils ne défilent donc pas avec
-- `placeSticky(level, item, y, scrollTop)` · L474
-- `updateStickySeparator(scrollTop)` · L484
-- `createStatusBar(item)` · L505 — Bande verticale colorée à gauche d'une ligne de vignettes (couleur de l'état commun aux visages de la ligne).
-- `countBadge(count)` · L512 — Compteur d'un titre de groupe ou d'une pastille : même présentation partout, sans parenthèses.
-- `chipContent(label, count)` · L519
-- `createSeparator(item)` · L526
-- `createTile(face)` · L567
-- `loadCrop(element, face)` · L591 — Vignette : la zone du visage (orientée comme la miniature), élargie et rendue carrée, découpée dans la miniature en cache.
-- `onTileClick(face, event)` · L620 — ==========================================
-- `lastSelectedId()` · L638 — Dernier visage sélectionné dans le temps (encore sélectionné), sinon le premier affiché ; null sans sélection.
-- `photoKeyOf(photoIds)` · L647
-- `selectionChanged()` · L651 — Après tout changement de sélection (clic, Ctrl + A, titre de groupe, Échap, clic dans le vide) : vignettes, barre d'actions, et sélection d…
-- `export restoreFaceSelection(photoIds)` · L665 — La sélection de photos a été rétablie (« Annuler » à la question des modifications en attente) : la sélection de visages revient à la
-- `moveFaceSelection(step)` · L687 — Left / Right arrow: the selection moves to the previous / next face in display order (a single face stays selected; without selection, the
-- `moveFaceRow(step)` · L696 — Up / Down arrow: same column in the previous / next row of tiles (the last tile of a shorter row). Rows never mix groups or states, so a
-- `selectOnly(face)` · L722
-- `revealFace(id)` · L731 — Scrolls the grid just enough to show the row of a face, leaving room for the sticky group titles (two levels) above it.
-- `clearSelection()` · L739
-- `positionActionBar()` · L747 — Barre d'actions verticale (à droite) : son haut est aligné avec la dernière vignette sélectionnée dans le temps ; elle suit donc la sélecti…
-- `selectedFaces()` · L761
-- `renderStatusFilters()` · L768 — ==========================================
-- `updateToolbar()` · L794
-- `useAsCover()` · L819 — « Visage représentatif » : ce visage devient l'image de sa personne (section et vue Personnes ; vignette régénérée depuis la photo d'origin…
-- `updateWriteButton()` · L834 — « Écrire dans les fichiers » (toujours présent, grisé pendant une écriture ou sans rien à écrire) suivi, s'il y a des visages en attente de
-- `setPendingMode(enabled)` · L845 — Bouton « N photos » : bascule entre les visages à écrire de toute la photothèque et ceux des photos affichées.
-- `writeFaces()` · L859
-- `viewPhotoIds()` · L865 — Photos de la vue : celles dont les visages sont à écrire (mode « Visages en attente »), sinon celles de la grille des photos.
-- `recognizeAndRefresh(photoIds)` · L869 — Réattribution des autres visages des photos de la vue (après une action), puis rechargement de la section Personnes et de cette vue.
-- `eligibleTargets(command, targets)` · L893 — Filters `targets` to faces that the command actually modifies so snapshot and undo breakdown counts stay accurate on mixed selections.
-- `snapshotFaces(targets)` · L913 — State of the faces before an action (null if it cannot be read: the action then simply cannot be undone).
-- `singleName(targets)` · L923 — The only person named by the faces, or null when there are none or several.
-- `announceAction(command, targets, snapshots, name, breakdown)` · L929 — Toast "Face of Alex confirmed on 32 photos" with Undo + History actions, and pushes the entry onto the Faces undo stack.
-- `runAction(command, extraArgs = {})` · L964 — Action de révision sur les visages sélectionnés, puis réattribution des autres visages et rechargement.
-- `nameSelection(typed = null)` · L990 — Nommer les visages sélectionnés (fenêtre partagée avec le plein écran : faces-panel.js, promptPersonName). `typed` : premier caractère tapé
-- `export initFacesGrid(hostApi)` · L1021 — ==========================================
+- `export fillSortButton(button, sortMode)` · L81 — Icon, "Sort:" prefix (shown only with "Show all labels", see faces.css) and the current mode. Both modes are laid out in the same grid cell,
+- `renderSortButton()` · L96
+- `loadMinCropResolution()` · L118
+- `hdCropFormatKind(path)` · L123
+- `hdCropKey(face)` · L131
+- `cropSideInImage(face, orientation, imgW, imgH)` · L133
+- `origCropSide(face)` · L138
+- `getHdCropCached(key)` · L145
+- `setHdCropCached(key, url)` · L153
+- `clearHdCropCache()` · L167
+- `scheduleHdCropPump()` · L180
+- `applyHdCropToElement(element, url)` · L188
+- `pumpHdCropQueue()` · L194
+- `view()` · L296
+- `scroller()` · L297
+- `content()` · L298
+- `loadOrigins()` · L300
+- `renderOriginFilters()` · L308
+- `toggleClusters()` · L328
+- `loadStatuses()` · L355
+- `saveStatuses()` · L363
+- `export isFacesViewOpen()` · L367
+- `export hasFaceSelection()` · L372 — Des visages sont sélectionnés : une lettre tapée commence un nom (la touche G n'ouvre alors pas le guide, voir main.js).
+- `export openFacesView(statuses = null)` · L377 — Ouvre la vue Visages ; `statuses` (facultatif) : statuts à afficher (ex. depuis la section Personnes, « À valider »).
+- `export closeFacesView()` · L393
+- `export toggleFacesView()` · L409
+- `export requestCloseFacesView()` · L415 — Quitte la vue en demandant quoi faire des visages en attente d'écriture (comme à la fermeture de l'application) : les écrire, les laisser en
+- `export reloadFacesView()` · L451 — Recharge les visages des photos affichées (changement de dossier ou de filtre, scan terminé, action de révision). Défilement conservé.
+- `shownName(face)` · L473 — ==========================================
+- `scopedFaces()` · L478 — Visages concernés avant les filtres de statut et d'origine : ceux en attente d'écriture (mode « Visages en attente ») ; sinon, si des perso…
+- `groupOf(face)` · L485
+- `readTileMetrics()` · L504 — Valeurs CSS en px (toute unité, rem compris) : mesurées sur un élément temporaire de la vue.
+- `rebuild()` · L521
+- `updateEmptyState()` · L612 — Vue vide : message centré selon la cause. Aucun visage dans les photos affichées (le plus souvent un dossier sélectionné dans l'arbre) ;
+- `renderVisible()` · L622
+- `clearSticky()` · L654
+- `stickyLayer()` · L659 — Les titres collants vivent dans une couche posée par-dessus la zone de défilement, et non dans son contenu : ils ne défilent donc pas avec
+- `placeSticky(level, item, y, scrollTop)` · L671
+- `updateStickySeparator(scrollTop)` · L681
+- `createStatusBar(item)` · L702 — Bande verticale colorée à gauche d'une ligne de vignettes (couleur de l'état commun aux visages de la ligne).
+- `countBadge(count)` · L709 — Compteur d'un titre de groupe ou d'une pastille : même présentation partout, sans parenthèses.
+- `chipContent(label, count)` · L716
+- `createSeparator(item)` · L723
+- `createTile(face)` · L764
+- `loadCrop(element, face, tileNode)` · L789 — Vignette : la zone du visage (orientée comme la miniature), élargie et rendue carrée, découpée dans la miniature en cache.
+- `onTileClick(face, event)` · L865 — ==========================================
+- `lastSelectedId()` · L883 — Dernier visage sélectionné dans le temps (encore sélectionné), sinon le premier affiché ; null sans sélection.
+- `photoKeyOf(photoIds)` · L892
+- `selectionChanged()` · L896 — Après tout changement de sélection (clic, Ctrl + A, titre de groupe, Échap, clic dans le vide) : vignettes, barre d'actions, et sélection d…
+- `export restoreFaceSelection(photoIds)` · L910 — La sélection de photos a été rétablie (« Annuler » à la question des modifications en attente) : la sélection de visages revient à la
+- `moveFaceSelection(step)` · L932 — Left / Right arrow: the selection moves to the previous / next face in display order (a single face stays selected; without selection, the
+- `moveFaceRow(step)` · L941 — Up / Down arrow: same column in the previous / next row of tiles (the last tile of a shorter row). Rows never mix groups or states, so a
+- `selectOnly(face)` · L967
+- `revealFace(id)` · L976 — Scrolls the grid just enough to show the row of a face, leaving room for the sticky group titles (two levels) above it.
+- `clearSelection()` · L984
+- `positionActionBar()` · L992 — Barre d'actions verticale (à droite) : son haut est aligné avec la dernière vignette sélectionnée dans le temps ; elle suit donc la sélecti…
+- `selectedFaces()` · L1006
+- `renderStatusFilters()` · L1013 — ==========================================
+- `updateToolbar()` · L1039
+- `useAsCover()` · L1064 — « Visage représentatif » : ce visage devient l'image de sa personne (section et vue Personnes ; vignette régénérée depuis la photo d'origin…
+- `updateWriteButton()` · L1079 — « Écrire dans les fichiers » (toujours présent, grisé pendant une écriture ou sans rien à écrire) suivi, s'il y a des visages en attente de
+- `setPendingMode(enabled)` · L1090 — Bouton « N photos » : bascule entre les visages à écrire de toute la photothèque et ceux des photos affichées.
+- `writeFaces()` · L1104
+- `viewPhotoIds()` · L1110 — Photos de la vue : celles dont les visages sont à écrire (mode « Visages en attente »), sinon celles de la grille des photos.
+- `recognizeAndRefresh(photoIds)` · L1114 — Réattribution des autres visages des photos de la vue (après une action), puis rechargement de la section Personnes et de cette vue.
+- `eligibleTargets(command, targets)` · L1138 — Filters `targets` to faces that the command actually modifies so snapshot and undo breakdown counts stay accurate on mixed selections.
+- `snapshotFaces(targets)` · L1158 — State of the faces before an action (null if it cannot be read: the action then simply cannot be undone).
+- `singleName(targets)` · L1168 — The only person named by the faces, or null when there are none or several.
+- `announceAction(command, targets, snapshots, name, breakdown)` · L1174 — Toast "Face of Alex confirmed on 32 photos" with Undo + History actions, and pushes the entry onto the Faces undo stack.
+- `runAction(command, extraArgs = {})` · L1209 — Action de révision sur les visages sélectionnés, puis réattribution des autres visages et rechargement.
+- `nameSelection(typed = null)` · L1235 — Nommer les visages sélectionnés (fenêtre partagée avec le plein écran : faces-panel.js, promptPersonName). `typed` : premier caractère tapé
+- `export initFacesGrid(hostApi)` · L1266 — ==========================================
 
 ## src/faces-panel.js (111)
 
