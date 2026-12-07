@@ -60,16 +60,16 @@
 ### C. Métadonnées
 
 - **Écriture via ExifTool uniquement** : tout nouveau champ écrit va dans `exiftool.rs` (`metadata_args`) et dans la relecture de vérification (`recipes.md` §3). ExifTool introuvable : écriture refusée. Préserver les régions MWG non-visage lors de l'écriture des visages.
-- **Cibles** : JPEG et HEIC/HEIF dans le fichier ; le reste dans un sidecar. Les noms de sidecars ne sont construits que par `sidecar_target` / `read_sidecar` / `sidecar_candidates` ; un `photo.xmp` partagé avec une autre image n'est jamais écrit ; une image ne lit qu'un sidecar. Champs écrits et règles : `modules/metadata-read-write.md`, `invariants.md` §2.
+- **Cibles** : par défaut, JPEG et HEIC/HEIF dans le fichier, le reste dans un sidecar ; si `metadataSidecarOnly` est actif, tout va en sidecar `.xmp` seul (Option B sur 1re écriture JPEG/HEIC : copie `-XMP:All` + amorçage selon la priorité de lecture, sans EXIF appareil/GPS), et un sidecar existant fait foi à la lecture. Nommage configurable (`sidecarNaming` : `photo.ext.xmp` ou `photo.xmp` partagé entre fichiers de même stem), construit uniquement par `sidecar_target` / `read_sidecar` / `sidecar_candidates` ; une image ne lit qu'un sidecar. Règles détaillées : `modules/metadata-read-write.md`, `invariants.md` §2.
 - **Priorités de lecture** réglables (`set_metadata_read_order`) : la première source qui a une donnée l'emporte, une valeur 0 est une réponse ; un nouvel ordre ne vaut que pour les fichiers relus.
 - **Mots-clés** : seul le dernier niveau d'un chemin est actif ; noms interdits `/`, `|`, `,`. Après toute écriture, le fichier est relu et la base reflète la relecture.
-- **Rotation sans perte** : seule la balise d'orientation change ; HEIC/HEIF et vidéos exclus ; ce que la WebView n'applique pas passe par `view_fix`.
+- **Rotation sans perte** : seule la balise d'orientation change ; HEIC/HEIF et vidéos exclus ; refusée sur `photo.xmp` partagé si un fichier de même stem dans le même dossier a une orientation EXIF différente (`shared_sidecar_exif_conflict`) ; ce que la WebView n'applique pas passe par `view_fix`.
 
 ### D. Protection des Photos
 
 - Ne jamais toucher aux données image : seules les métadonnées changent ; préserver les métadonnées non concernées.
 - Toute modification passe par un fichier temporaire puis un remplacement : jamais de fichier partiellement écrit. ExifTool : toujours `-overwrite_original` (jamais `_in_place`) ; après un échec, ne supprimer `<fichier>_exiftool_tmp` **que si l'original existe encore** (sinon c'est la seule copie : `recover_after_failure`).
-- Pas d'écritures concurrentes sur un même fichier (`exiftool::path_lock`). Un échec d'écriture n'est jamais présenté comme un succès.
+- Pas d'écritures concurrentes sur un même fichier ou sidecar partagé (`exiftool::path_lock`, par `(dossier, stem)`). Un échec d'écriture n'est jamais présenté comme un succès.
 
 ### E. Tâches longues
 

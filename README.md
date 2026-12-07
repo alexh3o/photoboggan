@@ -66,7 +66,7 @@ Contributing at the moment can be done by:
 
   - Cross-drive moves are **checksum-verified** before removing originals (toggleable in Settings).
   - Built-in **Integrity Check** scans folders for corrupted files (JPEG, PNG, WebP, HEIC, RAW previews) while generating missing thumbnails in the same pass; it can also compute duplicate hashes while files are already decoded.
-  - Full interoperability with **digiKam, Lightroom, ACDSee, Windows Photos**, and OS file managers: writes standard embedded XMP/IPTC (JPEG), **in-place XMP in HEIC/HEIF**, or `.xmp` sidecars (RAW, PNG, video), with configurable read priority between formats and writes handled by **ExifTool**.
+  - Full interoperability with **digiKam, Lightroom, ACDSee, Capture One, Windows Photos**, and OS file managers: writes standard embedded XMP/IPTC (JPEG), **in-place XMP in HEIC/HEIF**, or `.xmp` sidecars (RAW, PNG, video) — plus an optional **XMP sidecar-only mode** that leaves all original image files untouched, and configurable sidecar naming (`photo.ext.xmp` or shared `photo.xmp`), with configurable read priority between formats and writes handled by **ExifTool**.
 
 - 🔒 **100% local by default, with an explicit Offline Mode**
   Your photos never leave your computer. Online features (map tiles, place search, model downloads, update checks) are strictly opt-in, **local model/map imports work fully offline**, and flipping **Offline Mode** in Settings blocks all network connections across the app.
@@ -122,7 +122,7 @@ Contributing at the moment can be done by:
 - 🛠️ **Complete toolkit & customizable UI**
 
   - **Flexible workspace**: square, framed, **justified** (uncropped), or **masonry** layouts; a **List panel** with customizable columns and up to 9 sort levels synchronized with the grid; sticky parent folders & `Ctrl+Click` multi-folder selection; guided **first-launch setup wizard**; system/dark/light themes, bundled fonts, text/UI scaling, auto-hiding toolbar (`T`), immersive mode (`F11`), and searchable shortcut guide (`G`).
-  - **Inspection & batch tools**: fullscreen info overlay, **live histogram & clipped shadows/highlights**, slideshow, **batch rename** with recipes and variables, **batch resize** (preserving color profiles, metadata, rotated face regions, and optional folder hierarchy), copy originals to the OS clipboard, per-type **"Open with"**, and filterable **Collection Statistics**.
+  - **Inspection & batch tools**: fullscreen info overlay, **live histogram & clipped shadows/highlights**, slideshow, **batch rename** with recipes and variables, **batch resize** (preserving color profiles, metadata, rotated face regions, optional `.xmp` sidecar copy, and optional folder hierarchy), copy originals (and optionally their `.xmp` sidecars) to the OS clipboard, per-type **"Open with"**, and filterable **Collection Statistics**.
   - **Full control**: **movable data folder** (database, thumbnails, models, offline maps — put it on an SSD!) and a full task queue manager with pause/cancel/ETA plus a low-priority background lane for analysis and hashing.
 
 

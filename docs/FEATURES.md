@@ -27,6 +27,8 @@ So photoboggan is made for the hobbyist and family photographer and intends to o
 
 # Features
 
+This listing is meant to be an exhaustive list of features for reference, it is not really meant for reading but rather for searches when questions occur.
+
 ## Browsing, Viewing & Formats
 
 - **200k+ photo collections**, staying nearly instant after initial indexing thanks to:
@@ -149,7 +151,7 @@ So photoboggan is made for the hobbyist and family photographer and intends to o
 
 - View geotagged photos in the **Info panel map widget** (one-click copy of decimal coordinates, private-place padlock) or in full **Map mode** (with bundled light/dark styles, refreshable or resettable)
 - **Drag & drop** or **right-click** (*Place selection here*) to assign pending positions, with overwrite confirmation, plus **grid filtering by visible map area** (saveable in smart albums)
-- **Erase geolocation** (with local backup in the catalogue to allow restore; safely refuses EXIF GPS removal on sidecar formats where the original would remain geotagged)
+- **Erase geolocation** (with local backup in the catalogue to allow restore; safely refuses EXIF GPS removal on sidecar formats — or on JPEG/HEIC when XMP sidecar-only mode is enabled — where the original would remain geotagged)
 - **Download map zones** or **import offline MBTiles files** (100% offline, with automatic real tile-footprint shape), and toggle any zone between **Private** and standard **Offline map**. Private zones** are strictly offline map tiles that never fall back to remote tile providers.
 - **Place search** *(when internet connection is enabled)*
 
@@ -165,25 +167,25 @@ So photoboggan is made for the hobbyist and family photographer and intends to o
 
 ## Metadata Engine & File Safety
 
-- **Embedded metadata writing with ExifTool** (bundled or custom executable ≥ 12.00, using a persistent process pool): writes XMP, IPTC (recomputing IPTC Digest), and EXIF **in-container for JPEG and HEIC/HEIF**, and `.xmp` sidecars for other formats, preserving `lang-alt` translations and refusing symlinks or read-only files
+- **Embedded or XMP sidecar-only metadata writing with ExifTool** (bundled or custom executable ≥ 12.00, using a persistent process pool): by default writes XMP, IPTC (recomputing IPTC Digest), and EXIF **in-container for JPEG and HEIC/HEIF**, and `.xmp` sidecars for other formats; optional **XMP sidecar-only mode** writes all formats exclusively to `.xmp` sidecars without modifying original files (seeding first-time JPEG/HEIC sidecars from embedded XMP and resolved read-priority fields without duplicating camera EXIF or EXIF GPS), while preserving `lang-alt` translations and refusing symlinks or read-only files
 - **Metadata reading** across major standards (EXIF, IPTC, XMP) and schemas (digiKam, Lightroom, Media Pro, Microsoft, ACDSee...) with user-editable per-field reading priority
-- Reads xmp embedded data first with fallback on xmp sidecar. If deleting metadata fails because of persistence in sidecar, user is offered to view the sidecar for action.
-- **Safe sidecar targeting** (avoids overwriting shared sidecars in RAW+JPEG / RAW+DNG pairs, logs conflicts)
+- Reads embedded XMP first with fallback to `.xmp` sidecar in embedded mode (if deleting metadata fails because of persistence in a sidecar, the user is offered to reveal the sidecar); in sidecar-only mode, an existing `.xmp` sidecar is authoritative while files without a sidecar follow the configured read priority
+- **Configurable & safe sidecar targeting**: choose between `photo.ext.xmp` (default, one sidecar per format) and `photo.xmp` (shared across same-stem siblings for Capture One / Lightroom compatibility), with automatic migration on write (plus optional OS-trash cleanup of unshared old sidecars), immediate sibling refresh in the grid, safe copy/keep handling when moving or deleting one file of a pair, and conflict logging
 - **Atomic writes**, **post-write verification** (every write is re-read and checked), and **ExifTool failure recovery** with detailed logs
 - **Files left in an incomplete form** during an unlucky crash of app, exiftool or computer during a metadata write are detected on new files scans
 - Full metadata inspector & file-dates details
 - Undoing an operation on a file that has been modified outside of photoboggan between modification and undo attempt opens a warning dialog
 - Overwriting a file during copy or resize asks for confirmation and sends the overwritten file to the system trash
 - **Caches survive metadata-only edits**: thumbnails, previews, duplicate hashes, and content embeddings are automatically carried over or restamped without regenerating or re-analysing
-- **External sidecar edits & Windows case-only renames** detected during disk sync without duplicating entries or losing albums/faces
+- **External sidecar edits, deletions, rotations & Windows case-only renames** detected during disk sync without duplicating entries or losing albums/faces (external sidecar orientation changes automatically invalidate cached thumbnails/previews)
 - **Strict Windows Recycle Bin check** (aborts rather than silently permanently deleting when a Recycle Bin was expected) and **defensive `config.json` handling** (corrupted configs are set aside, never overwritten with defaults)- **Paginated failure reports** letting you isolate failed files in the grid and retry pending edits
 
 ## File Operations & Maintenance
 
-- **Batch copy & move** (via dialogs or drag-and-drop onto folders, with a size/date conflict dialog, safe sidecar handling, and optional cross-drive move verification) & **copy original files to the OS clipboard**
+- **Batch copy & move** (via dialogs or drag-and-drop onto folders, with a size/date conflict dialog, safe sidecar handling, and optional cross-drive move verification) & **copy original files (and optionally their active `.xmp` sidecars) to the OS clipboard**
 - **SD card & folder import** into a tracked library folder: event-driven card detection with a toolbar badge, **100% RAM-only thumbnails & previews** (no disk cache, no WebView file locks blocking ejection), **safe card ejection** (with library-volume guardrails), source tree with type/date filters and *Since last import*, **per-device import memory** (allow/block lists, history purge & 30-day retention), favorite/recent destinations, date-based or custom subfolders (optionally split by type), collision policy (skip / rename / ask), saved recipes, **SHA-256 verification for videos**, targeted indexing of copied files only, and chained post-import tasks (batch rename, integrity check, faces, duplicate hashes, content analysis). Source files are never modified or deleted.
-- **Batch resize** to JPEG or PNG (max side or percentage, never enlarges), with optional metadata/markings stripping and **optional relative folder hierarchy preservation**
-- **Batch lossless rotation** (no recompression, via orientation metadata only; pixel data is never modified)
+- **Batch resize** to JPEG or PNG (max side or percentage, never enlarges), with optional metadata/markings stripping, **optional patched `.xmp` sidecar copy** (orientation reset, rotated face regions, marks kept or stripped), and **optional relative folder hierarchy preservation**
+- **Batch lossless rotation** (no recompression, via orientation metadata only; pixel data is never modified; deduplicated on shared `photo.xmp` and safely refused if same-stem siblings in the same folder have conflicting native EXIF orientations)
 - **Undo** support for markings (rating, color label, pick/reject flag), renaming, rotations, faces review operations with a history modal with up to 20 last operations
 - **Renaming** (one photo, `F2`) and **batch renaming**: build a recipe of steps (replace, insert or delete text) using variables (date taken in ISO 8601 symbols, camera, lens, counter, author), reuse saved recipes, review a full before → after preview, with collisions detected up front (nothing is overwritten, `.xmp` sidecars follow), and undo the whole batch
 - **Delete to OS trash** (with upfront warnings when a drive has no trash and deletion will be permanent, or when a folder contains unrecognized/uncatalogued files)
