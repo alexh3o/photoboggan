@@ -477,6 +477,7 @@ fn is_excluded(excluded: &[String], path: &str) -> bool {
 ///
 /// `excluded`: folders of paused scans, left alone (neither read nor checked for removals): the scan reads them when it is resumed,
 /// instead of the synchronization reading a whole paused root folder in the background.
+#[cfg(test)]
 pub fn sync_library(pool: &DbPool, excluded: &[String]) -> Result<SyncChanges, String> {
     sync_library_with_cache(pool, excluded, None)
 }

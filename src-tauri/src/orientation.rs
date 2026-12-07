@@ -112,6 +112,7 @@ pub(crate) fn resolve_with(kind: Kind, exif: Option<u32>, xmp: Option<u32>, pref
     Resolved { stored, view_fix }
 }
 
+#[cfg(test)]
 pub(crate) fn resolve(kind: Kind, exif: Option<u32>, xmp: Option<u32>) -> Resolved {
     resolve_with(kind, exif, xmp, false)
 }
