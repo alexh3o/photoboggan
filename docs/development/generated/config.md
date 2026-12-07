@@ -159,8 +159,8 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 
 ## Translations
 
-- Languages: en (2381 keys), es (2381 keys), fr (2381 keys)
-- es.json: 0 key(s) of en.json missing (shown in English): none
+- Languages: en (2400 keys), es (2381 keys), fr (2400 keys)
+- es.json: 19 key(s) of en.json missing (shown in English): `Edit date…`, `Shift date`, `Also update dates`, `Digitization`, `EXIF modification`, `OS modification`, `Keep existing time help`, `Set`, `Clear`, `Shift too`, `Manual shift`, `From a reference photo`, `Calculated shift:`, `d unit`, `h unit`, `min unit`, `s unit`, `Keep displayed time`, `Adjust displayed time (UTC)`
 - es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none
 - fr.json: keys unknown to en.json (typo or obsolete): none

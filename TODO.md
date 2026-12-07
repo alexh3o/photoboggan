@@ -10,7 +10,7 @@
 ## 💡 Ideas / Longer term / On hold / Secondary
 
 - [ ] *feat* `metadata`: **lens metadata writing** (for manual / old lenses) with autocompletion
-- [ ] *feat* `metadata`: **exif time shift** (to fix bad camera settings afterwards)
+- [x] *feat* `metadata`: **exif time shift** (to fix bad camera settings afterwards)
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
 - [x] *fix* `metadata`: xmp sidecars are not synced as image embedded metadata when modified
 - [ ] *chore* `semantic`: add content search score setting filter to recipes

@@ -3,23 +3,38 @@
 .date-edit-card .modal-body { max-height: 84vh; }
 .date-edit-card [hidden] { display: none !important; }
 
-.date-edit-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.75rem; }
-.date-edit-tab { padding: 0.35rem 0.75rem; border-radius: 4px; font-size: 0.8rem; background: var(--control-bg); color: var(--text-muted); border: 1px solid var(--control-border); }
-.date-edit-tab.active { background: var(--active-button); border-color: var(--active-button); color: #fff; font-weight: 600; }
+/* Equal-width tabs reusing the Settings underline style */
+.date-edit-tabs { padding: 0; gap: 0; }
+.date-edit-tabs .date-edit-tab { flex: 1 1 0; text-align: center; padding: 0.55rem 0.5rem; }
 
-.date-edit-panel { padding: 0.65rem 0.75rem; border-radius: 4px; background: var(--row-bg); margin-bottom: 0.65rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.date-edit-mode-wrap { display: flex; flex-direction: column; margin-bottom: 0.65rem; }
+.date-edit-panel { flex: 1 1 auto; padding: 0.65rem 0.75rem; border-radius: 4px; background: var(--row-bg); display: flex; flex-direction: column; gap: 0.55rem; }
 .date-edit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font-size: 0.8rem; }
 .date-edit-field { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.75rem; color: var(--text-faint); }
 .date-edit-field input, .date-edit-field select { font-size: 0.8rem; }
 .date-edit-num { width: 4.5rem; }
+.date-edit-sign { min-width: 3.5rem; text-align: center; }
+.date-edit-shift-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; }
+.date-edit-shift-time { margin-left: 0.65rem; }
 .date-edit-offset { width: 6rem; font-variant-numeric: tabular-nums; }
 .date-edit-check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; cursor: pointer; }
-.date-edit-ref-box { padding-top: 0.45rem; border-top: 1px solid var(--separator); display: flex; flex-direction: column; gap: 0.4rem; }
-.date-edit-ref-title { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+/* Help marker (i) for checkboxes with an explanatory tooltip (matches Settings > Faces) */
+.date-edit-check[title] > span::after { content: ' ⓘ'; color: var(--text-dim); font-size: 0.85em; }
+.date-edit-check[title] { cursor: help; }
+
+/* Exclusive mode switcher (manual vs reference photo, keep local time vs preserve UTC) */
+.date-edit-segmented { display: inline-flex; align-self: flex-start; border: 1px solid var(--control-border); border-radius: 4px; overflow: hidden; }
+.date-edit-segment { border: 0; border-radius: 0; padding: 4px 12px; background: var(--control-bg); color: var(--text-muted); font-size: 0.8rem; cursor: pointer; }
+.date-edit-segment + .date-edit-segment { border-left: 1px solid var(--control-border); }
+.date-edit-segment[aria-checked="true"] { background: var(--active-button); color: var(--active-button-text); font-weight: 600; }
+
 .date-edit-ref-select { max-width: 18rem; }
+.date-edit-ref-summary { font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .date-edit-local-btn { padding: 0.25rem 0.55rem; font-size: 0.75rem; }
 
-.date-edit-common { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-bottom: 0.6rem; padding: 0.45rem 0.6rem; border-radius: 4px; background: var(--row-bg); }
+.date-edit-common { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.6rem; padding: 0.45rem 0.6rem; border-radius: 4px; background: var(--row-bg); }
+.date-edit-common-title { font-size: 0.75rem; color: var(--text-faint); }
+.date-edit-common-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.25rem; }
 .date-edit-error { margin-bottom: 0.5rem; color: var(--danger-text); font-size: 0.8rem; }
 
 .date-edit-summary { margin-bottom: 0.45rem; color: var(--text-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
@@ -44,4 +59,5 @@
 .date-edit-page-btn:disabled { opacity: 0.4; cursor: default; }
 .date-edit-page-label { color: var(--text-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 
-.exif-date-offset { color: var(--text-dim); font-size: 0.9em; font-variant-numeric: tabular-nums; }
+/* Inline with #exif-date (overrides `.exif-section li span { display: block; margin-top: 3px; }`). */
+#exif-date .exif-date-offset { display: inline; margin-top: 0; color: var(--text-muted); font-size: 0.9em; font-variant-numeric: tabular-nums; }

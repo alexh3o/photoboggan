@@ -1743,7 +1743,7 @@ async function openThumbnailMenu(event, index, source = 'grid') {
     menuItems.push(menuButton(t('Resize…'), () => resizePhotos(targets), { shortcut: 'S' }));
   }
   if (api.editDateTaken) {
-    menuItems.push(menuButton(t('Edit date taken…'), () => api.editDateTaken(targets)));
+    menuItems.push(menuButton(t('Edit date…'), () => api.editDateTaken(targets)));
   }
   // "Turn >" (lossless rotation: orientation tag only). Absent when no target can be turned (HEIC / HEIF, videos); a multiple selection
   // shows how many photos will be turned.

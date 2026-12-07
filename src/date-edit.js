@@ -262,6 +262,7 @@ export async function openDateEdit(targets) {
     shiftHours: 0,
     shiftMinutes: 0,
     shiftSeconds: 0,
+    shiftSource: 'manual',
     shiftTimezoneAction: 'keep',
     shiftTimezoneOffset: localDefault,
     refPhotoId: firstDated.photo_id,
@@ -286,8 +287,9 @@ export async function openDateEdit(targets) {
   let page = 0;
   let lastPlan = null;
 
-  const tabs = el('div', 'date-edit-tabs');
-  const modeContainer = el('div');
+  const tabs = el('div', 'settings-tabs date-edit-tabs');
+  tabs.setAttribute('role', 'tablist');
+  const modeContainer = el('div', 'date-edit-mode-wrap');
   const commonContainer = el('div', 'date-edit-common');
   const errorBox = el('p', 'date-edit-error');
   errorBox.hidden = true;
@@ -309,18 +311,21 @@ export async function openDateEdit(targets) {
   applyBtn.type = 'button';
   actions.append(cancelBtn, applyBtn);
 
-  modal.body.replaceChildren(tabs, modeContainer, commonContainer, errorBox, summaryEl, previewList, pager, actions);
+  modal.card.insertBefore(tabs, modal.body);
+  modal.body.replaceChildren(modeContainer, commonContainer, errorBox, summaryEl, previewList, pager, actions);
 
   const MODE_DEFS = [
     ['set', t('Set date')],
-    ['shift', t('Shift')],
+    ['shift', t('Shift date')],
     ['from_file', t('From file')],
     ['timezone', t('Timezone')],
   ];
   const tabButtons = new Map();
   for (const [id, label] of MODE_DEFS) {
-    const btn = el('button', 'date-edit-tab', label);
+    const btn = el('button', 'settings-tab-btn date-edit-tab', label);
     btn.type = 'button';
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', 'false');
     btn.addEventListener('click', () => {
       state.mode = id;
       page = 0;
@@ -341,20 +346,23 @@ export async function openDateEdit(targets) {
       lbl.append(cb, el('span', '', label));
       return lbl;
     };
-    commonContainer.replaceChildren(
-      mkCheck(t('Also update digitization date'), state.writeDigitized, v => {
+    const titleEl = el('span', 'date-edit-common-title', t('Also update dates'));
+    const row = el('div', 'date-edit-common-row');
+    row.append(
+      mkCheck(t('Digitization'), state.writeDigitized, v => {
         state.writeDigitized = v;
         writeStored(KEYS.digitized, v);
       }),
-      mkCheck(t('Also update EXIF modification date'), state.writeModify, v => {
+      mkCheck(t('EXIF modification'), state.writeModify, v => {
         state.writeModify = v;
         writeStored(KEYS.modify, v);
       }),
-      mkCheck(t('Align OS file modification date'), state.syncFileMtime, v => {
+      mkCheck(t('OS modification'), state.syncFileMtime, v => {
         state.syncFileMtime = v;
         writeStored(KEYS.mtime, v);
       }),
     );
+    commonContainer.replaceChildren(titleEl, row);
   }
 
   function labeledField(labelText, control) {
@@ -363,9 +371,40 @@ export async function openDateEdit(targets) {
     return wrap;
   }
 
+  function buildSegmented(options, value, onChange) {
+    const group = el('div', 'date-edit-segmented');
+    group.setAttribute('role', 'radiogroup');
+    const buttons = [];
+    for (const [val, label] of options) {
+      const btn = el('button', 'date-edit-segment', label);
+      btn.type = 'button';
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(val === value));
+      btn.addEventListener('click', () => {
+        for (const [b, v] of buttons) b.setAttribute('aria-checked', String(v === val));
+        onChange(val);
+      });
+      buttons.push([btn, val]);
+      group.append(btn);
+    }
+    return group;
+  }
+
+  function formatShiftSummary() {
+    const parts = [];
+    if (state.shiftDays) parts.push(`${state.shiftDays} ${t('d unit')}`);
+    if (state.shiftHours) parts.push(`${state.shiftHours} ${t('h unit')}`);
+    if (state.shiftMinutes) parts.push(`${state.shiftMinutes} ${t('min unit')}`);
+    if (state.shiftSeconds || parts.length === 0) parts.push(`${state.shiftSeconds} ${t('s unit')}`);
+    const sign = state.shiftSign < 0 ? '−' : '+';
+    return `${t('Calculated shift:')} ${sign} ${parts.join(' ')}`;
+  }
+
   function renderModePanel() {
     for (const [id, btn] of tabButtons) {
-      btn.classList.toggle('active', id === state.mode);
+      const active = id === state.mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
     }
     const panel = el('div', 'date-edit-panel');
 
@@ -382,6 +421,7 @@ export async function openDateEdit(targets) {
       timeIn.addEventListener('input', () => { state.setTime = timeIn.value; updatePreview(); });
 
       const keepTimeLbl = el('label', 'date-edit-check');
+      keepTimeLbl.title = t('Keep existing time help');
       const keepTimeCb = el('input');
       keepTimeCb.type = 'checkbox';
       keepTimeCb.checked = state.keepExistingTime;
@@ -427,7 +467,7 @@ export async function openDateEdit(targets) {
       // Timezone row
       const tzRow = el('div', 'date-edit-row');
       const tzSel = el('select');
-      for (const [v, lbl] of [['keep', t('Keep existing timezone')], ['set', t('Set timezone')], ['clear', t('Clear timezone')]]) {
+      for (const [v, lbl] of [['keep', t('Keep')], ['set', t('Set')], ['clear', t('Clear')]]) {
         const o = el('option', '', lbl);
         o.value = v;
         tzSel.append(o);
@@ -443,43 +483,51 @@ export async function openDateEdit(targets) {
       tzRow.append(labeledField(t('Timezone'), tzSel), offCtrl.wrap);
       panel.append(tzRow);
     } else if (state.mode === 'shift') {
-      const signSel = el('select');
-      for (const [v, lbl] of [['1', '+'], ['-1', '−']]) {
-        const o = el('option', '', lbl);
-        o.value = v;
-        signSel.append(o);
-      }
-      signSel.value = String(state.shiftSign);
-      signSel.addEventListener('change', () => { state.shiftSign = Number(signSel.value); updatePreview(); });
-
-      const shiftInputs = {};
-      const mkNum = (key, label) => {
-        const inp = el('input');
-        inp.type = 'number';
-        inp.min = '0';
-        inp.className = 'date-edit-num';
-        inp.value = String(state[key]);
-        inp.addEventListener('input', () => { state[key] = Math.max(0, Math.trunc(Number(inp.value) || 0)); updatePreview(); });
-        shiftInputs[key] = inp;
-        return labeledField(label, inp);
-      };
-      const row1 = el('div', 'date-edit-row');
-      row1.append(
-        labeledField(t('Direction'), signSel),
-        mkNum('shiftYears', t('Years')),
-        mkNum('shiftMonths', t('Months')),
-        mkNum('shiftDays', t('Days')),
-        mkNum('shiftHours', t('Hours')),
-        mkNum('shiftMinutes', t('Minutes')),
-        mkNum('shiftSeconds', t('Seconds')),
-      );
-      panel.append(row1);
-
-      // Reference photo calculator
       const datedPhotos = inspected.filter(p => parseLocalDateTime(p.date_taken));
+      const useReference = datedPhotos.length > 0 && state.shiftSource === 'reference';
+
       if (datedPhotos.length > 0) {
-        const refBox = el('div', 'date-edit-ref-box');
-        refBox.append(el('span', 'date-edit-ref-title', t('Calculate from a reference photo')));
+        const sourceRow = el('div', 'date-edit-row');
+        sourceRow.append(buildSegmented(
+          [['manual', t('Manual shift')], ['reference', t('From a reference photo')]],
+          state.shiftSource,
+          val => {
+            state.shiftSource = val;
+            renderModePanel();
+            updatePreview();
+          },
+        ));
+        panel.append(sourceRow);
+      }
+
+      if (!useReference) {
+        const signSel = el('select', 'date-edit-sign');
+        for (const [v, lbl] of [['1', '+'], ['-1', '−']]) {
+          const o = el('option', '', lbl);
+          o.value = v;
+          signSel.append(o);
+        }
+        signSel.value = String(state.shiftSign);
+        signSel.addEventListener('change', () => { state.shiftSign = Number(signSel.value); updatePreview(); });
+
+        const mkNum = (key, label) => {
+          const inp = el('input');
+          inp.type = 'number';
+          inp.min = '0';
+          inp.className = 'date-edit-num';
+          inp.value = String(state[key]);
+          inp.addEventListener('input', () => { state[key] = Math.max(0, Math.trunc(Number(inp.value) || 0)); updatePreview(); });
+          return labeledField(label, inp);
+        };
+        const dateGroup = el('div', 'date-edit-shift-group');
+        dateGroup.append(mkNum('shiftYears', t('Years')), mkNum('shiftMonths', t('Months')), mkNum('shiftDays', t('Days')));
+        const timeGroup = el('div', 'date-edit-shift-group date-edit-shift-time');
+        timeGroup.append(mkNum('shiftHours', t('Hours')), mkNum('shiftMinutes', t('Minutes')), mkNum('shiftSeconds', t('Seconds')));
+
+        const row1 = el('div', 'date-edit-row');
+        row1.append(labeledField(t('Direction'), signSel), dateGroup, timeGroup);
+        panel.append(row1);
+      } else {
         const refRow = el('div', 'date-edit-row');
         const refSel = el('select', 'date-edit-ref-select');
         for (const p of datedPhotos) {
@@ -497,6 +545,7 @@ export async function openDateEdit(targets) {
         refTimeIn.type = 'time';
         refTimeIn.step = '1';
         refTimeIn.value = state.refNewTime;
+        const refSummary = el('p', 'date-edit-ref-summary');
 
         const syncFromRef = () => {
           const refPhoto = datedPhotos.find(p => p.photo_id === state.refPhotoId);
@@ -511,13 +560,7 @@ export async function openDateEdit(targets) {
           state.shiftHours = delta.hours;
           state.shiftMinutes = delta.minutes;
           state.shiftSeconds = delta.seconds;
-          signSel.value = String(delta.sign);
-          shiftInputs.shiftYears.value = '0';
-          shiftInputs.shiftMonths.value = '0';
-          shiftInputs.shiftDays.value = String(delta.days);
-          shiftInputs.shiftHours.value = String(delta.hours);
-          shiftInputs.shiftMinutes.value = String(delta.minutes);
-          shiftInputs.shiftSeconds.value = String(delta.seconds);
+          refSummary.textContent = formatShiftSummary();
           updatePreview();
         };
 
@@ -536,13 +579,13 @@ export async function openDateEdit(targets) {
         refDateIn.addEventListener('input', () => { state.refNewDate = refDateIn.value; syncFromRef(); });
         refTimeIn.addEventListener('input', () => { state.refNewTime = refTimeIn.value; syncFromRef(); });
         refRow.append(labeledField(t('Reference photo'), refSel), labeledField(t('True date'), refDateIn), labeledField(t('True time'), refTimeIn));
-        refBox.append(refRow);
-        panel.append(refBox);
+        panel.append(refRow, refSummary);
+        syncFromRef();
       }
 
       const tzRow = el('div', 'date-edit-row');
       const tzSel = el('select');
-      for (const [v, lbl] of [['keep', t('Keep existing timezone')], ['shift', t('Shift existing timezone too')], ['set', t('Set timezone')]]) {
+      for (const [v, lbl] of [['keep', t('Keep')], ['shift', t('Shift too')], ['set', t('Set')]]) {
         const o = el('option', '', lbl);
         o.value = v;
         tzSel.append(o);
@@ -579,7 +622,7 @@ export async function openDateEdit(targets) {
 
       const tzRow = el('div', 'date-edit-row');
       const tzSel = el('select');
-      for (const [v, lbl] of [['keep', t('Keep existing timezone')], ['set', t('Set timezone')], ['clear', t('Clear timezone')]]) {
+      for (const [v, lbl] of [['keep', t('Keep')], ['set', t('Set')], ['clear', t('Clear')]]) {
         const o = el('option', '', lbl);
         o.value = v;
         tzSel.append(o);
@@ -595,9 +638,10 @@ export async function openDateEdit(targets) {
       tzRow.append(labeledField(t('Timezone'), tzSel), offCtrl.wrap);
       panel.append(tzRow);
     } else if (state.mode === 'timezone') {
+      const hasMissingOffset = inspected.some(p => !p.date_offset);
       const row1 = el('div', 'date-edit-row');
       const actSel = el('select');
-      for (const [v, lbl] of [['set', t('Set timezone')], ['clear', t('Clear timezone')]]) {
+      for (const [v, lbl] of [['set', t('Set')], ['clear', t('Clear')]]) {
         const o = el('option', '', lbl);
         o.value = v;
         actSel.append(o);
@@ -609,10 +653,17 @@ export async function openDateEdit(targets) {
       panel.append(row1);
 
       const row2 = el('div', 'date-edit-row');
-      const preserveLbl = el('label', 'date-edit-check');
-      const preserveCb = el('input');
-      preserveCb.type = 'checkbox';
-      preserveCb.checked = state.tzPreserveInstant;
+      const instantSeg = buildSegmented(
+        [['keep_local', t('Keep displayed time')], ['preserve_utc', t('Adjust displayed time (UTC)')]],
+        state.tzPreserveInstant ? 'preserve_utc' : 'keep_local',
+        val => {
+          state.tzPreserveInstant = val === 'preserve_utc';
+          assumedWrap.hidden = !(state.tzPreserveInstant && state.tzTargetAction === 'set' && hasMissingOffset);
+          updatePreview();
+        },
+      );
+      instantSeg.hidden = state.tzTargetAction !== 'set';
+
       const assumedSel = el('select');
       for (const [v, lbl] of [['local', t('Local computer timezone')], ['+00:00', 'UTC (+00:00)'], ['custom', t('Custom…')]]) {
         const o = el('option', '', lbl);
@@ -629,13 +680,8 @@ export async function openDateEdit(targets) {
       assumedIn.hidden = isStd;
       const assumedWrap = el('div', 'date-edit-row');
       assumedWrap.append(labeledField(t('Assumed timezone if missing'), assumedSel), assumedIn);
-      assumedWrap.hidden = !(state.tzPreserveInstant && state.tzTargetAction === 'set');
+      assumedWrap.hidden = !(state.tzPreserveInstant && state.tzTargetAction === 'set' && hasMissingOffset);
 
-      preserveCb.addEventListener('change', () => {
-        state.tzPreserveInstant = preserveCb.checked;
-        assumedWrap.hidden = !(state.tzPreserveInstant && state.tzTargetAction === 'set');
-        updatePreview();
-      });
       assumedSel.addEventListener('change', () => {
         if (assumedSel.value === 'custom') {
           assumedIn.hidden = false;
@@ -651,13 +697,11 @@ export async function openDateEdit(targets) {
       actSel.addEventListener('change', () => {
         state.tzTargetAction = actSel.value;
         offCtrl.wrap.hidden = state.tzTargetAction !== 'set';
-        preserveLbl.hidden = state.tzTargetAction !== 'set';
-        assumedWrap.hidden = !(state.tzPreserveInstant && state.tzTargetAction === 'set');
+        instantSeg.hidden = state.tzTargetAction !== 'set';
+        assumedWrap.hidden = !(state.tzPreserveInstant && state.tzTargetAction === 'set' && hasMissingOffset);
         updatePreview();
       });
-      preserveLbl.append(preserveCb, el('span', '', t('Preserve UTC instant (adjust local time)')));
-      preserveLbl.hidden = state.tzTargetAction !== 'set';
-      row2.append(preserveLbl, assumedWrap);
+      row2.append(instantSeg, assumedWrap);
       panel.append(row2);
     }
 
@@ -751,7 +795,21 @@ export async function openDateEdit(targets) {
     });
   });
 
+  // Lock the mode container height to the tallest tab so switching tabs never shifts the modal.
+  function lockModePanelHeight() {
+    const savedMode = state.mode;
+    let maxHeight = 0;
+    for (const [id] of MODE_DEFS) {
+      state.mode = id;
+      renderModePanel();
+      maxHeight = Math.max(maxHeight, modeContainer.offsetHeight);
+    }
+    state.mode = savedMode;
+    if (maxHeight > 0) modeContainer.style.minHeight = `${maxHeight}px`;
+  }
+
   renderCommonOptions();
+  lockModePanelHeight();
   renderModePanel();
   updatePreview();
 }

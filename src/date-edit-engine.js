@@ -231,12 +231,14 @@ export function planDateEdits(inspectedPhotos, state) {
 
     if (state.mode === 'set') {
       let targetParts = { ...baseSetParts };
-      if (state.keepExistingTime && currentParts) {
+      const keptExistingTime = Boolean(state.keepExistingTime && currentParts);
+      if (keptExistingTime) {
         targetParts.hour = currentParts.hour;
         targetParts.minute = currentParts.minute;
         targetParts.second = currentParts.second;
       }
-      if (incrementStepSeconds > 0 && index > 0) {
+      // When keeping existing time, both the set time and the increment only apply to undated photos.
+      if (!keptExistingTime && incrementStepSeconds > 0 && index > 0) {
         targetParts = shiftDateTime(targetParts, { sign: 1, seconds: index * incrementStepSeconds });
       }
       if (!targetParts) {
