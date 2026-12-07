@@ -315,15 +315,16 @@ export async function openDateEdit(targets) {
   modal.body.replaceChildren(modeContainer, commonContainer, errorBox, summaryEl, previewList, pager, actions);
 
   const MODE_DEFS = [
-    ['set', t('Set date')],
-    ['shift', t('Shift date')],
-    ['from_file', t('From file')],
-    ['timezone', t('Timezone')],
+    ['set', t('Set date'), t('Set date help')],
+    ['shift', t('Shift date'), t('Shift date help')],
+    ['from_file', t('From file'), t('From file help')],
+    ['timezone', t('Timezone'), t('Timezone tab help')],
   ];
   const tabButtons = new Map();
-  for (const [id, label] of MODE_DEFS) {
+  for (const [id, label, tip] of MODE_DEFS) {
     const btn = el('button', 'settings-tab-btn date-edit-tab', label);
     btn.type = 'button';
+    btn.title = tip;
     btn.setAttribute('role', 'tab');
     btn.setAttribute('aria-selected', 'false');
     btn.addEventListener('click', () => {
@@ -375,9 +376,10 @@ export async function openDateEdit(targets) {
     const group = el('div', 'date-edit-segmented');
     group.setAttribute('role', 'radiogroup');
     const buttons = [];
-    for (const [val, label] of options) {
+    for (const [val, label, tip] of options) {
       const btn = el('button', 'date-edit-segment', label);
       btn.type = 'button';
+      if (tip) btn.title = tip;
       btn.setAttribute('role', 'radio');
       btn.setAttribute('aria-checked', String(val === value));
       btn.addEventListener('click', () => {
@@ -435,6 +437,7 @@ export async function openDateEdit(targets) {
       // Increment row
       const incRow = el('div', 'date-edit-row');
       const incLbl = el('label', 'date-edit-check');
+      incLbl.title = t('Increment between photos help');
       const incCb = el('input');
       incCb.type = 'checkbox';
       incCb.checked = state.incrementEnabled;
@@ -489,7 +492,10 @@ export async function openDateEdit(targets) {
       if (datedPhotos.length > 0) {
         const sourceRow = el('div', 'date-edit-row');
         sourceRow.append(buildSegmented(
-          [['manual', t('Manual shift')], ['reference', t('From a reference photo')]],
+          [
+            ['manual', t('Manual shift'), t('Manual shift help')],
+            ['reference', t('From a reference photo'), t('From a reference photo help')],
+          ],
           state.shiftSource,
           val => {
             state.shiftSource = val;
@@ -524,8 +530,10 @@ export async function openDateEdit(targets) {
         const timeGroup = el('div', 'date-edit-shift-group date-edit-shift-time');
         timeGroup.append(mkNum('shiftHours', t('Hours')), mkNum('shiftMinutes', t('Minutes')), mkNum('shiftSeconds', t('Seconds')));
 
+        const signField = labeledField(t('Direction'), signSel);
+        signField.title = t('Direction help');
         const row1 = el('div', 'date-edit-row');
-        row1.append(labeledField(t('Direction'), signSel), dateGroup, timeGroup);
+        row1.append(signField, dateGroup, timeGroup);
         panel.append(row1);
       } else {
         const refRow = el('div', 'date-edit-row');
@@ -654,7 +662,10 @@ export async function openDateEdit(targets) {
 
       const row2 = el('div', 'date-edit-row');
       const instantSeg = buildSegmented(
-        [['keep_local', t('Keep displayed time')], ['preserve_utc', t('Adjust displayed time (UTC)')]],
+        [
+          ['keep_local', t('Keep displayed time'), t('Keep displayed time help')],
+          ['preserve_utc', t('Adjust displayed time (UTC)'), t('Adjust displayed time (UTC) help')],
+        ],
         state.tzPreserveInstant ? 'preserve_utc' : 'keep_local',
         val => {
           state.tzPreserveInstant = val === 'preserve_utc';
