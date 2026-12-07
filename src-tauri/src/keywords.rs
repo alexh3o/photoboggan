@@ -560,6 +560,7 @@ fn run_write_locked(
                     author_email: item.author_email.clone(),
                     regions: plan.map(|plan| plan.regions.clone()),
                     gps: item.gps.map(Some),
+                    date: None,
                 };
                 let outcome = {
                     let path_obj = Path::new(&item.path);

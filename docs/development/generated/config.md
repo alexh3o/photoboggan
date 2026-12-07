@@ -19,6 +19,9 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `colorLabelEnabled` | `true` | marking-settings.js |
 | `copySidecarsOnResize` | `true` | metadata-settings.js, photo-actions.js |
 | `copySidecarsToClipboard` | `true` | metadata-settings.js, photo-actions.js |
+| `dateEditSyncFileMtime` | `false` | date-edit.js |
+| `dateEditWriteDigitized` | `true` | date-edit.js |
+| `dateEditWriteModify` | `false` | date-edit.js |
 | `dimUnselectedOnHover` | `"0.65"` | main.js |
 | `duplicateAutoHash` | `false` | duplicates-settings.js |
 | `duplicateAutoHashMode` | `"both_prepass"` | duplicates-settings.js |
@@ -156,12 +159,12 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 
 ## Translations
 
-- Languages: en (2312 keys), es (2312 keys), fr (2312 keys)
+- Languages: en (2381 keys), es (2381 keys), fr (2381 keys)
 - es.json: 0 key(s) of en.json missing (shown in English): none
 - es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none
 - fr.json: keys unknown to en.json (typo or obsolete): none
-- Used with a literal key in the code but missing from en.json (dynamic keys are not detected): none
+- Used with a literal key in the code but missing from en.json (dynamic keys are not detected): `Apply`
 
 ## npm scripts
 

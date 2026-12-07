@@ -3,6 +3,7 @@
 mod albums;
 mod app_log;
 mod batch_rename;
+mod date_edit;
 mod db;
 mod duplicates;
 mod exif;
@@ -3908,7 +3909,10 @@ fn main() {
             import::purge_import_history,
             import::list_import_presets,
             import::save_import_preset,
-            import::delete_import_preset
+            import::delete_import_preset,
+            date_edit::get_photo_date_offset,
+            date_edit::inspect_photo_dates,
+            date_edit::apply_date_changes
         ])
         .build(tauri::generate_context!())
     {

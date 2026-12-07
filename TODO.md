@@ -21,7 +21,6 @@
 - [ ] *feat* `UI`: specific info panel display when multiple photos are selected
 - [ ] *refactor* `semantic`: allow larger scores
 - [ ] *feat* `collection`: database data dashboard (hash, phash, face scanned, content analyzed, thumbnails)
-- [ ] *feat* `duplicates`: prefilter duplicates search targets to reduce scan/ search time
 - [ ] *feat* `files`: show additional filetypes (whitelist) that are opened with default OS app
 - [ ] *feat* `applications`: handle open with programs for selections with multiple photos (scripts...)
 - [ ] *feat* `files`: unrecognized filetypes (ex: unsupported raw) should be opened by OS
@@ -40,6 +39,7 @@
 - [ ] *fix* `keywords`: fail to write keyword => to be reproduced
 - [ ] *feat* `files`: say which program locks the file when metadata write is blocked => only if it happens often (ex: microsoft onedrive sync service)
 - [ ] *feat* `grid`: option to hide RAW by default => privacy sets can be used
+- [ ] *feat* `duplicates`: prefilter duplicates search targets to reduce scan/ search time => participates in never having a fast experience when all is scanned
 
 ## ❌ Ruled out
 

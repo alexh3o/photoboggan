@@ -124,6 +124,12 @@
   "copySidecarsToClipboard": true,
   // Copy and patch active XMP sidecars when resizing photos.
   "copySidecarsOnResize": true,
+  // Date edit modal: also update digitization dates (DateTimeDigitized / CreateDate / DigitalCreationDate).
+  "dateEditWriteDigitized": true,
+  // Date edit modal: also update EXIF/XMP modification dates (ModifyDate).
+  "dateEditWriteModify": false,
+  // Date edit modal: align OS file modification time (mtime) to the new shooting date.
+  "dateEditSyncFileMtime": false,
   // Show a map of the photo location (needs Internet unless the area is saved on disk).
   "showMap": false,
   // Default map zoom for one photo: integer 7 to 14.

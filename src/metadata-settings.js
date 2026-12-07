@@ -142,6 +142,18 @@ const READ_ORDERS = {
       { id: 'xmp-iptc-core', source: 'XMP', schema: 'IPTC Core', field: 'iptcCore:CreatorWorkEmail' },
     ],
   },
+  // Shooting date (see exif::DATE_SOURCE_IDS): XMP before EXIF by default so sidecars override embedded EXIF on RAW/PNG/sidecar-only files.
+  dateTaken: {
+    storageKey: 'dateTakenFormatOrder',
+    formats: [
+      { id: 'xmp-exif', source: 'XMP', schema: 'EXIF', field: 'exif:DateTimeOriginal' },
+      { id: 'xmp-photoshop', source: 'XMP', schema: 'Photoshop', field: 'photoshop:DateCreated' },
+      { id: 'xmp-xmp', source: 'XMP', schema: 'XMP Basic', field: 'xmp:CreateDate' },
+      { id: 'exif-original', source: 'EXIF', schema: 'Exif IFD', field: 'DateTimeOriginal' },
+      { id: 'exif-digitized', source: 'EXIF', schema: 'Exif IFD', field: 'DateTimeDigitized' },
+      { id: 'iptc', source: 'IPTC', schema: 'Application', field: 'DateCreated / TimeCreated' },
+    ],
+  },
 };
 
 // Format de fanion pick placé en tête de l'ordre de lecture : il décide des fanions proposés dans les boutons de marquage (main.js). `listener()` est

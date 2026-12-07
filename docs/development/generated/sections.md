@@ -152,38 +152,38 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1347–L1620 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1621–L1792 | 172 | Open, close, and refresh API |
 
-## src/main.js (6591 lines)
+## src/main.js (6615 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L676–L716 | 41 | SYNCHRONISATION « PARESSEUSE » AVEC LE DISQUE |
-| L717–L896 | 180 | CHARGEMENT PHOTOS & DOSSIERS |
-| L897–L1334 | 438 | PAGINATION DE LA GRILLE |
-| L1335–L2258 | 924 | ALBUMS INTELLIGENTS : ÉTAT DES FILTRES ENREGISTRÉ (voir albums-panel.js) |
-| L2259–L2362 | 104 | VIEW SNAPSHOTS & RESULTS NAVIGATION |
-| L2363–L2748 | 386 | VIRTUAL SCROLLING |
-| L2749–L2814 | 66 | NAVIGATION (GRID & FULLSCREEN) |
-| L2815–L3330 | 516 | SELECTION MULTIPLE |
-| L3331–L3485 | 155 | LOSSLESS ROTATION (orientation.rs) |
-| L3486–L3831 | 346 | Keyboard shortcuts Memo |
-| L3832–L3851 | 20 | MODALE PARAMÈTRES |
-| L3852–L3962 | 111 | MODALE PARAMÈTRES (Gestion des dossiers) |
-| L3963–L4019 | 57 | MODALE À PROPOS (ouverte depuis les Paramètres) |
-| L4020–L4073 | 54 | MODALE Guide (ouverte depuis les Paramètres) |
-| L4074–L4193 | 120 | BOUTONS VUES & SIDEBAR |
-| L4194–L4306 | 113 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
-| L4307–L5064 | 758 | TRI DES MINIATURES |
-| L5065–L5420 | 356 | MARQUAGE (note et couleur de la sélection) |
-| L5421–L5580 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
-| L5581–L5600 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
-| L5601–L5644 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
-| L5645–L5650 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
-| L5651–L6103 | 453 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
-| L6104–L6130 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
-| L6131–L6156 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L6157–L6321 | 165 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L6322–L6532 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L6533–L6591 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L677–L717 | 41 | SYNCHRONISATION « PARESSEUSE » AVEC LE DISQUE |
+| L718–L897 | 180 | CHARGEMENT PHOTOS & DOSSIERS |
+| L898–L1335 | 438 | PAGINATION DE LA GRILLE |
+| L1336–L2259 | 924 | ALBUMS INTELLIGENTS : ÉTAT DES FILTRES ENREGISTRÉ (voir albums-panel.js) |
+| L2260–L2363 | 104 | VIEW SNAPSHOTS & RESULTS NAVIGATION |
+| L2364–L2749 | 386 | VIRTUAL SCROLLING |
+| L2750–L2815 | 66 | NAVIGATION (GRID & FULLSCREEN) |
+| L2816–L3331 | 516 | SELECTION MULTIPLE |
+| L3332–L3486 | 155 | LOSSLESS ROTATION (orientation.rs) |
+| L3487–L3832 | 346 | Keyboard shortcuts Memo |
+| L3833–L3852 | 20 | MODALE PARAMÈTRES |
+| L3853–L3963 | 111 | MODALE PARAMÈTRES (Gestion des dossiers) |
+| L3964–L4020 | 57 | MODALE À PROPOS (ouverte depuis les Paramètres) |
+| L4021–L4074 | 54 | MODALE Guide (ouverte depuis les Paramètres) |
+| L4075–L4194 | 120 | BOUTONS VUES & SIDEBAR |
+| L4195–L4307 | 113 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
+| L4308–L5065 | 758 | TRI DES MINIATURES |
+| L5066–L5421 | 356 | MARQUAGE (note et couleur de la sélection) |
+| L5422–L5581 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
+| L5582–L5601 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
+| L5602–L5645 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
+| L5646–L5651 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
+| L5652–L6127 | 476 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
+| L6128–L6154 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
+| L6155–L6180 | 26 | FIND THE RAW (find-raw-mode.js) |
+| L6181–L6345 | 165 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L6346–L6556 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L6557–L6615 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 
@@ -204,7 +204,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L226–L712 | 487 | Écriture dans les fichiers |
 | L713–L881 | 169 | Changement de sélection et fermeture de l'application |
 
-## src/photo-actions.js (2197 lines)
+## src/photo-actions.js (2200 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -214,8 +214,8 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L530–L718 | 189 | SUPPRIMER, COPIER VERS, OUVRIR AVEC |
 | L719–L1220 | 502 | REDIMENSIONNER PAR LOT |
 | L1221–L1355 | 135 | VÉRIFICATION D'INTÉGRITÉ (rapport final) |
-| L1356–L2058 | 703 | MENUS CONTEXTUELS (miniatures, aperçu, plein écran et arborescence des dossiers) |
-| L2059–L2197 | 139 | MENU DES CHAMPS DE SAISIE |
+| L1356–L2061 | 706 | MENUS CONTEXTUELS (miniatures, aperçu, plein écran et arborescence des dossiers) |
+| L2062–L2200 | 139 | MENU DES CHAMPS DE SAISIE |
 
 ## src/preview-zoom.js (724 lines)
 
@@ -328,25 +328,25 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L608–L788 | 181 | Candidates and cache |
 | L789–L1109 | 321 | Search |
 
-## src-tauri/src/exif.rs (2538 lines)
+## src-tauri/src/exif.rs (2756 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L418–L428 | 11 | Coordonnées GPS : lues dans l'EXIF et dans le XMP (exif:GPSLatitude / exif:GPSLongitude), la première source valide dan… |
-| L429–L488 | 60 | Flash : tag EXIF Flash (0x9209), entier 16 bits dont le bit 0 indique que le flash s'est déclenché (les autres bits déc… |
-| L489–L524 | 36 | Titre et description : plusieurs sources par fichier, la première non vide dans l'ordre de priorité réglé (Paramètres, … |
-| L525–L1820 | 1296 | Auteur et droits : cinq champs (auteur, mention de copyright, crédit, conditions d'utilisation, e-mail de l'auteur), ch… |
-| L1821–L2275 | 455 | Zones de visage (lot 4) : MWG Regions et Microsoft Photo RegionInfo, mêmes champs que l'écriture par ExifTool (exiftool… |
-| L2276–L2530 | 255 | Détail complet des métadonnées (fenêtre « Infos ») : EXIF, XMP et IPTC tels qu'ils sont dans le fichier. |
+| L435–L445 | 11 | Coordonnées GPS : lues dans l'EXIF et dans le XMP (exif:GPSLatitude / exif:GPSLongitude), la première source valide dan… |
+| L446–L505 | 60 | Flash : tag EXIF Flash (0x9209), entier 16 bits dont le bit 0 indique que le flash s'est déclenché (les autres bits déc… |
+| L506–L545 | 40 | Titre et description : plusieurs sources par fichier, la première non vide dans l'ordre de priorité réglé (Paramètres, … |
+| L546–L2038 | 1493 | Auteur et droits : cinq champs (auteur, mention de copyright, crédit, conditions d'utilisation, e-mail de l'auteur), ch… |
+| L2039–L2493 | 455 | Zones de visage (lot 4) : MWG Regions et Microsoft Photo RegionInfo, mêmes champs que l'écriture par ExifTool (exiftool… |
+| L2494–L2748 | 255 | Détail complet des métadonnées (fenêtre « Infos ») : EXIF, XMP et IPTC tels qu'ils sont dans le fichier. |
 
-## src-tauri/src/exiftool.rs (1815 lines)
+## src-tauri/src/exiftool.rs (1920 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L35–L182 | 148 | Réglages (envoyés par l'interface au démarrage et à chaque changement) |
 | L183–L377 | 195 | Détection de l'exécutable |
 | L378–L700 | 323 | Processus persistants |
-| L701–L1807 | 1107 | Écritures (mêmes cibles que l'écriture interne d'exif.rs, plus l'EXIF des JPEG) |
+| L701–L1912 | 1212 | Écritures (mêmes cibles que l'écriture interne d'exif.rs, plus l'EXIF des JPEG) |
 
 ## src-tauri/src/face_detect.rs (791 lines)
 
@@ -414,18 +414,18 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L21–L449 | 429 | Platform-specific removable drive enumeration, free space & ejection |
 | L450–L701 | 252 | OS event-driven device watcher (zero polling at rest) |
 
-## src-tauri/src/keywords.rs (1062 lines)
+## src-tauri/src/keywords.rs (1063 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L258–L772 | 515 | Écriture des mots-clés dans les fichiers |
-| L773–L1058 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
+| L258–L773 | 516 | Écriture des mots-clés dans les fichiers |
+| L774–L1059 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
 
-## src-tauri/src/main.rs (4227 lines)
+## src-tauri/src/main.rs (4231 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L3296–L4219 | 924 | Programs allowed for "Open with" |
+| L3297–L4223 | 927 | Programs allowed for "Open with" |
 
 ## src-tauri/src/phash.rs (201 lines)
 

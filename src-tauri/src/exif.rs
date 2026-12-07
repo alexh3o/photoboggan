@@ -6,6 +6,10 @@ use exif::{Context, In, Tag, Value};
 #[derive(Default)]
 pub struct ExifMetadata {
     pub date_taken: String,
+    /// Resolved UTC offset (`"+HH:MM"` / `"-HH:MM"`) matching `date_taken`, if present.
+    pub date_offset: Option<String>,
+    /// Date and optional UTC offset from each source, in `DATE_SOURCE_IDS` order.
+    pub date_sources: [Option<(String, Option<String>)>; 6],
     pub aperture: String,
     pub shutter_speed: String,
     pub iso: i32,
@@ -194,6 +198,8 @@ struct JpegFields {
     by_lines: Vec<String>,
     copyright: Option<String>,
     credit: Option<String>,
+    date_created: Option<String>,
+    time_created: Option<String>,
 }
 
 /// Text of a binary field: UTF-8 if valid, otherwise Latin-1 (legacy JPEG comments).
@@ -304,6 +310,8 @@ fn parse_jpeg_iptc(payload: &[u8], fields: &mut JpegFields) {
             (2, 80) => if let Some(name) = clean_title(&String::from_utf8_lossy(value)) { fields.by_lines.push(name); },
             (2, 116) if fields.copyright.is_none() => fields.copyright = clean_title(&String::from_utf8_lossy(value)),
             (2, 110) if fields.credit.is_none() => fields.credit = clean_title(&String::from_utf8_lossy(value)),
+            (2, 55) if fields.date_created.is_none() => fields.date_created = clean_title(&String::from_utf8_lossy(value)),
+            (2, 60) if fields.time_created.is_none() => fields.time_created = clean_title(&String::from_utf8_lossy(value)),
             _ => {}
         });
     }
@@ -336,6 +344,8 @@ struct ParsedXmp {
     rights: RightsSources,
     /// Structure XMP `Iptc4xmpCore:CreatorContactInfo` (paquet intégré, sinon sidecar).
     contact: Option<ContactInfo>,
+    /// XMP date sources in `DATE_SOURCE_IDS` order (first three: `exif:DateTimeOriginal`, `photoshop:DateCreated`, `xmp:CreateDate`).
+    dates: [Option<(String, Option<String>)>; 3],
 }
 
 fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> ParsedXmp {
@@ -351,6 +361,7 @@ fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> Parse
     let mut orientation: Option<u32> = None;
     let mut rights = RightsSources::default();
     let mut contact: Option<ContactInfo> = None;
+    let mut dates: [Option<(String, Option<String>)>; 3] = Default::default();
     // Zones de visage : celles du paquet intégré, sinon celles du sidecar (pas de mélange des deux).
     let read_faces = crate::faces::reading_enabled();
     let mut face_regions: Vec<crate::faces::FaceRegion> = Vec::new();
@@ -384,6 +395,11 @@ fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> Parse
         if rights.credit[0].is_none() { rights.credit[0] = xmp_text(xml, "photoshop:Credit"); }
         if rights.usage_terms[0].is_none() { rights.usage_terms[0] = xmp_text(xml, "xmpRights:UsageTerms"); }
         if contact.is_none() { contact = parse_contact_info(xml); }
+        for (slot, name) in dates.iter_mut().zip(XMP_DATE_PROPERTIES) {
+            if slot.is_none() {
+                *slot = xmp_value(xml, &[name]).and_then(|raw| parse_metadata_date(&xml_unescape(&raw)));
+            }
+        }
     };
     // The embedded packet takes precedence when present; the sidecar fills in missing fields.
     if let Some(embedded) = embedded {
@@ -412,6 +428,7 @@ fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> Parse
         orientation,
         rights,
         contact,
+        dates,
     }
 }
 
@@ -508,6 +525,10 @@ pub const PICK_SOURCE_IDS: [&str; 3] = ["digikam", "xmpdm-pick", "xmpdm-good"];
 /// exif:GPSLongitude (intégré, puis sidecar). Ordre par défaut : XMP avant EXIF, seul le XMP étant écrit par tous les chemins d'écriture
 /// (mode Carte) ; une position écrite en XMP est ainsi toujours relue, même si l'EXIF du fichier en contient une autre.
 pub const GPS_SOURCE_IDS: [&str; 2] = ["exif", "xmp"];
+/// Date-taken sources in default priority order: XMP before EXIF so sidecars override embedded EXIF on RAW/PNG/sidecar-only files.
+pub const DATE_SOURCE_IDS: [&str; 6] = ["xmp-exif", "xmp-photoshop", "xmp-xmp", "exif-original", "exif-digitized", "iptc"];
+const XMP_DATE_PROPERTIES: [&str; 3] = ["exif:DateTimeOriginal", "photoshop:DateCreated", "xmp:CreateDate"];
+static DATE_PRIORITY: std::sync::RwLock<[usize; 6]> = std::sync::RwLock::new([0, 1, 2, 3, 4, 5]);
 static GPS_PRIORITY: std::sync::RwLock<[usize; 2]> = std::sync::RwLock::new([1, 0]);
 static RATING_PRIORITY: std::sync::RwLock<[usize; 5]> = std::sync::RwLock::new([0, 1, 2, 3, 4]);
 static COLOR_PRIORITY: std::sync::RwLock<[usize; 3]> = std::sync::RwLock::new([0, 1, 2]);
@@ -714,6 +735,7 @@ pub fn set_read_priority(kind: &str, order: &[String]) -> Result<(), String> {
         "credit" => store(&CREDIT_PRIORITY, order_indices(&CREDIT_SOURCE_IDS, order)?),
         "usageTerms" => store(&USAGE_TERMS_PRIORITY, order_indices(&USAGE_TERMS_SOURCE_IDS, order)?),
         "authorEmail" => store(&AUTHOR_EMAIL_PRIORITY, order_indices(&AUTHOR_EMAIL_SOURCE_IDS, order)?),
+        "dateTaken" => store(&DATE_PRIORITY, order_indices(&DATE_SOURCE_IDS, order)?),
         _ => return Err("invalid_kind".to_string()),
     }
     Ok(())
@@ -1255,21 +1277,154 @@ fn read_image_dimensions(path: &Path) -> Option<(i32, i32)> {
     Some((width, height)).filter(|&(w, h)| w > 0 && h > 0)
 }
 
-/// Date de la vidéo : celle du sidecar XMP (exif:DateTimeOriginal, xmp:CreateDate ou photoshop:DateCreated) si elle y figure,
-/// sinon la date de modification du fichier (comme les logiciels photo quand un fichier n'a pas de date de prise de vue).
-fn video_date_taken(path: &Path) -> String {
-    let text = read_sidecar(path).unwrap_or_default();
-    if let Some(raw) = xmp_value(&text, &["exif:DateTimeOriginal", "xmp:CreateDate", "photoshop:DateCreated"]) {
-        let value = xml_unescape(raw.trim());
-        if value.chars().next().is_some_and(|c| c.is_ascii_digit()) {
-            return if value.len() >= 19 && value.is_char_boundary(19) { value[..19].replace('T', " ") } else { value };
-        }
+/// Normalizes a UTC offset string (`"Z"`, `"+02:00"`, `"-0500"`) into `"+HH:MM"` / `"-HH:MM"`.
+pub(crate) fn normalize_offset(raw: &str) -> Option<String> {
+    let trimmed = raw.trim().trim_matches(|c| c == '"' || c == '\'' || c == '\0');
+    if trimmed.is_empty() { return None; }
+    if trimmed.eq_ignore_ascii_case("z") { return Some("+00:00".to_string()); }
+    let mut chars = trimmed.chars();
+    let sign = chars.next().filter(|c| *c == '+' || *c == '-')?;
+    let rest: String = chars.collect();
+    let (hh_str, mm_str) = if let Some((h, m)) = rest.split_once(':') {
+        if h.len() != 2 || m.len() != 2 { return None; }
+        (h, m)
+    } else if rest.len() == 4 {
+        rest.split_at(2)
+    } else {
+        return None;
+    };
+    if !hh_str.bytes().all(|b| b.is_ascii_digit()) || !mm_str.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
     }
-    fs::metadata(path)
+    let hh: u8 = hh_str.parse().ok()?;
+    let mm: u8 = mm_str.parse().ok()?;
+    if hh > 14 || mm > 59 || (hh == 14 && mm > 0) {
+        return None;
+    }
+    let final_sign = if hh == 0 && mm == 0 { '+' } else { sign };
+    Some(format!("{final_sign}{hh:02}:{mm:02}"))
+}
+
+/// Parses an EXIF, ISO 8601, or date-only string into `("YYYY-MM-DD HH:MM:SS", Option<"+HH:MM">)`.
+pub(crate) fn parse_metadata_date(raw: &str) -> Option<(String, Option<String>)> {
+    let s = raw.trim().trim_matches(|c| c == '\0' || c == '"' || c == '\'').trim();
+    if s.len() < 10 { return None; }
+    let bytes = s.as_bytes();
+    if !bytes[0..4].iter().all(u8::is_ascii_digit)
+        || !matches!(bytes[4], b':' | b'-')
+        || !bytes[5..7].iter().all(u8::is_ascii_digit)
+        || !matches!(bytes[7], b':' | b'-')
+        || !bytes[8..10].iter().all(u8::is_ascii_digit)
+    {
+        return None;
+    }
+    let year: i32 = s[0..4].parse().ok()?;
+    let month: u32 = s[5..7].parse().ok()?;
+    let day: u32 = s[8..10].parse().ok()?;
+    if year < 1000 || chrono::NaiveDate::from_ymd_opt(year, month, day).is_none() {
+        return None;
+    }
+    let rest = s[10..].trim_start();
+    if rest.is_empty() {
+        return Some((format!("{year:04}-{month:02}-{day:02} 00:00:00"), None));
+    }
+    let after_sep = rest.strip_prefix('T').or_else(|| rest.strip_prefix('t')).unwrap_or(rest).trim_start();
+    if after_sep.len() < 5 {
+        return Some((format!("{year:04}-{month:02}-{day:02} 00:00:00"), None));
+    }
+    let tbytes = after_sep.as_bytes();
+    if !tbytes[0..2].iter().all(u8::is_ascii_digit) || tbytes[2] != b':' || !tbytes[3..5].iter().all(u8::is_ascii_digit) {
+        return None;
+    }
+    let hour: u32 = after_sep[0..2].parse().ok()?;
+    let minute: u32 = after_sep[3..5].parse().ok()?;
+    let mut pos = 5;
+    let second: u32 = if after_sep.get(5..8).is_some_and(|sec| sec.starts_with(':') && sec.as_bytes()[1].is_ascii_digit() && sec.as_bytes()[2].is_ascii_digit()) {
+        pos = 8;
+        after_sep[6..8].parse().ok()?
+    } else {
+        0
+    };
+    if chrono::NaiveTime::from_hms_opt(hour, minute, second).is_none() {
+        return None;
+    }
+    let mut tail = after_sep[pos..].trim_start();
+    if let Some(after_dot) = tail.strip_prefix('.').or_else(|| tail.strip_prefix(',')) {
+        let frac_len = after_dot.bytes().take_while(u8::is_ascii_digit).count();
+        tail = after_dot[frac_len..].trim_start();
+    }
+    let offset = if tail.is_empty() { None } else { normalize_offset(tail) };
+    Some((format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}"), offset))
+}
+
+/// Parses IPTC DateCreated (`YYYYMMDD` or `YYYY:MM:DD`) and optional TimeCreated (`HHMMSS[±HHMM]`).
+fn parse_iptc_date(date_raw: &str, time_raw: Option<&str>) -> Option<(String, Option<String>)> {
+    let d = date_raw.trim();
+    let (year, month, day) = if d.len() == 8 && d.bytes().all(|b| b.is_ascii_digit()) {
+        (d[0..4].parse::<i32>().ok()?, d[4..6].parse::<u32>().ok()?, d[6..8].parse::<u32>().ok()?)
+    } else if let Some((base, _)) = parse_metadata_date(d) {
+        return Some((base, None));
+    } else {
+        return None;
+    };
+    if year < 1000 || chrono::NaiveDate::from_ymd_opt(year, month, day).is_none() {
+        return None;
+    }
+    let (hour, minute, second, offset) = if let Some(t) = time_raw.map(str::trim).filter(|t| !t.is_empty()) {
+        if t.len() >= 6 && t[0..6].bytes().all(|b| b.is_ascii_digit()) {
+            let h: u32 = t[0..2].parse().ok()?;
+            let m: u32 = t[2..4].parse().ok()?;
+            let s: u32 = t[4..6].parse().ok()?;
+            (h, m, s, normalize_offset(&t[6..]))
+        } else if t.len() >= 8 && t.as_bytes()[2] == b':' && t.as_bytes()[5] == b':' {
+            let h: u32 = t[0..2].parse().ok()?;
+            let m: u32 = t[3..5].parse().ok()?;
+            let s: u32 = t[6..8].parse().ok()?;
+            (h, m, s, normalize_offset(&t[8..]))
+        } else {
+            (0, 0, 0, None)
+        }
+    } else {
+        (0, 0, 0, None)
+    };
+    if chrono::NaiveTime::from_hms_opt(hour, minute, second).is_none() {
+        return None;
+    }
+    Some((format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}"), offset))
+}
+
+/// Reads an ASCII EXIF tag cleanly (stripping NULs, quotes, and surrounding spaces).
+pub(crate) fn read_exif_ascii(exif: &exif::Exif, tag: Tag) -> Option<String> {
+    let field = exif.get_field(tag, In::PRIMARY)?;
+    let raw = match &field.value {
+        Value::Ascii(parts) => parts.iter().map(|part| text_from_bytes(part)).collect::<Vec<_>>().join(" "),
+        _ => field.display_value().with_unit(exif).to_string(),
+    };
+    let cleaned = raw.replace('\0', "");
+    let trimmed = cleaned.trim().trim_matches('"').trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_string())
+}
+
+/// Reads the XMP shooting date and optional UTC offset from a video's sidecar, if present.
+pub(crate) fn read_video_xmp_date(path: &Path) -> Option<(String, Option<String>)> {
+    let text = read_sidecar(path)?;
+    let parsed = parse_xmp_sources(None, Some(text));
+    let priority = *lock_read(&DATE_PRIORITY);
+    priority.iter().filter(|&&index| index < 3).find_map(|&index| parsed.dates[index].clone())
+}
+
+/// Video shooting date: sidecar XMP date in `DATE_PRIORITY` order if present,
+/// otherwise the file's modification time (as photo tools do when no shooting date is stored).
+fn video_date_taken(path: &Path) -> (String, Option<String>) {
+    if let Some(xmp_date) = read_video_xmp_date(path) {
+        return xmp_date;
+    }
+    let fallback = fs::metadata(path)
         .and_then(|metadata| metadata.modified())
         .ok()
         .map(|time| chrono::DateTime::<chrono::Local>::from(time).format("%Y-%m-%d %H:%M:%S").to_string())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    (fallback, None)
 }
 
 /// Remplit les champs XMP de `meta` (sources XMP de la note, de la couleur, du titre et de la description ; mots-clés).
@@ -1290,6 +1445,7 @@ fn apply_parsed_xmp(meta: &mut ExifMetadata, parsed: ParsedXmp) {
     meta.rights_sources.usage_terms = parsed.rights.usage_terms;
     meta.rights_sources.author_email[0] = parsed.contact.as_ref().map(|contact| contact.email.clone()).filter(|email| !email.is_empty());
     meta.contact = parsed.contact.unwrap_or_default();
+    meta.date_sources[..3].clone_from_slice(&parsed.dates);
 }
 
 /// Note, couleur, fanion, titre, description et coordonnées GPS retenus : la première source présente dans l'ordre de priorité réglé.
@@ -1306,6 +1462,14 @@ fn resolve_values(meta: &mut ExifMetadata) {
     meta.caption = resolve_text(&meta.text_sources.description, &description_priority);
     let gps_priority = *lock_read(&GPS_PRIORITY);
     meta.gps = gps_priority.iter().find_map(|index| meta.gps_sources[*index]);
+    let date_priority = *lock_read(&DATE_PRIORITY);
+    if let Some((dt, offset)) = date_priority.iter().find_map(|index| meta.date_sources[*index].clone()) {
+        meta.date_taken = dt;
+        meta.date_offset = offset;
+    } else {
+        meta.date_taken.clear();
+        meta.date_offset = None;
+    }
     meta.rights = Rights {
         author: resolve_text(&meta.rights_sources.author, &lock_read(&AUTHOR_PRIORITY)),
         copyright: resolve_text(&meta.rights_sources.copyright, &lock_read(&COPYRIGHT_PRIORITY)),
@@ -1326,7 +1490,9 @@ fn read_video_metadata(path: &Path) -> ExifMetadata {
     apply_parsed_xmp(&mut meta, parse_xmp_sources(None, read_sidecar(path)));
     add_hierarchical_leaves(&mut meta);
     resolve_values(&mut meta);
-    meta.date_taken = video_date_taken(path);
+    let (date_taken, date_offset) = video_date_taken(path);
+    meta.date_taken = date_taken;
+    meta.date_offset = date_offset;
     meta.faces.regions = None; // vidéos exclues de la gestion des visages
     meta
 }
@@ -1376,6 +1542,7 @@ pub(crate) fn read_exif_with_mode(path: &Path, include_sidecar: bool, sidecar_on
         meta.rights_sources.author[2] = (!iptc_authors.is_empty()).then(|| iptc_authors.join("; "));
         meta.rights_sources.copyright[2] = jpeg.copyright;
         meta.rights_sources.credit[1] = jpeg.credit;
+        meta.date_sources[5] = jpeg.date_created.as_deref().and_then(|d| parse_iptc_date(d, jpeg.time_created.as_deref()));
     }
     let mut xp_keywords: Vec<String> = Vec::new();
     // Une ou plusieurs sources EXIF (CR3 : boîtes CMT, RAF : JPEG intégré, voir read_exif_sources) ; les valeurs absentes d'une source n'effacent pas celles d'une autre.
@@ -1409,8 +1576,21 @@ pub(crate) fn read_exif_with_mode(path: &Path, include_sidecar: bool, sidecar_on
                 keep(&mut meta.rights_sources.copyright[3], clean_title(&text));
             }
         }
-        if let Some(field) = exif.get_field(Tag::DateTimeOriginal, In::PRIMARY) {
-            meta.date_taken = field.display_value().with_unit(&exif).to_string();
+        if let Some(raw) = read_exif_ascii(&exif, Tag::DateTimeOriginal) {
+            if let Some((dt, embedded_off)) = parse_metadata_date(&raw) {
+                let offset = read_exif_ascii(&exif, Tag(Context::Exif, 0x9011))
+                    .and_then(|o| normalize_offset(&o))
+                    .or(embedded_off);
+                keep(&mut meta.date_sources[3], Some((dt, offset)));
+            }
+        }
+        if let Some(raw) = read_exif_ascii(&exif, Tag::DateTimeDigitized) {
+            if let Some((dt, embedded_off)) = parse_metadata_date(&raw) {
+                let offset = read_exif_ascii(&exif, Tag(Context::Exif, 0x9012))
+                    .and_then(|o| normalize_offset(&o))
+                    .or(embedded_off);
+                keep(&mut meta.date_sources[4], Some((dt, offset)));
+            }
         }
         if let Some(field) = exif.get_field(Tag::FNumber, In::PRIMARY) {
             let value = field.display_value().to_string();
@@ -1466,6 +1646,19 @@ pub(crate) fn read_exif_with_mode(path: &Path, include_sidecar: bool, sidecar_on
     resolve_values(&mut meta);
     if sidecar_authoritative {
         meta.gps = meta.gps_sources[1].or(meta.gps_sources[0]);
+        let date_priority = *lock_read(&DATE_PRIORITY);
+        let xmp_date = date_priority.iter().filter(|&&i| i < 3).find_map(|&i| meta.date_sources[i].clone());
+        let mut resolved = xmp_date.or_else(|| date_priority.iter().filter(|&&i| i >= 3).find_map(|&i| meta.date_sources[i].clone()));
+        if resolved.is_none() {
+            if let Some(embedded) = read_embedded_xmp(path) {
+                let emb_dates = parse_xmp_sources(Some(embedded), None).dates;
+                resolved = date_priority.iter().filter(|&&i| i < 3).find_map(|&i| emb_dates[i].clone());
+            }
+        }
+        if let Some((dt, offset)) = resolved {
+            meta.date_taken = dt;
+            meta.date_offset = offset;
+        }
     }
     // Orientation (EXIF tag or XMP tiff:Orientation, see orientation.rs): face areas are in the frame of the stored image and the interface
     // turns them with it; `view_fix` is what the interface adds on top of the webview, which only knows the EXIF tag.
@@ -1735,6 +1928,26 @@ pub struct MetadataUpdate {
     pub credit: Option<String>,
     pub usage_terms: Option<String>,
     pub author_email: Option<String>,
+    /// Shooting / digitization / modification date update (date_edit.rs).
+    pub date: Option<DateEdit>,
+}
+
+/// Date/time metadata update applied via ExifTool (`date_edit.rs`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DateEdit {
+    /// Target shooting date as `"YYYY-MM-DD HH:MM:SS"`, or `None` to erase date tags (Undo of originally undated files).
+    pub date_taken: Option<String>,
+    /// `None` = leave offset tags untouched; `Some(Some("+02:00"))` = write offset; `Some(None)` = remove offset tags.
+    pub offset: Option<Option<String>>,
+    /// Write digitization dates (`ExifIFD:CreateDate`, `XMP-xmp:CreateDate`, `XMP-exif:DateTimeDigitized`, `IPTC:DigitalCreationDate`/`Time`).
+    pub write_digitized: bool,
+    /// Write modification dates (`IFD0:ModifyDate`, `ExifIFD:OffsetTime`, `XMP-xmp:ModifyDate`).
+    pub write_modify: bool,
+    /// Optional per-field overrides used by Undo when restoring original digitized / modify dates that differed from `date_taken`.
+    pub digitized_override: Option<Option<String>>,
+    pub digitized_offset_override: Option<Option<String>>,
+    pub modify_override: Option<Option<String>>,
+    pub modify_offset_override: Option<Option<String>>,
 }
 
 /// Zone de visage à écrire : coin haut-gauche et taille normalisés, repère de l'image STOCKÉE (avant orientation EXIF), nom (None : sans nom).
@@ -1774,6 +1987,11 @@ impl MetadataUpdate {
             || self.regions.as_ref().is_some_and(|update| !update.regions.is_empty())
             || matches!(self.gps, Some(Some(_)))
             || self.adds_rights()
+            || self.date.as_ref().is_some_and(|d| {
+                d.date_taken.is_some()
+                    || matches!(d.digitized_override, Some(Some(_)))
+                    || matches!(d.modify_override, Some(Some(_)))
+            })
     }
 
     /// Auteurs à écrire (séparés par « ; » dans la saisie), nettoyés ; liste vide pour les retirer.

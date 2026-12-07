@@ -1,4 +1,4 @@
-<!-- verified: 5689226 | sources: src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/rights.rs, src/metadata-writes.js, src/metadata-settings.js, src/marking-settings.js, src/order-list.js, src/description-panel.js, src/rights-presets.js, src/info-author.js -->
+<!-- verified: ad51711 | sources: src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/rights.rs, src-tauri/src/date_edit.rs, src/metadata-writes.js, src/metadata-settings.js, src/marking-settings.js, src/order-list.js, src/description-panel.js, src/rights-presets.js, src/info-author.js, src/date-edit.js, src/date-edit-engine.js, src/date-edit.css -->
 # Metadata reading and writing (EXIF / IPTC / XMP, ExifTool, sidecars)
 
 ## Purpose
@@ -17,6 +17,9 @@ Reads the metadata of a photo (camera data, rating, colour, pick, title, descrip
 | `description-panel.js` | Title, description and the five author / rights fields of the Description tab |
 | `rights-presets.js` | Preset line of the Description tab (suggestions, manager window, floppy button) |
 | `info-author.js` | Foldable "Author and rights" section of the Info tab (title row like "Metadata", whole row toggles when a field is filled; the "Author" row is always shown) |
+| `date_edit.rs` | Shooting/digitization/modification date inspection (`inspect_photo_dates`), live offset lookup (`get_photo_date_offset`), and batch writing (`apply_date_changes`) |
+| `date-edit-engine.js` | Pure date/timezone/calendar planning engine (`planDateEdits`) for Set, Shift, From-file, and Timezone modes + shared-sidecar conflict detection |
+| `date-edit.js`, `date-edit.css` | Date Edit modal (paginated Before -> After preview, common options, Undo integration via `undo.js`) |
 
 ## How it works
 
@@ -32,7 +35,7 @@ Called by `library_sync::read_photo` for every scan and sync. Videos go to `read
 `read_marking` is the cheap version for rating / colour / pick only (the streamed APP1 XMP packet of a JPEG via `read_embedded_jpeg_xmp`; HEIC through the same `heif::read_xmp` as `read_exif`; plus the sidecar): it is the read-back used to verify a marking write.
 
 ### Read priorities
-Six sources lists are in `exif.rs` as `*_SOURCE_IDS` constants with a matching `*_PRIORITY` static: `RATING`, `COLOR`, `PICK`, `TITLE`, `DESCRIPTION`, `GPS`, plus `HIERARCHY_IDS` (5 keyword formats, `HIERARCHY_PRIORITY`) and `faces::REGION_PRIORITY`. The frontend keeps each order in localStorage (`keywordFormatOrder`, `titleFormatOrder`, `descriptionFormatOrder`… one key per kind, listed in `READ_ORDERS` of `metadata-settings.js`; `resolveOrder` in `order-list.js` completes an old stored order with new ids) and sends it with `set_metadata_read_order { kind, order }` (command in `keywords.rs`, forwards to `exif::set_read_priority`; kinds `keywords`, `title`, `description`, `rating`, `color`, `pick`, `gps`, `faces`; `order` must contain each id exactly once, else `invalid_order`; unknown kind → `invalid_kind`). Orders are sent at startup (`initMetadataSettings`) and on each change; a new order only applies to files read afterwards, so the user must rescan. Value 0 is an answer; only absence falls through.
+Six sources lists are in `exif.rs` as `*_SOURCE_IDS` constants with a matching `*_PRIORITY` static: `RATING`, `COLOR`, `PICK`, `TITLE`, `DESCRIPTION`, `GPS`, plus `DATE_SOURCE_IDS` (`DATE_PRIORITY`: `xmp-exif`, `xmp-photoshop`, `xmp-xmp`, `exif-original`, `exif-digitized`, `iptc`), `HIERARCHY_IDS` (5 keyword formats, `HIERARCHY_PRIORITY`) and `faces::REGION_PRIORITY`. The frontend keeps each order in localStorage (`keywordFormatOrder`, `titleFormatOrder`, `descriptionFormatOrder`, `dateTakenFormatOrder`… one key per kind, listed in `READ_ORDERS` of `metadata-settings.js`; `resolveOrder` in `order-list.js` completes an old stored order with new ids) and sends it with `set_metadata_read_order { kind, order }` (command in `keywords.rs`, forwards to `exif::set_read_priority`; kinds `keywords`, `title`, `description`, `rating`, `color`, `pick`, `gps`, `faces`, `dateTaken`; `order` must contain each id exactly once, else `invalid_order`; unknown kind → `invalid_kind`). Orders are sent at startup (`initMetadataSettings`) and on each change; a new order only applies to files read afterwards, so the user must rescan. Value 0 is an answer; only absence falls through.
 
 Display-only rows: flat keyword fields (`dc:subject`, IPTC, XPKeywords) have no priority.
 
@@ -97,7 +100,7 @@ Marking (rating / colour / pick) does not use this circuit: it goes through `upd
 `marking-settings.js` only toggles `colorLabelEnabled` (default true) and `pickLabelEnabled` (default false) and sets the body classes `no-color-labels` / `no-pick-labels`; values stay read and stored when disabled.
 
 ## Contracts
-- IPC: `set_metadata_writer`, `get_exiftool_status`, `exiftool_prewarm` (exiftool.rs); `set_metadata_read_order` (keywords.rs); `get_photo_details` (→ `read_metadata_details`, the "all metadata" view: EXIF, XMP properties, IPTC, active `sidecar` filename when present, values capped at 1000 chars); `get_photo_sidecar` (main.rs, Info tab sidecar row); `take_write_recoveries`, `update_photos_marking` (main.rs); `apply_metadata_changes` (keywords.rs, see `keywords.md`). Signatures: `../generated/ipc-commands.md`.
+- IPC: `set_metadata_writer`, `get_exiftool_status`, `exiftool_prewarm` (exiftool.rs); `set_metadata_read_order` (keywords.rs); `get_photo_details` (→ `read_metadata_details`, the "all metadata" view: EXIF, XMP properties, IPTC, active `sidecar` filename when present, values capped at 1000 chars); `get_photo_sidecar` (main.rs, Info tab sidecar row); `take_write_recoveries`, `update_photos_marking` (main.rs); `apply_metadata_changes` (keywords.rs, see `keywords.md`); `get_photo_date_offset`, `inspect_photo_dates`, `apply_date_changes` (date_edit.rs). Signatures: `../generated/ipc-commands.md`.
 - Events: none.
 - Database: none directly (callers store what `read_exif` returns).
 - Settings: `exiftoolPath`, `metadataSidecarOnly`, `sidecarNaming`, `trashMigratedSidecar`, `copySidecarsToClipboard`, `copySidecarsOnResize`, `metadataOrderKind`, `<kind>FormatOrder` keys, `keywordsAutoApply`, `keywordsAutoApplyAsked`, `colorLabelEnabled`, `pickLabelEnabled` (`../generated/config.md`).

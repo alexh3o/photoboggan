@@ -44,6 +44,7 @@ import { initMapMode, getVisibleZone, isMapModeOpen, isMapZoneFilterActive, clea
 import { initListView, closeListView, refreshListView, onFacesDataChanged, isListGridSortActive, getListGridComparator, formatListGridScrollPosition, clearListSortForGridSort } from './list-view.js';
 import { initPrivateZonesModal } from './private-zones-modal.js';
 import { initGeoTools, eraseGeolocation, restoreGeolocation, hasErasedLocation, hasGps } from './geo-tools.js';
+import { initDateEdit, openDateEdit } from './date-edit.js';
 import { createFilterTag, addIncludeExcludeMenu } from './filter-tags.js';
 import { createFilterSuggest } from './filter-suggest.js';
 import { initFacesPanel, refreshFaces, hasPersonFilters, personFilterMatches, clearPersonFilters, setPersonFilterIds, photoMatchesPersonIds, getPersonFilterIds, getExcludedPersonFilterIds, layoutPreviewFaces, toggleFaceRegions, getFaceDisplay, setFaceDisplayMode, setFaceDisplayExtra, armFaceDrawing, isFaceDetectionEnabled, openFaceScanDialog, getPersonRoot, eraseFaceData, proposeDeletePersons, clearPersonSelection, onOfflineModeChanged } from './faces-panel.js';
@@ -2880,9 +2881,9 @@ function updateUIOnSelection() {
 
     document.getElementById('exif-filename').textContent = photo.filename || photo.path.split(/[\\/]/).pop() || '-';
     updateInfoFolder(photo);
-    renderFileDates(photo);
     renderInfoSidecar(photo);
     document.getElementById('exif-date').textContent = photo.date_taken || '-';
+    renderFileDates(photo);
     // Fabricant et modèle regroupés en un seul champ « Camera », séparés par une espace.
     document.getElementById('exif-camera').textContent =
       [photo.manufacturer, photo.camera_model].map(v => (v || '').trim()).filter(Boolean).join(' ') || '-';
@@ -5782,6 +5783,7 @@ initPhotoActions({
   },
   renamePhoto: renamePhotoOnDisk,
   batchRename: targets => openBatchRename(targets),
+  editDateTaken: targets => openDateEdit(targets),
   renameFolder: renameFolderOnDisk,
   // Sous-menu « Visages » (voir faces-panel.js) : affiché quand la détection est activée, il ouvre la fenêtre de lancement d'un scan.
   faceDetectionEnabled: isFaceDetectionEnabled,
@@ -5994,8 +5996,30 @@ initKeywordsPanel({
 initDescriptionPanel({ getSelectedPhotos, showToast: message => showWriteToast(message) });
 // Section « Auteur » de l'onglet Info : un clic sur une valeur ouvre l'onglet Description.
 initInfoAuthor({ openDescription: () => openSideTab('description'), refreshRows: () => refreshInfoRows() });
-// Tooltip of the "Date taken" row: creation and modification dates of the file (read from the disk on hover).
-initFileDates();
+// Tooltip of the "Date taken" row: creation and modification dates of the file (read from the disk on hover), plus live edit & offset.
+initFileDates({ onEditDate: () => openDateEdit(getSelectedPhotos()) });
+initDateEdit({
+  showToast: (message, action) => showWriteToast(message, false, action),
+  isBusy: () => photoMoveRunning || foregroundTaskCount() > 0,
+  onDatesUpdated: updates => {
+    const byId = new Map(updates.map(u => [u.photo_id, u]));
+    const reordered = applyEffectiveModified(updates.map(u => [u.photo_id, u.effective_modified]));
+    const updatedPaths = [];
+    for (const list of new Set([loadedPhotos, folderTreePhotos, photos])) {
+      for (const photo of list) {
+        const u = byId.get(photo.id);
+        if (!u) continue;
+        photo.date_taken = u.date_taken;
+        photo.timeKey = undefined;
+        if (u.modified > 0) photo.modified = u.modified;
+        updatedPaths.push(photo.path);
+      }
+    }
+    forgetCachedImagePaths(updatedPaths);
+    if (dateFilter || photoSortKey === 'taken' || reordered) applyPhotoFilters({ keepState: true });
+    else { updateUIOnSelection(); refreshListView({ dataChanged: true }); }
+  },
+});
 
 // Histogramme de la photo courante et écrêtage (voir histogram.js). Affiché en bas à droite du plein écran, sinon de l'aperçu (s'il est visible) ou de la grille ;
 // jamais en mode Comparer, ni dans les vues Carte, Personnes et Visages. La surcouche d'écrêtage ne se pose que sur l'image de l'aperçu et du plein écran.

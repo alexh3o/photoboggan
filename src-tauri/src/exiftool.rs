@@ -1710,6 +1710,111 @@ fn metadata_args(image_path: &Path, update: &crate::exif::MetadataUpdate) -> Vec
         args.push(assign("XMP-iptcCore:CreatorWorkEmail", &email));
     }
     if iptc_values.iter().any(|value| !value.is_ascii()) { args.push("-IPTC:CodedCharacterSet=UTF8".to_string()); }
+    if let Some(date) = &update.date {
+        let in_file = !matches!(target_of(image_path), Target::Sidecar);
+        let push_date_group = |args: &mut Vec<String>,
+                               wrote_iptc: &mut bool,
+                               dt: Option<&str>,
+                               offset: Option<&Option<String>>,
+                               xmp_tags: &[&str],
+                               exif_tag: Option<&str>,
+                               exif_offset_tag: Option<&str>,
+                               iptc_tags: Option<(&str, &str)>| {
+            match dt {
+                Some(dt_str) => {
+                    // `dt_str` is "YYYY-MM-DD HH:MM:SS" -> "YYYY:MM:DD HH:MM:SS"
+                    let exif_dt = format!("{}:{}:{} {}", &dt_str[0..4], &dt_str[5..7], &dt_str[8..10], &dt_str[11..19]);
+                    let offset_str = offset.and_then(|o| o.as_deref());
+                    let xmp_dt = match offset_str {
+                        Some(off) => format!("{exif_dt}{off}"),
+                        None => exif_dt.clone(),
+                    };
+                    for tag in xmp_tags {
+                        args.push(assign(tag, &xmp_dt));
+                    }
+                    if in_file {
+                        if let Some(tag) = exif_tag {
+                            args.push(assign(tag, &exif_dt));
+                        }
+                        if let (Some(off_tag), Some(off_opt)) = (exif_offset_tag, offset) {
+                            args.push(assign(off_tag, off_opt.as_deref().unwrap_or("")));
+                        }
+                    }
+                    if jpeg {
+                        if let Some((d_tag, t_tag)) = iptc_tags {
+                            let iptc_date = format!("{}:{}:{}", &dt_str[0..4], &dt_str[5..7], &dt_str[8..10]);
+                            let iptc_time = match offset_str {
+                                Some(off) => format!("{}{off}", &dt_str[11..19]),
+                                None => dt_str[11..19].to_string(),
+                            };
+                            args.push(assign(d_tag, &iptc_date));
+                            args.push(assign(t_tag, &iptc_time));
+                            *wrote_iptc = true;
+                        }
+                    }
+                }
+                None => {
+                    for tag in xmp_tags {
+                        args.push(assign(tag, ""));
+                    }
+                    if in_file {
+                        if let Some(tag) = exif_tag {
+                            args.push(assign(tag, ""));
+                        }
+                        if let Some(off_tag) = exif_offset_tag {
+                            args.push(assign(off_tag, ""));
+                        }
+                    }
+                    if jpeg {
+                        if let Some((d_tag, t_tag)) = iptc_tags {
+                            args.push(assign(d_tag, ""));
+                            args.push(assign(t_tag, ""));
+                            *wrote_iptc = true;
+                        }
+                    }
+                }
+            }
+        };
+
+        push_date_group(
+            &mut args,
+            &mut wrote_iptc,
+            date.date_taken.as_deref(),
+            date.offset.as_ref(),
+            &["XMP-exif:DateTimeOriginal", "XMP-photoshop:DateCreated"],
+            Some("ExifIFD:DateTimeOriginal"),
+            Some("ExifIFD:OffsetTimeOriginal"),
+            Some(("IPTC:DateCreated", "IPTC:TimeCreated")),
+        );
+        if date.write_digitized || date.digitized_override.is_some() {
+            let target = date.digitized_override.as_ref().unwrap_or(&date.date_taken);
+            let off = date.digitized_offset_override.as_ref().or(date.offset.as_ref());
+            push_date_group(
+                &mut args,
+                &mut wrote_iptc,
+                target.as_deref(),
+                off,
+                &["XMP-xmp:CreateDate", "XMP-exif:DateTimeDigitized"],
+                Some("ExifIFD:CreateDate"),
+                Some("ExifIFD:OffsetTimeDigitized"),
+                Some(("IPTC:DigitalCreationDate", "IPTC:DigitalCreationTime")),
+            );
+        }
+        if date.write_modify || date.modify_override.is_some() {
+            let target = date.modify_override.as_ref().unwrap_or(&date.date_taken);
+            let off = date.modify_offset_override.as_ref().or(date.offset.as_ref());
+            push_date_group(
+                &mut args,
+                &mut wrote_iptc,
+                target.as_deref(),
+                off,
+                &["XMP-xmp:ModifyDate"],
+                Some("IFD0:ModifyDate"),
+                Some("ExifIFD:OffsetTime"),
+                None,
+            );
+        }
+    }
     if wrote_iptc { args.push("-Photoshop:IPTCDigest=new".to_string()); }
     // Coordonnées GPS (geolocation.rs) : XMP exif:GPS… et, quand le fichier lui-même est écrit (JPEG, HEIC), le bloc GPS de l'EXIF.
     if let Some(gps) = update.gps {
