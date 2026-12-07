@@ -159,8 +159,8 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 
 ## Translations
 
-- Languages: en (2411 keys), es (2411 keys), fr (2411 keys)
-- es.json: 0 key(s) of en.json missing (shown in English): none
+- Languages: en (2421 keys), es (2411 keys), fr (2421 keys)
+- es.json: 10 key(s) of en.json missing (shown in English): `Also update:`, `Digitization date (EXIF)`, `Modification date (EXIF)`, `File modification date (OS)`, `Change date only`, `Change date only help`, `Actual date`, `Actual time`, `Adjust displayed time`, `Adjust displayed time help`
 - es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none
 - fr.json: keys unknown to en.json (typo or obsolete): none

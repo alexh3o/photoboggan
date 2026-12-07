@@ -2409,5 +2409,15 @@
   "← People": "← People",
   "≈ {tiles} tiles, ≈ {size}": "≈ {tiles} tiles, ≈ {size}",
   "≥ {count} star": "≥ {count} star",
-  "≥ {count} star|other": "≥ {count} stars"
+  "≥ {count} star|other": "≥ {count} stars",
+  "Also update:": "Also update:",
+  "Digitization date (EXIF)": "Digitization date (EXIF)",
+  "Modification date (EXIF)": "Modification date (EXIF)",
+  "File modification date (OS)": "File modification date (OS)",
+  "Change date only": "Change date only",
+  "Change date only help": "When active, only the date changes; if a photo has no recorded time yet, the set time and increment still apply.",
+  "Actual date": "Actual date",
+  "Actual time": "Actual time",
+  "Adjust displayed time": "Adjust displayed time",
+  "Adjust displayed time help": "Converts the displayed local date and time to the new timezone while keeping the same UTC instant.\nExample: 14:00 (+02:00) → 12:00 (+00:00)."
 }

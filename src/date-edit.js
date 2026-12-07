@@ -245,7 +245,7 @@ export async function openDateEdit(targets) {
   const [refInitDate, refInitTime] = (firstDated.date_taken || `${defSet.date} ${defSet.time}`).split(' ');
 
   const state = {
-    mode: inspected.every(p => !p.date_taken) ? 'set' : 'shift',
+    mode: (inspected.length === 1 || inspected.every(p => !p.date_taken)) ? 'set' : 'shift',
     setDate: defSet.date,
     setTime: defSet.time,
     keepExistingTime: false,
@@ -303,7 +303,7 @@ export async function openDateEdit(targets) {
   nextBtn.type = 'button';
   pager.append(prevBtn, pageLabel, nextBtn);
 
-  const actions = el('div', 'confirm-actions');
+  const actions = el('div', 'confirm-actions date-edit-actions');
   const cancelBtn = el('button', '', t('Cancel'));
   cancelBtn.type = 'button';
   cancelBtn.addEventListener('click', () => modal.close());
@@ -312,10 +312,11 @@ export async function openDateEdit(targets) {
   actions.append(cancelBtn, applyBtn);
 
   modal.card.insertBefore(tabs, modal.body);
-  modal.body.replaceChildren(modeContainer, commonContainer, errorBox, summaryEl, previewList, pager, actions);
+  modal.body.replaceChildren(modeContainer, commonContainer, errorBox, summaryEl, previewList, pager);
+  modal.card.append(actions);
 
   const MODE_DEFS = [
-    ['set', t('Set date'), t('Set date help')],
+    ['set', t('Set'), t('Set date help')],
     ['shift', t('Shift date'), t('Shift date help')],
     ['from_file', t('From file'), t('From file help')],
     ['timezone', t('Timezone'), t('Timezone tab help')],
@@ -347,18 +348,18 @@ export async function openDateEdit(targets) {
       lbl.append(cb, el('span', '', label));
       return lbl;
     };
-    const titleEl = el('span', 'date-edit-common-title', t('Also update dates'));
+    const titleEl = el('span', 'date-edit-common-title', t('Also update:'));
     const row = el('div', 'date-edit-common-row');
     row.append(
-      mkCheck(t('Digitization'), state.writeDigitized, v => {
+      mkCheck(t('Digitization date (EXIF)'), state.writeDigitized, v => {
         state.writeDigitized = v;
         writeStored(KEYS.digitized, v);
       }),
-      mkCheck(t('EXIF modification'), state.writeModify, v => {
+      mkCheck(t('Modification date (EXIF)'), state.writeModify, v => {
         state.writeModify = v;
         writeStored(KEYS.modify, v);
       }),
-      mkCheck(t('OS modification'), state.syncFileMtime, v => {
+      mkCheck(t('File modification date (OS)'), state.syncFileMtime, v => {
         state.syncFileMtime = v;
         writeStored(KEYS.mtime, v);
       }),
@@ -423,12 +424,12 @@ export async function openDateEdit(targets) {
       timeIn.addEventListener('input', () => { state.setTime = timeIn.value; updatePreview(); });
 
       const keepTimeLbl = el('label', 'date-edit-check');
-      keepTimeLbl.title = t('Keep existing time help');
+      keepTimeLbl.title = t('Change date only help');
       const keepTimeCb = el('input');
       keepTimeCb.type = 'checkbox';
       keepTimeCb.checked = state.keepExistingTime;
       keepTimeCb.addEventListener('change', () => { state.keepExistingTime = keepTimeCb.checked; updatePreview(); });
-      keepTimeLbl.append(keepTimeCb, el('span', '', t('Keep existing time')));
+      keepTimeLbl.append(keepTimeCb, el('span', '', t('Change date only')));
 
       const dtRow = el('div', 'date-edit-row');
       dtRow.append(labeledField(t('Date'), dateIn), labeledField(t('Time'), timeIn), keepTimeLbl);
@@ -586,7 +587,7 @@ export async function openDateEdit(targets) {
         });
         refDateIn.addEventListener('input', () => { state.refNewDate = refDateIn.value; syncFromRef(); });
         refTimeIn.addEventListener('input', () => { state.refNewTime = refTimeIn.value; syncFromRef(); });
-        refRow.append(labeledField(t('Reference photo'), refSel), labeledField(t('True date'), refDateIn), labeledField(t('True time'), refTimeIn));
+        refRow.append(labeledField(t('Reference photo'), refSel), labeledField(t('Actual date'), refDateIn), labeledField(t('Actual time'), refTimeIn));
         panel.append(refRow, refSummary);
         syncFromRef();
       }
@@ -664,7 +665,7 @@ export async function openDateEdit(targets) {
       const instantSeg = buildSegmented(
         [
           ['keep_local', t('Keep displayed time'), t('Keep displayed time help')],
-          ['preserve_utc', t('Adjust displayed time (UTC)'), t('Adjust displayed time (UTC) help')],
+          ['preserve_utc', t('Adjust displayed time'), t('Adjust displayed time help')],
         ],
         state.tzPreserveInstant ? 'preserve_utc' : 'keep_local',
         val => {

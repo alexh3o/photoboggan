@@ -15,9 +15,9 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--bar-width` | — | 2 | stats.js |
 | `--bg-dark` | styles.css · `:root` · `#121212`<br>styles.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 6 | — |
 | `--bg-panel` | styles.css · `:root` · `#1e1e1e`<br>styles.css · (light) `:root[data-theme="light"]` · `#fafafa` | 26 | — |
-| `--border` | styles.css · `:root` · `#333`<br>styles.css · (light) `:root[data-theme="light"]` · `#d0d0d0` | 30 | — |
+| `--border` | styles.css · `:root` · `#333`<br>styles.css · (light) `:root[data-theme="light"]` · `#d0d0d0` | 31 | — |
 | `--btn-text` | styles.css · `:root` · `#fff`<br>styles.css · (light) `:root[data-theme="light"]` · `#222` | 12 | — |
-| `--card-bg` | styles.css · `:root` · `#222`<br>styles.css · (light) `:root[data-theme="light"]` · `#fff` | 14 | — |
+| `--card-bg` | styles.css · `:root` · `#222`<br>styles.css · (light) `:root[data-theme="light"]` · `#fff` | 15 | — |
 | `--clipping-bw-blur` | histogram.css · `:root` · `20px` | 1 | — |
 | `--clipping-bw-highlight-color` | histogram.css · `:root` · `rgba(0, 0, 0, 0.9)` | 0 | — |
 | `--clipping-bw-shadow-color` | histogram.css · `:root` · `rgba(255, 255, 255, 0.9)` | 0 | — |
@@ -350,8 +350,8 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 ### src/date-edit.css (64 lines)
 
 - L1 DATE EDIT DIALOG (date-edit.js): 4 modes, common options, paginated before -> after preview.
-- L6 Equal-width tabs reusing the Settings underline style
-- L21 Help marker (i) for checkboxes with an explanatory tooltip (matches Settings > Faces)
+- L7 Equal-width tabs reusing the Settings underline style
+- L22 Help marker (i) for checkboxes with an explanatory tooltip (matches Settings > Faces)
 - L25 Exclusive mode switcher (manual vs reference photo, keep local time vs preserve UTC)
 - L62 Inline with #exif-date (overrides `.exif-section li span { display: block; margin-top: 3px; }`).
 

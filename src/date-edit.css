@@ -1,6 +1,7 @@
 /* DATE EDIT DIALOG (date-edit.js): 4 modes, common options, paginated before -> after preview. */
-.date-edit-card { width: min(52rem, calc(100vw - 2.5rem)); }
-.date-edit-card .modal-body { max-height: 84vh; }
+.date-edit-card { width: min(52rem, calc(100vw - 2.5rem)); max-height: 90vh; display: flex; flex-direction: column; }
+.date-edit-card .modal-body { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+.date-edit-actions { flex: 0 0 auto; padding: 0.75rem 1rem; border-top: 1px solid var(--border); background: var(--card-bg); }
 .date-edit-card [hidden] { display: none !important; }
 
 /* Equal-width tabs reusing the Settings underline style */
@@ -20,11 +21,10 @@
 .date-edit-check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; cursor: pointer; }
 /* Help marker (i) for checkboxes with an explanatory tooltip (matches Settings > Faces) */
 .date-edit-check[title] > span::after { content: ' ⓘ'; color: var(--text-dim); font-size: 0.85em; }
-.date-edit-check[title] { cursor: help; }
 
 /* Exclusive mode switcher (manual vs reference photo, keep local time vs preserve UTC) */
 .date-edit-segmented { display: inline-flex; align-self: flex-start; border: 1px solid var(--control-border); border-radius: 4px; overflow: hidden; }
-.date-edit-segment { border: 0; border-radius: 0; padding: 4px 12px; background: var(--control-bg); color: var(--text-muted); font-size: 0.8rem; cursor: pointer; }
+.date-edit-segment { border: 0; border-radius: 0; padding: 0.25rem 0.75rem; background: var(--control-bg); color: var(--text-muted); font-size: 0.8rem; cursor: pointer; }
 .date-edit-segment + .date-edit-segment { border-left: 1px solid var(--control-border); }
 .date-edit-segment[aria-checked="true"] { background: var(--active-button); color: var(--active-button-text); font-weight: 600; }
 

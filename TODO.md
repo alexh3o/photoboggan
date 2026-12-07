@@ -3,9 +3,9 @@
 ## 🚀 Next in line / Done
 
 - [x] *feat* `faces`: re-render faces under a user set dimensions in faces review (RAM only, no disk writes)
-- [ ] *feat* `metadata`: option to write metadata in xmp sidecars instead of embedded
-- [ ] *feat* `metadata`: option to choose xmp sidecar naming between photo.xmp and photo.ext.xmp
-- [ ] *refactor* `metadata`: sharing the same xmp for two files with same name different extension is now allowed
+- [x] *feat* `metadata`: option to write metadata in xmp sidecars instead of embedded
+- [x] *feat* `metadata`: option to choose xmp sidecar naming between photo.xmp and photo.ext.xmp
+- [x] *refactor* `metadata`: sharing the same xmp for two files with same name different extension is now allowed
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 

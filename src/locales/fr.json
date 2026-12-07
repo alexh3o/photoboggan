@@ -2409,5 +2409,15 @@
   "← People": "← Personnes",
   "≈ {tiles} tiles, ≈ {size}": "≈ {tiles} tuiles, ≈ {size}",
   "≥ {count} star": "≥ {count} étoile",
-  "≥ {count} star|other": "≥ {count} étoiles"
+  "≥ {count} star|other": "≥ {count} étoiles",
+  "Also update:": "Mettre à jour aussi :",
+  "Digitization date (EXIF)": "Date de numérisation (EXIF)",
+  "Modification date (EXIF)": "Date de modification (EXIF)",
+  "File modification date (OS)": "Date de modification du fichier (OS)",
+  "Change date only": "Ne changer que la date",
+  "Change date only help": "Lorsque cette option est active, seule la date est modifiée ; si une photo n'a pas encore d'heure renseignée, l'heure définie et l'incrément s'appliquent tout de même.",
+  "Actual date": "Date réelle",
+  "Actual time": "Heure réelle",
+  "Adjust displayed time": "Convertir l'heure affichée",
+  "Adjust displayed time help": "Convertit la date et l'heure affichées vers le nouveau fuseau en conservant le même instant UTC.\nEx. : 14:00 (+02:00) → 12:00 (+00:00)."
 }

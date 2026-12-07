@@ -122,7 +122,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `batch-rename.js` | 656 |  |
 | `date-edit-engine.js` | 399 | Pure planning and calendar/timezone math for editing and shifting shooting dates. Zero DOM or Tauri imports so it can be unit-tested directly with Node. |
 | `date-edit.css` | 64 | DATE EDIT DIALOG (date-edit.js): 4 modes, common options, paginated before -> after preview. |
-| `date-edit.js` | 827 | Date Edit dialog: set fixed date, shift (manual or reference photo), initialize from OS file date, or adjust UTC timezone offset, with live paginated preview and session Undo. |
+| `date-edit.js` | 828 | Date Edit dialog: set fixed date, shift (manual or reference photo), initialize from OS file date, or adjust UTC timezone offset, with live paginated preview and session Undo. |
 | `date-filter.js` | 317 | Date filter of the Filters block (date taken, from the EXIF date): text field (YYYYMMDD or YYYYMMDD-YYYYMMDD), calendar pop-up (single day or range) and clear button, plus the helpers that turn the date of a photo into … |
 | `defaults.jsonc` | 305 |  |
 | `description-panel.js` | 414 | Onglet Description du panneau de droite (touche D) : titre et description des photos sélectionnées. Comme pour les mots-clés, la saisie reste « en attente » jusqu'à « Appliquer », Ctrl+Entrée, le changement de sélection… |
@@ -355,9 +355,9 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `en.json` | 2414 |  |
+| `en.json` | 2424 |  |
 | `es.json` | 2414 |  |
-| `fr.json` | 2414 |  |
+| `fr.json` | 2424 |  |
 
 ## webpage
 
