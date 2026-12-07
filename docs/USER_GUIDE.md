@@ -267,6 +267,7 @@ Right-click a photo or selection for the context menu:
 | **Copy** (`Ctrl`+`C`)           | Copies the files (and optionally their active `.xmp` sidecars) to the clipboard.                                                              |
 | **Copy to…** (`C`)              | Copies to a folder you choose.                                                                                                                |
 | **Resize…** (`S`)               | Batch resize into new files (see below).                                                                                                      |
+| **Edit date…**                  | Set, shift, initialize from file dates, or adjust timezone of shooting dates (see [Section 5](#editing-shooting-dates-and-timezones)).        |
 | **Rename…** (`F2`)              | One photo: its new name. Several photos: batch rename (see below).                                                                            |
 | **Show in file explorer** (`E`) |                                                                                                                                               |
 | **Open with** (`O`)             | Programs of **Settings > Open with** for the file type (rendered images, RAW, videos), in your order, or **Choose…**. `O` uses the first one. |
@@ -340,6 +341,17 @@ The **Description** tab holds a **Title**, a **Description** and five **author a
 
 Only the default text of title and description is written; translated variants already in a file are left alone unless you empty the default text.
 
+### Editing shooting dates and timezones
+
+Right-click one or more photos and choose **Edit date…** (or click the **Date taken** row in the **Info** tab) to open the date editor. Four modes are available:
+
+- **Set date:** assign a fixed date and time, optionally **keeping existing times** (when active, the set time and **increment between photos** only apply to photos without a recorded time) and choosing whether to keep, set, or clear the timezone offset.
+- **Shift:** shift dates forward or backward (`+` / `−` years, months, days, hours, minutes, seconds), or switch to **From a reference photo** to pick one photo, enter its true date and time, and apply the computed offset to the whole selection. You can also keep, shift, or set the timezone offset.
+- **From file:** copy the OS file modification or creation date (by default limited to **only photos without shooting date**), with optional timezone handling.
+- **Timezone:** set or clear the UTC offset (`±HH:MM`, or **Local**), choosing either **Keep displayed time** or **Adjust displayed time (UTC)** (which converts the local clock time to preserve the UTC instant, using an assumed source timezone for photos without one).
+
+Under **Also update dates**, you can also propagate changes to **Digitization**, **EXIF modification**, and **OS modification** dates (these choices are remembered). A paginated **before → after** preview shows every change, whether it writes inside the file or to a `.xmp` sidecar, and flags any shared-sidecar conflict before you click **Apply**. Changes are undoable with `Ctrl`+`Z`.
+
 ### Writing changes to files
 
 Ratings and colors are saved immediately. **Keywords, titles, descriptions, author and rights fields, and faces wait** until you click **Write to files** (or press `Ctrl`+`Enter`; `Enter` in the empty **Add a keyword…** field also writes). If you change the selection or quit with unsaved changes, Photoboggan asks what to do. In **Settings > Metadata** you can tick **Automatically apply pending changes** to write them automatically instead.
@@ -383,6 +395,7 @@ Browsing, filtering, sorting, thumbnails, previews, Compare, Info, Integrity che
 | Operation                                                                 | Effect                                                                 |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Rating, color, pick flag, keywords, title, description, author and rights | Changes metadata only (inside the file or its sidecar).                |
+| Edit date (**Edit date…**)                                                | Changes shooting date/time and timezone metadata (and optionally OS file modification date). |
 | Writing faces / **Erase face data…**                                      | Changes face-region metadata (and keywords set by face recognition).   |
 | Rotating                                                                  | Changes metadata only                                                  |
 | Move, Copy to…, drag and drop                                             | Moves or copies files (and their sidecars).                            |

@@ -27,7 +27,7 @@ So photoboggan is made for the hobbyist and family photographer and intends to o
 
 # Features
 
-This listing is meant to be an exhaustive list of features for reference, it is not really meant for reading but rather for searches when questions occur.
+This listing is meant to be an exhaustive list of features for reference, it is not really meant for reading but rather for searching when questions occur.
 
 ## Browsing, Viewing & Formats
 
@@ -87,6 +87,7 @@ This listing is meant to be an exhaustive list of features for reference, it is 
   - toggle between all keywords and selection-only (`Ctrl+K`), **Unify** selection keywords, and Reset pending edits
   - disk-wide rename & delete (with homonym warnings, keeping the node if any file fails), optional auto-apply on selection change, and ExifTool pre-warming on first edit
 - **Title & description** editing (single or batch)
+- **Batch shooting date (date taken) & timezone editing**: set a fixed date/time (with optional per-photo increment or keeping existing times), shift dates manually or from a reference photo, initialize from OS file creation/modification dates, or set/clear UTC timezone offsets (preserving displayed time or converting the UTC instant); optionally update digitization date, EXIF modification date, and OS file modification date, with a live paginated before → after preview, shared-sidecar conflict detection, and session Undo
 - **Batch author & rights info** (multi-author, copyright, credit, usage terms, and author e-mail), with quick creation and recall of author presets
 - Quick search directly inside the Folders, Albums, and People sidebar blocks
 - **In-place folder management**: create subfolders and rename tracked subfolders without losing catalogue IDs, albums, or caches
@@ -186,7 +187,7 @@ This listing is meant to be an exhaustive list of features for reference, it is 
 - **SD card & folder import** into a tracked library folder: event-driven card detection with a toolbar badge, **100% RAM-only thumbnails & previews** (no disk cache, no WebView file locks blocking ejection), **safe card ejection** (with library-volume guardrails), source tree with type/date filters and *Since last import*, **per-device import memory** (allow/block lists, history purge & 30-day retention), favorite/recent destinations, date-based or custom subfolders (optionally split by type), collision policy (skip / rename / ask), saved recipes, **SHA-256 verification for videos**, targeted indexing of copied files only, and chained post-import tasks (batch rename, integrity check, faces, duplicate hashes, content analysis). Source files are never modified or deleted.
 - **Batch resize** to JPEG or PNG (max side or percentage, never enlarges), with optional metadata/markings stripping, **optional patched `.xmp` sidecar copy** (orientation reset, rotated face regions, marks kept or stripped), and **optional relative folder hierarchy preservation**
 - **Batch lossless rotation** (no recompression, via orientation metadata only; pixel data is never modified; deduplicated on shared `photo.xmp` and safely refused if same-stem siblings in the same folder have conflicting native EXIF orientations)
-- **Undo** support for markings (rating, color label, pick/reject flag), renaming, rotations, faces review operations with a history modal with up to 20 last operations
+- **Undo** support for markings (rating, color label, pick/reject flag), renaming, rotations, date edits, faces review operations with a history modal with up to 20 last operations
 - **Renaming** (one photo, `F2`) and **batch renaming**: build a recipe of steps (replace, insert or delete text) using variables (date taken in ISO 8601 symbols, camera, lens, counter, author), reuse saved recipes, review a full before → after preview, with collisions detected up front (nothing is overwritten, `.xmp` sidecars follow), and undo the whole batch
 - **Delete to OS trash** (with upfront warnings when a drive has no trash and deletion will be permanent, or when a folder contains unrecognized/uncatalogued files)
 - **Open with**: editable list of external apps per file type (Raster / RAW / Video)
