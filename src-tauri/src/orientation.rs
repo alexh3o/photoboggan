@@ -87,6 +87,56 @@ pub(crate) fn is_rotatable(path: &Path) -> bool {
     kind_of(path) != Kind::Fixed
 }
 
+/// Checks if rotating `source` via a shared `photo.xmp` sidecar would mis-orient a same-stem sibling in the same folder
+/// whose native EXIF orientation differs (a single `tiff:Orientation` tag cannot orient both files correctly).
+pub(crate) fn shared_sidecar_exif_conflict(source: &Path) -> Option<String> {
+    shared_sidecar_exif_conflict_for_mode(
+        source,
+        crate::exiftool::sidecar_only(),
+        crate::exiftool::compatible_sidecar_naming(),
+    )
+}
+
+pub(crate) fn shared_sidecar_exif_conflict_for_mode(
+    source: &Path,
+    sidecar_only: bool,
+    compatible_naming: bool,
+) -> Option<String> {
+    if !compatible_naming || !is_rotatable(source) {
+        return None;
+    }
+    let ext = source.extension().and_then(|v| v.to_str()).unwrap_or_default().to_ascii_lowercase();
+    let writes_in_file = !sidecar_only && matches!(ext.as_str(), "jpg" | "jpeg" | "heic" | "heif" | "hif");
+    if writes_in_file {
+        return None;
+    }
+    let parent = source.parent()?;
+    let src_stem = source.file_stem()?.to_string_lossy().to_ascii_lowercase();
+    let src_name = source.file_name()?.to_string_lossy().to_ascii_lowercase();
+    let src_exif = crate::thumbnails::exif_orientation(source).unwrap_or(1);
+    let entries = std::fs::read_dir(parent).ok()?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !crate::library_sync::is_photo_file(&path) || !is_rotatable(&path) {
+            continue;
+        }
+        let Some(name) = path.file_name().map(|v| v.to_string_lossy().to_ascii_lowercase()) else { continue; };
+        if name == src_name {
+            continue;
+        }
+        let Some(stem) = path.file_stem().map(|v| v.to_string_lossy().to_ascii_lowercase()) else { continue; };
+        if stem != src_stem {
+            continue;
+        }
+        let sib_exif_opt = crate::thumbnails::exif_orientation(&path);
+        let sib_uses_sidecar_orientation = sidecar_only || kind_of(&path) != Kind::Jpeg || sib_exif_opt.is_none();
+        if sib_uses_sidecar_orientation && sib_exif_opt.unwrap_or(1) != src_exif {
+            return Some(entry.file_name().to_string_lossy().into_owned());
+        }
+    }
+    None
+}
+
 /// Orientation of a file, from its EXIF tag (`exif`) and its XMP `tiff:Orientation` (`xmp`):
 /// - `stored`: the value a rotation starts from and writes back (for a RAW, relative to its sensor data, like other software);
 /// - `view_fix`: what the interface must still apply on top of the webview, which turns an image it shows by its own EXIF tag only.

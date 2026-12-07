@@ -152,7 +152,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1347–L1620 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1621–L1792 | 172 | Open, close, and refresh API |
 
-## src/main.js (6579 lines)
+## src/main.js (6591 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -164,26 +164,26 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L2363–L2748 | 386 | VIRTUAL SCROLLING |
 | L2749–L2814 | 66 | NAVIGATION (GRID & FULLSCREEN) |
 | L2815–L3330 | 516 | SELECTION MULTIPLE |
-| L3331–L3473 | 143 | LOSSLESS ROTATION (orientation.rs) |
-| L3474–L3819 | 346 | Keyboard shortcuts Memo |
-| L3820–L3839 | 20 | MODALE PARAMÈTRES |
-| L3840–L3950 | 111 | MODALE PARAMÈTRES (Gestion des dossiers) |
-| L3951–L4007 | 57 | MODALE À PROPOS (ouverte depuis les Paramètres) |
-| L4008–L4061 | 54 | MODALE Guide (ouverte depuis les Paramètres) |
-| L4062–L4181 | 120 | BOUTONS VUES & SIDEBAR |
-| L4182–L4294 | 113 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
-| L4295–L5052 | 758 | TRI DES MINIATURES |
-| L5053–L5408 | 356 | MARQUAGE (note et couleur de la sélection) |
-| L5409–L5568 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
-| L5569–L5588 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
-| L5589–L5632 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
-| L5633–L5638 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
-| L5639–L6091 | 453 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
-| L6092–L6118 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
-| L6119–L6144 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L6145–L6309 | 165 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L6310–L6520 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L6521–L6579 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L3331–L3485 | 155 | LOSSLESS ROTATION (orientation.rs) |
+| L3486–L3831 | 346 | Keyboard shortcuts Memo |
+| L3832–L3851 | 20 | MODALE PARAMÈTRES |
+| L3852–L3962 | 111 | MODALE PARAMÈTRES (Gestion des dossiers) |
+| L3963–L4019 | 57 | MODALE À PROPOS (ouverte depuis les Paramètres) |
+| L4020–L4073 | 54 | MODALE Guide (ouverte depuis les Paramètres) |
+| L4074–L4193 | 120 | BOUTONS VUES & SIDEBAR |
+| L4194–L4306 | 113 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
+| L4307–L5064 | 758 | TRI DES MINIATURES |
+| L5065–L5420 | 356 | MARQUAGE (note et couleur de la sélection) |
+| L5421–L5580 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
+| L5581–L5600 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
+| L5601–L5644 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
+| L5645–L5650 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
+| L5651–L6103 | 453 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
+| L6104–L6130 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
+| L6131–L6156 | 26 | FIND THE RAW (find-raw-mode.js) |
+| L6157–L6321 | 165 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L6322–L6532 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L6533–L6591 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 
@@ -195,14 +195,14 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L279–L387 | 109 | Positions en attente et écriture |
 | L388–L516 | 129 | Ouverture et fermeture du mode |
 
-## src/metadata-writes.js (874 lines)
+## src/metadata-writes.js (881 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L136–L154 | 19 | Verrou d'écriture |
 | L155–L225 | 71 | Fenêtre à choix multiples |
-| L226–L705 | 480 | Écriture dans les fichiers |
-| L706–L874 | 169 | Changement de sélection et fermeture de l'application |
+| L226–L712 | 487 | Écriture dans les fichiers |
+| L713–L881 | 169 | Changement de sélection et fermeture de l'application |
 
 ## src/photo-actions.js (2197 lines)
 
@@ -421,11 +421,11 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L258–L772 | 515 | Écriture des mots-clés dans les fichiers |
 | L773–L1058 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
 
-## src-tauri/src/main.rs (4224 lines)
+## src-tauri/src/main.rs (4227 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L3293–L4216 | 924 | Programs allowed for "Open with" |
+| L3296–L4219 | 924 | Programs allowed for "Open with" |
 
 ## src-tauri/src/phash.rs (201 lines)
 

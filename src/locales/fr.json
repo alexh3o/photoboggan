@@ -2308,5 +2308,7 @@
   "← People": "← Personnes",
   "≈ {tiles} tiles, ≈ {size}": "≈ {tiles} tuiles, ≈ {size}",
   "≥ {count} star": "≥ {count} étoile",
-  "≥ {count} star|other": "≥ {count} étoiles"
+  "≥ {count} star|other": "≥ {count} étoiles",
+  "Rotation refused: shared photo.xmp conflict with sibling EXIF orientation": "Rotation refusée : conflit d'orientation EXIF sur le photo.xmp partagé",
+  "Cannot rotate via shared photo.xmp: “{sibling}” in the same folder has a different EXIF orientation, so a single tiff:Orientation tag cannot orient both files correctly. Switch to photo.ext.xmp naming in Settings > Metadata > XMP Sidecar, or store the two files in separate folders.": "Rotation impossible via le photo.xmp partagé : « {sibling} » dans le même dossier a une orientation EXIF différente, une seule balise tiff:Orientation ne peut donc pas orienter correctement les deux fichiers. Utilisez le format photo.ext.xmp dans Paramètres > Métadonnées > Sidecar XMP, ne stockez pas les deux fichiers dans le même dossier, ou renommez un des fichiers."
 }

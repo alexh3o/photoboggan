@@ -17,8 +17,8 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `clippingMode` | `"bw"` | histogram.js |
 | `clippingRange` | `3` | histogram.js |
 | `colorLabelEnabled` | `true` | marking-settings.js |
-| `copySidecarsOnResize` | `false` | metadata-settings.js, photo-actions.js |
-| `copySidecarsToClipboard` | `false` | metadata-settings.js, photo-actions.js |
+| `copySidecarsOnResize` | `true` | metadata-settings.js, photo-actions.js |
+| `copySidecarsToClipboard` | `true` | metadata-settings.js, photo-actions.js |
 | `dimUnselectedOnHover` | `"0.65"` | main.js |
 | `duplicateAutoHash` | `false` | duplicates-settings.js |
 | `duplicateAutoHashMode` | `"both_prepass"` | duplicates-settings.js |
@@ -156,7 +156,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 
 ## Translations
 
-- Languages: en (2310 keys), es (2310 keys), fr (2310 keys)
+- Languages: en (2312 keys), es (2312 keys), fr (2312 keys)
 - es.json: 0 key(s) of en.json missing (shown in English): none
 - es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none

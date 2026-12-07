@@ -490,6 +490,13 @@ export function formatFailureError(failure) {
       ? t('Value still read from shared sidecar “{name}”', { name: failure.sidecar_conflict.sidecar_name })
       : t('Value still read from sidecar “{name}”', { name: failure.sidecar_conflict.sidecar_name });
   }
+  if (failure?.error?.startsWith('shared_sidecar_exif_orientation_conflict:')) {
+    const sibling = failure.error.slice('shared_sidecar_exif_orientation_conflict:'.length);
+    return t(
+      'Cannot rotate via shared photo.xmp: “{sibling}” in the same folder has a different EXIF orientation, so a single tiff:Orientation tag cannot orient both files correctly. Switch to photo.ext.xmp naming in Settings > Metadata > XMP Sidecar, or store the two files in separate folders.',
+      { sibling },
+    );
+  }
   return failure?.error ?? '';
 }
 

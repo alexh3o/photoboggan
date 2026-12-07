@@ -105,3 +105,52 @@ fn resolve_with_prefer_xmp_lets_jpeg_sidecar_override_exif_and_falls_back_to_exi
     let fallback = resolve_with(Kind::Jpeg, Some(6), None, true);
     assert_eq!(fallback, Resolved { stored: 6, view_fix: 1 });
 }
+
+fn tiff_with_orientation(orientation: u16) -> Vec<u8> {
+    let mut tiff = Vec::new();
+    tiff.extend_from_slice(b"II*\0");
+    tiff.extend_from_slice(&8u32.to_le_bytes()); // IFD0 offset
+    tiff.extend_from_slice(&1u16.to_le_bytes()); // 1 entry
+    tiff.extend_from_slice(&0x0112u16.to_le_bytes()); // Orientation
+    tiff.extend_from_slice(&3u16.to_le_bytes()); // SHORT
+    tiff.extend_from_slice(&1u32.to_le_bytes()); // count
+    tiff.extend_from_slice(&orientation.to_le_bytes());
+    tiff.extend_from_slice(&0u16.to_le_bytes());
+    tiff.extend_from_slice(&0u32.to_le_bytes()); // next IFD
+    tiff
+}
+
+fn jpeg_with_orientation(orientation: u16) -> Vec<u8> {
+    let tiff = tiff_with_orientation(orientation);
+    let mut app1 = b"Exif\0\0".to_vec();
+    app1.extend_from_slice(&tiff);
+    crate::test_support::with_segment(&crate::test_support::jpeg_bytes(8, 8), 0xe1, &app1)
+}
+
+#[test]
+fn shared_sidecar_exif_conflict_detects_mismatched_sibling_only_when_sharing_photo_xmp() {
+    let dir = tempfile::tempdir().unwrap();
+    let pic_jpg = dir.path().join("pic.jpg");
+    let pic_dng = dir.path().join("pic.dng");
+    let pic_heic = dir.path().join("pic.heic");
+    std::fs::write(&pic_jpg, jpeg_with_orientation(1)).unwrap();
+    std::fs::write(&pic_dng, tiff_with_orientation(8)).unwrap();
+    std::fs::write(&pic_heic, b"heic").unwrap();
+
+    // Sidecar-only + compatible photo.xmp: both files read tiff:Orientation from photo.xmp, so EXIF 1 vs 8 conflicts.
+    assert_eq!(shared_sidecar_exif_conflict_for_mode(&pic_jpg, true, true), Some("pic.dng".into()));
+    assert_eq!(shared_sidecar_exif_conflict_for_mode(&pic_dng, true, true), Some("pic.jpg".into()));
+
+    // Appended photo.ext.xmp naming: each file has its own sidecar, no conflict.
+    assert_eq!(shared_sidecar_exif_conflict_for_mode(&pic_jpg, true, false), None);
+    assert_eq!(shared_sidecar_exif_conflict_for_mode(&pic_dng, true, false), None);
+
+    // Embedded mode + compatible photo.xmp: JPEG has EXIF orientation (1) and prefers EXIF over photo.xmp, so no conflict.
+    assert_eq!(shared_sidecar_exif_conflict_for_mode(&pic_jpg, false, true), None);
+    assert_eq!(shared_sidecar_exif_conflict_for_mode(&pic_dng, false, true), None);
+
+    // Same EXIF orientation on both files: no conflict.
+    std::fs::write(&pic_jpg, jpeg_with_orientation(8)).unwrap();
+    assert_eq!(shared_sidecar_exif_conflict_for_mode(&pic_jpg, true, true), None);
+    assert_eq!(shared_sidecar_exif_conflict_for_mode(&pic_dng, true, true), None);
+}

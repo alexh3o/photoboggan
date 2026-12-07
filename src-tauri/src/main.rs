@@ -1340,6 +1340,9 @@ fn rotate_photo_with(
 ) -> Result<(u32, u32, i64), String> {
     let source = Path::new(path);
     if !orientation::is_rotatable(source) { return Err("Rotation sans perte impossible pour ce format (HEIC, HEIF, vidéo)".into()); }
+    if let Some(sibling_name) = orientation::shared_sidecar_exif_conflict(source) {
+        return Err(format!("shared_sidecar_exif_orientation_conflict:{sibling_name}"));
+    }
     // Hold one non-reentrant `path_lock` across read, write, read-back, and DB update so concurrent rotations compose cleanly.
     let guard = exiftool::path_lock(source);
     let wanted = orientation::rotate(orientation::read(source).stored, quarter_turns);

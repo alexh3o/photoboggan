@@ -27,11 +27,11 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `import_platform` | — | import |
 | `integrity` | db, duplicates, heif, main, phash, similar | semantic |
 | `keywords` | db, exif, exiftool, faces, geolocation, library_sync, main, privacy, runtime, semantic_keywords | db, face_detect, face_recognize, faces, geolocation, library_sync, privacy, semantic, semantic_keywords, semantic_search, similar |
-| `library_sync` | db, exif, exiftool, faces, keywords, main, semantic_keywords, thumbnails, video | geolocation, hash_tasks, keywords |
+| `library_sync` | db, exif, exiftool, faces, keywords, main, semantic_keywords, thumbnails, video | geolocation, hash_tasks, keywords, orientation |
 | `main` | — | albums, batch_rename, exiftool, face_detect, face_models, faces, geolocation, hash_tasks, integrity, keywords, library_sync, phash, privacy, private_maps, resize, rights, scan, semantic, semantic_keywords, semantic_models, semantic_search, similar, stats, test_support, update_check |
 | `model_files` | — | face_models, semantic_models, update_check |
 | `onnx_runtime` | — | face_detect, semantic, semantic_search |
-| `orientation` | exif, exiftool, heif, thumbnails, video | exif, faces, thumbnails |
+| `orientation` | exif, exiftool, heif, library_sync, thumbnails, video | exif, faces, thumbnails |
 | `phash` | main | hash_tasks, integrity, semantic, similar, stats |
 | `place_search` | exif, runtime | — |
 | `privacy` | keywords, main | albums, db, duplicates, faces, keywords, rights |
