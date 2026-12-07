@@ -59,17 +59,17 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `config.md` | 213 |  |
-| `css.md` | 720 |  |
+| `config.md` | 216 |  |
+| `css.md` | 724 |  |
 | `db-schema.md` | 348 |  |
 | `events.md` | 13 |  |
-| `files.md` | 362 |  |
-| `ipc-commands.md` | 225 |  |
-| `module-deps.md` | 132 |  |
+| `files.md` | 367 |  |
+| `ipc-commands.md` | 228 |  |
+| `module-deps.md` | 135 |  |
 | `sections.md` | 507 |  |
-| `symbols-js.md` | 1922 |  |
-| `symbols-rust.md` | 1804 |  |
-| `tests.md` | 645 |  |
+| `symbols-js.md` | 1949 |  |
+| `symbols-rust.md` | 1837 |  |
+| `tests.md` | 656 |  |
 
 ## docs/development/modules
 
@@ -87,7 +87,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `library-and-database.md` | 84 |  |
 | `main-window.md` | 91 |  |
 | `maps-and-geolocation.md` | 80 |  |
-| `metadata-read-write.md` | 126 |  |
+| `metadata-read-write.md` | 129 |  |
 | `photo-operations.md` | 117 |  |
 | `privacy.md` | 70 |  |
 | `private-zones.md` | 65 |  |
