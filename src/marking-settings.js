@@ -25,18 +25,32 @@ function applyClasses() {
   document.body.classList.toggle('no-pick-labels', !pickEnabled);
 }
 
+export function setColorEnabled(enabled) {
+  colorEnabled = Boolean(enabled);
+  localStorage.setItem(COLOR_STORAGE_KEY, String(colorEnabled));
+  const checkbox = document.getElementById('color-label-toggle');
+  if (checkbox) checkbox.checked = colorEnabled;
+  applyClasses();
+  for (const listener of listeners) listener();
+}
+
+export function setPickEnabled(enabled) {
+  pickEnabled = Boolean(enabled);
+  localStorage.setItem(PICK_STORAGE_KEY, String(pickEnabled));
+  const checkbox = document.getElementById('pick-label-toggle');
+  if (checkbox) checkbox.checked = pickEnabled;
+  applyClasses();
+  for (const listener of listeners) listener();
+}
+
 export function initMarkingSettings() {
   applyClasses();
-  const bind = (id, get, set, storageKey) => {
+  const bind = (id, get, set) => {
     const checkbox = document.getElementById(id);
+    if (!checkbox) return;
     checkbox.checked = get();
-    checkbox.addEventListener('change', () => {
-      set(checkbox.checked);
-      localStorage.setItem(storageKey, String(checkbox.checked));
-      applyClasses();
-      for (const listener of listeners) listener();
-    });
+    checkbox.addEventListener('change', () => set(checkbox.checked));
   };
-  bind('color-label-toggle', () => colorEnabled, value => { colorEnabled = value; }, COLOR_STORAGE_KEY);
-  bind('pick-label-toggle', () => pickEnabled, value => { pickEnabled = value; }, PICK_STORAGE_KEY);
+  bind('color-label-toggle', isColorEnabled, setColorEnabled);
+  bind('pick-label-toggle', isPickEnabled, setPickEnabled);
 }

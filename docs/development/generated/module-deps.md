@@ -98,8 +98,8 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `map-tile-protocol` | map-config, settings-defaults | map-view |
 | `map-view` | i18n, map-config, map-tile-protocol | location-panel, main, map-mode, maps-settings, private-zones-modal |
 | `maps-settings` | i18n, map-view, settings-defaults | location-panel, main, map-mode, private-zones-modal |
-| `marking-settings` | settings-defaults | list-view, main, stats |
-| `metadata-settings` | i18n, order-list, settings-defaults | main |
+| `marking-settings` | settings-defaults | list-view, main, setup-wizard, stats |
+| `metadata-settings` | i18n, order-list, settings-defaults | main, setup-wizard |
 | `metadata-writes` | i18n, settings-defaults | albums-panel, batch-rename, date-edit, description-panel, drag-drop, duplicates-settings, duplicates-view, faces-grid, faces-panel, folder-tree, geo-tools, keywords-panel, main, map-mode, photo-actions, rights-presets, semantic-settings, task-queue |
 | `order-list` | i18n | metadata-settings |
 | `orientation` | — | list-view, main, preview-zoom |
@@ -119,7 +119,7 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `semantic-settings` | duplicates-settings, duplicates-view, i18n, metadata-writes, photo-actions, semantic-exclusions, settings-defaults | duplicates-settings, import-view, keywords-panel, list-view, main, semantic, semantic-keywords, semantic-results, semantic-tagging, setup-wizard, stats |
 | `semantic-tagging` | i18n, semantic, semantic-exclusions, semantic-settings, settings-defaults | keywords-panel, semantic-keywords, semantic-results |
 | `settings-defaults` | — | albums-panel, date-edit, duplicates-settings, faces-grid, faces-panel, folder-tree, fullscreen, histogram, i18n, import-settings, import-view, info-author, list-view, location-panel, main, map-config, map-mode, map-tile-protocol, maps-settings, marking-settings, metadata-settings, metadata-writes, photo-actions, place-search, privacy, private-zones-modal, raw-settings, semantic, semantic-exclusions, semantic-keywords, semantic-results, semantic-settings, semantic-tagging, setup-wizard, slideshow, task-queue, update-check |
-| `setup-wizard` | faces-panel, i18n, location-panel, photo-actions, private-zones-modal, semantic-settings, settings-defaults, update-check | main |
+| `setup-wizard` | faces-panel, i18n, location-panel, marking-settings, metadata-settings, photo-actions, private-zones-modal, semantic-settings, settings-defaults, update-check | main |
 | `shooting-filters` | filter-suggest, filter-tags, i18n | find-raw, list-view, main |
 | `sidebar-search` | i18n | albums-panel, faces-panel, folder-tree |
 | `slideshow` | i18n, settings-defaults | fullscreen, main, photo-actions |

@@ -176,6 +176,32 @@ function readSidecarNaming() {
   return stored === 'compatible' || stored === 'appended' ? stored : DEFAULTS.sidecarNaming;
 }
 
+export function isMetadataSidecarOnly() {
+  return readBool(SIDECAR_ONLY_KEY);
+}
+
+export function setMetadataSidecarOnly(enabled) {
+  const next = Boolean(enabled);
+  localStorage.setItem(SIDECAR_ONLY_KEY, String(next));
+  const toggle = document.getElementById('metadata-sidecar-only');
+  if (toggle) toggle.checked = next;
+  const note = document.getElementById('sidecar-reading-priority-note');
+  if (note) note.hidden = !next;
+  sendSettings();
+}
+
+export function getSidecarNaming() {
+  return readSidecarNaming();
+}
+
+export function setSidecarNaming(value) {
+  const next = value === 'compatible' ? 'compatible' : 'appended';
+  localStorage.setItem(SIDECAR_NAMING_KEY, next);
+  const select = document.getElementById('sidecar-naming-select');
+  if (select) select.value = next;
+  sendSettings();
+}
+
 function sendSettings() {
   return invoke('set_metadata_writer', {
     customPath: customPath || null,
@@ -246,25 +272,18 @@ export function initMetadataSettings() {
 
   const sidecarOnlyToggle = document.getElementById('metadata-sidecar-only');
   const sidecarPriorityNote = document.getElementById('sidecar-reading-priority-note');
-  const syncSidecarPriorityNote = () => {
-    if (sidecarPriorityNote) sidecarPriorityNote.hidden = !readBool(SIDECAR_ONLY_KEY);
-  };
+  if (sidecarPriorityNote) sidecarPriorityNote.hidden = !isMetadataSidecarOnly();
   if (sidecarOnlyToggle) {
-    sidecarOnlyToggle.checked = readBool(SIDECAR_ONLY_KEY);
-    syncSidecarPriorityNote();
+    sidecarOnlyToggle.checked = isMetadataSidecarOnly();
     sidecarOnlyToggle.addEventListener('change', () => {
-      localStorage.setItem(SIDECAR_ONLY_KEY, String(sidecarOnlyToggle.checked));
-      syncSidecarPriorityNote();
-      sendSettings();
+      setMetadataSidecarOnly(sidecarOnlyToggle.checked);
     });
   }
   const sidecarNamingSelect = document.getElementById('sidecar-naming-select');
   if (sidecarNamingSelect) {
-    sidecarNamingSelect.value = readSidecarNaming();
+    sidecarNamingSelect.value = getSidecarNaming();
     sidecarNamingSelect.addEventListener('change', () => {
-      const value = sidecarNamingSelect.value === 'compatible' ? 'compatible' : 'appended';
-      localStorage.setItem(SIDECAR_NAMING_KEY, value);
-      sendSettings();
+      setSidecarNaming(sidecarNamingSelect.value);
     });
   }
   const trashMigratedToggle = document.getElementById('trash-migrated-sidecar');

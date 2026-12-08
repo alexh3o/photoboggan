@@ -1268,24 +1268,30 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `export isMapStyleRefreshEnabled()` · L44 — Le style doit être téléchargé avec chaque zone (case des Paramètres > Cartes, décochée par défaut).
 - `export initMapsSettings({ showToast })` · L49 — `showToast(message)` vient de main.js.
 
-## src/marking-settings.js (5)
+## src/marking-settings.js (7)
 
 - `export isColorEnabled()` · L15
 - `export isPickEnabled()` · L16
 - `export onMarkingSettingsChange(listener)` · L19 — `listener()` est appelé après chaque changement (main.js vide alors les filtres devenus invisibles et rafraîchit les contrôles).
 - `applyClasses()` · L23
-- `export initMarkingSettings()` · L28
+- `export setColorEnabled(enabled)` · L28
+- `export setPickEnabled(enabled)` · L37
+- `export initMarkingSettings()` · L46
 
-## src/metadata-settings.js (8)
+## src/metadata-settings.js (12)
 
 - `export onPickOrderChange(listener)` · L162
 - `export topPickFormat()` · L165
 - `readSidecarNaming()` · L174
-- `sendSettings()` · L179
-- `renderStatus()` · L188
-- `refreshStatus()` · L215 — Nouvelle détection (l'utilisateur a pu installer ou déplacer ExifTool) : à l'ouverture de l'onglet et après un changement de réglage.
-- `changeSettings(update)` · L228
-- `export initMetadataSettings()` · L236
+- `export isMetadataSidecarOnly()` · L179
+- `export setMetadataSidecarOnly(enabled)` · L183
+- `export getSidecarNaming()` · L193
+- `export setSidecarNaming(value)` · L197
+- `sendSettings()` · L205
+- `renderStatus()` · L214
+- `refreshStatus()` · L241 — Nouvelle détection (l'utilisateur a pu installer ou déplacer ExifTool) : à l'ouverture de l'onglet et après un changement de réglage.
+- `changeSettings(update)` · L254
+- `export initMetadataSettings()` · L262
 
 ## src/metadata-writes.js (42)
 
@@ -1718,16 +1724,16 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 
 ## src/setup-wizard.js (10)
 
-- `el(tag, className, text)` · L32
-- `createSvgIcon(paths)` · L39
-- `createInfoIcon()` · L54
-- `createWarningIcon()` · L55
-- `cloneToolbarIcon(buttonId)` · L57
-- `markWizardDone()` · L69
-- `export initSetupWizard(hostApi)` · L74 — Wires host services from main.js.
-- `export maybeOpenSetupWizard()` · L79 — Opens the wizard on first launch when no watched folder exists and the wizard has not been completed/skipped yet.
-- `export notifyWizardFoldersChanged()` · L90 — Refreshes the open wizard when watched folders change (Step 3 list or Step 4 intro).
-- `export openSetupWizard()` · L95 — Opens the 4-step setup wizard modal.
+- `el(tag, className, text)` · L36
+- `createSvgIcon(paths)` · L43
+- `createInfoIcon()` · L58
+- `createWarningIcon()` · L59
+- `cloneToolbarIcon(buttonId)` · L61
+- `markWizardDone()` · L73
+- `export initSetupWizard(hostApi)` · L78 — Wires host services from main.js.
+- `export maybeOpenSetupWizard()` · L83 — Opens the wizard on first launch when no watched folder exists and the wizard has not been completed/skipped yet.
+- `export notifyWizardFoldersChanged()` · L94 — Refreshes the open wizard when watched folders change (Step 4 list or Step 5 intro).
+- `export openSetupWizard()` · L99 — Opens the 5-step setup wizard modal.
 
 ## src/shooting-filters.js (20)
 

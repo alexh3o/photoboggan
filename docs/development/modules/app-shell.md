@@ -16,7 +16,7 @@ The shell is everything that exists before and around the features: where the da
 | `src/locales/<code>.json` | Messages keyed by the English text; `en.json` is the source, the other files may be partial |
 | `src/app-fonts.js` | `APP_FONTS` registry, `fontStack` |
 | `src/guide.js` | Keyboard-shortcut guide modal (`initGuide`), rendered from the `GROUPS` list with a search box |
-| `src/setup-wizard.js` | First-launch 4-step setup wizard (`initSetupWizard`, `openSetupWizard`, `maybeOpenSetupWizard`), also relaunchable from Settings > General |
+| `src/setup-wizard.js` | First-launch 5-step setup wizard (`initSetupWizard`, `openSetupWizard`, `maybeOpenSetupWizard`), also relaunchable from Settings > General |
 | `src/tooltip.js` | Global custom tooltip manager (`initTooltips`): replaces native `title` tooltips on hover so they follow `--app-font`, `--text-size-base`, and theme tokens (`tooltip.css`) |
 
 ## How it works

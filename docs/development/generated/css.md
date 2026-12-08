@@ -8,14 +8,14 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | Variable | Defined in (file · selector · value) | Used | Set at runtime by |
 |---|---|---:|---|
 | `--accent` | styles.css · `:root` · `#1e72ad` | 57 | — |
-| `--accent-text` | styles.css · `:root` · `#4aa3df`<br>styles.css · (light) `:root[data-theme="light"]` · `#1a6aa3` | 20 | — |
+| `--accent-text` | styles.css · `:root` · `#4aa3df`<br>styles.css · (light) `:root[data-theme="light"]` · `#1a6aa3` | 21 | — |
 | `--active-button` | styles.css · `:root` · `#1e72ad` | 47 | main.js |
 | `--active-button-text` | styles.css · `:root` · `#fff` | 13 | main.js |
 | `--app-font` | styles.css · `:root` · `Tahoma, 'Segoe UI', Geneva, Verdana, sa…` | 2 | main.js |
 | `--bar-width` | — | 2 | stats.js |
 | `--bg-dark` | styles.css · `:root` · `#121212`<br>styles.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 6 | — |
 | `--bg-panel` | styles.css · `:root` · `#1e1e1e`<br>styles.css · (light) `:root[data-theme="light"]` · `#fafafa` | 26 | — |
-| `--border` | styles.css · `:root` · `#333`<br>styles.css · (light) `:root[data-theme="light"]` · `#d0d0d0` | 31 | — |
+| `--border` | styles.css · `:root` · `#333`<br>styles.css · (light) `:root[data-theme="light"]` · `#d0d0d0` | 33 | — |
 | `--btn-text` | styles.css · `:root` · `#fff`<br>styles.css · (light) `:root[data-theme="light"]` · `#222` | 12 | — |
 | `--card-bg` | styles.css · `:root` · `#222`<br>styles.css · (light) `:root[data-theme="light"]` · `#fff` | 15 | — |
 | `--clipping-bw-blur` | histogram.css · `:root` · `20px` | 1 | — |
@@ -120,7 +120,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--raw-badge-radius` | styles.css · `:root` · `3px` | 1 | — |
 | `--raw-badge-size` | styles.css · `:root` · `18px` | 3 | — |
 | `--resizer-bg` | styles.css · `:root` · `#292929`<br>styles.css · (light) `:root[data-theme="light"]` · `#cfcfcf` | 1 | — |
-| `--row-bg` | styles.css · `:root` · `#181818`<br>styles.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 27 | — |
+| `--row-bg` | styles.css · `:root` · `#181818`<br>styles.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 28 | — |
 | `--selected-border` | styles.css · `:root` · `#15932a` | 15 | main.js |
 | `--selected-contrast` | — | 1 | main.js |
 | `--separator` | styles.css · `:root` · `#383838`<br>styles.css · (light) `:root[data-theme="light"]` · `#dcdcdc` | 51 | — |
@@ -173,14 +173,14 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--text-dim` | styles.css · `:root` · `#8a8a8a`<br>styles.css · (light) `:root[data-theme="light"]` · `#666` | 39 | — |
 | `--text-faint` | styles.css · `:root` · `#929292`<br>styles.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 45 | — |
 | `--text-light` | styles.css · `:root` · `#e0e0e0`<br>styles.css · (light) `:root[data-theme="light"]` · `#222` | 6 | — |
-| `--text-muted` | styles.css · `:root` · `#bbb`<br>styles.css · (light) `:root[data-theme="light"]` · `#555` | 104 | — |
-| `--text-size-base` | styles.css · `:root` · `0.80rem` | 18 | — |
+| `--text-muted` | styles.css · `:root` · `#bbb`<br>styles.css · (light) `:root[data-theme="light"]` · `#555` | 106 | — |
+| `--text-size-base` | styles.css · `:root` · `0.80rem` | 19 | — |
 | `--text-size-control` | styles.css · `:root` · `0.77rem` | 11 | — |
-| `--text-size-meta` | styles.css · `:root` · `0.75rem` | 19 | — |
+| `--text-size-meta` | styles.css · `:root` · `0.75rem` | 20 | — |
 | `--text-size-subtitle` | styles.css · `:root` · `0.9rem` | 5 | — |
 | `--text-size-title` | styles.css · `:root` · `1rem` | 7 | — |
 | `--text-soft` | styles.css · `:root` · `#999`<br>styles.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 6 | — |
-| `--text-strong` | styles.css · `:root` · `#eee`<br>styles.css · (light) `:root[data-theme="light"]` · `#111` | 108 | — |
+| `--text-strong` | styles.css · `:root` · `#eee`<br>styles.css · (light) `:root[data-theme="light"]` · `#111` | 110 | — |
 | `--thumb-badge-bg` | styles.css · `:root` · `rgba(145, 145, 145, 0.7)` | 2 | — |
 | `--thumb-badge-color` | styles.css · `:root` · `#fff` | 2 | — |
 | `--thumb-badge-gap` | styles.css · `:root` · `4px` | 1 | — |
@@ -528,18 +528,19 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L58 "Suggestions" block of the Keywords tab (semantic-tagging.js): rem for sizes, thin borders in px
 - L70 Settings > Content search: keywords never suggested (semantic-exclusions.js). Field with its list opened below, chips under it.
 
-### src/setup-wizard.css (66 lines)
+### src/setup-wizard.css (79 lines)
 
 - L1 First-launch setup wizard modal (setup-wizard.js): sized in rem and themed with global tokens.
 - L5 Step counter pill placed in the modal header before the close button.
 - L8 Step 1 welcome header: logo on the left aligned with the intro paragraph.
 - L12 Body copy and bulleted lists: readable line height and clear hierarchy.
 - L18 Step 1: Internet access block with explanation list and indented updates toggle.
-- L25 Step 2: optional feature rows with checkbox + description on the left, model/zone action on the right.
-- L37 Step 2 footnotes and conditional info / privacy callouts.
-- L46 Step 3: watched folders actions and scrollable list reusing settings-folder-item look.
-- L53 Step 4: getting-started tips and inline toolbar icons.
-- L59 Fixed footer bar with step dots and navigation buttons.
+- L25 Step 2: metadata storage choice, sidecar format, and labels boxes.
+- L38 Step 3: optional feature rows with checkbox + description on the left, model/zone action on the right.
+- L50 Step 2 footnotes and conditional info / privacy callouts.
+- L59 Step 3: watched folders actions and scrollable list reusing settings-folder-item look.
+- L66 Step 4: getting-started tips and inline toolbar icons.
+- L72 Fixed footer bar with step dots and navigation buttons.
 
 ### src/shooting-filters.css (22 lines)
 

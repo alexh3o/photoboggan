@@ -13,7 +13,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `index.html` | 1873 |  |
 | `package.json` | 29 |  |
 | `README.md` | 236 |  |
-| `TODO.md` | 63 |  |
+| `TODO.md` | 65 |  |
 | `vite.config.js` | 15 |  |
 
 ## .github/workflows
@@ -60,14 +60,14 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | File | Lines | Leading comment |
 |---|---:|---|
 | `config.md` | 216 |  |
-| `css.md` | 728 |  |
+| `css.md` | 729 |  |
 | `db-schema.md` | 349 |  |
 | `events.md` | 13 |  |
 | `files.md` | 367 |  |
 | `ipc-commands.md` | 228 |  |
 | `module-deps.md` | 135 |  |
 | `sections.md` | 507 |  |
-| `symbols-js.md` | 1951 |  |
+| `symbols-js.md` | 1957 |  |
 | `symbols-rust.md` | 1842 |  |
 | `tests.md` | 657 |  |
 
@@ -168,8 +168,8 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `map-tile-protocol.js` | 193 | Protocole de tuiles des cartes (`pbmap://`) : toutes les ressources d'une carte (style, tuiles, icônes, polices) passent par ici, et c'est le seul code qui peut contacter le fournisseur. MapLibre lui-même ne fait aucune… |
 | `map-view.js` | 429 | Carte MapLibre réutilisable (panneau Info, fenêtre des zones privées, plus tard vue carte de la bibliothèque) : une seule instance par conteneur, créée au premier affichage et réutilisée ensuite. Accès réseau : MapLibre… |
 | `maps-settings.js` | 89 | Paramètres > Cartes (la carte du lieu, le zoom par défaut et les zones sont gérés par location-panel.js et private-zones-modal.js) : ici le style de la carte. Le style (couleurs, icônes, polices) est celui fourni avec l… |
-| `marking-settings.js` | 43 | Paramètres > Métadonnées > Marquage : utilisation des couleurs et du fanion pick (pick / rejet). Désactivée, une fonction reste lue dans les fichiers (la base la conserve) mais n'est plus affichée ni modifiable : le CSS… |
-| `metadata-settings.js` | 351 | Settings, Metadata tab: ExifTool executable and reading priority of metadata formats (metadata kind dropdown + reorderable table). Settings are stored locally and sent to the backend at startup and on every change (see … |
+| `marking-settings.js` | 57 | Paramètres > Métadonnées > Marquage : utilisation des couleurs et du fanion pick (pick / rejet). Désactivée, une fonction reste lue dans les fichiers (la base la conserve) mais n'est plus affichée ni modifiable : le CSS… |
+| `metadata-settings.js` | 370 | Settings, Metadata tab: ExifTool executable and reading priority of metadata formats (metadata kind dropdown + reorderable table). Settings are stored locally and sent to the backend at startup and on every change (see … |
 | `metadata-writes.js` | 881 | Écriture des métadonnées éditées dans le panneau de droite (onglets Mots-clés et Description) : un seul circuit pour les deux onglets. Chaque onglet est un « éditeur » qui garde ses modifications en attente (voir regist… |
 | `order-list.js` | 135 | Tableau ordonnable des Paramètres (onglet Métadonnées) : priorité de lecture des formats d'un type de métadonnée (mots-clés, titre, description, note, couleur). Plusieurs tableaux peuvent partager le même élément : seul… |
 | `orientation.js` | 23 | Orientation helpers of the lossless rotation (orientation.rs). Pure code: no state, no DOM. The webview turns an original it shows by its EXIF tag only. When the orientation that wins is an XMP one (internal writer, sid… |
@@ -192,8 +192,8 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `semantic.css` | 74 | Content search (semantic-settings.js): invisible while the feature is off or its model is not installed. |
 | `semantic.js` | 159 | Content search, search side (SigLIP 2): the toolbar field, its scope toggle and the requests to the backend. See dev_tools/Evolutions/feat semantic search SigLIP 2.md (§7, §9, §18). Everything here stays idle while the … |
 | `settings-defaults.js` | 43 | Default settings of a new installation, read from defaults.jsonc (the single place to edit them), and helpers that return the value saved in localStorage when it is valid, the default otherwise. |
-| `setup-wizard.css` | 66 | First-launch setup wizard modal (setup-wizard.js): sized in rem and themed with global tokens. |
-| `setup-wizard.js` | 566 | First-launch setup wizard: guides new users through language, Internet access, optional features, and watched folders. Reuses existing settings handlers, model downloads, private zones modal, and folder management injec… |
+| `setup-wizard.css` | 79 | First-launch setup wizard modal (setup-wizard.js): sized in rem and themed with global tokens. |
+| `setup-wizard.js` | 681 | First-launch setup wizard: guides new users through language, Internet access, metadata, optional features, and watched folders. Reuses existing settings handlers, model downloads, private zones modal, and folder manage… |
 | `shooting-filters.css` | 22 | Filtres Matériel et Prise de vue (shooting-filters.js). Étiquettes : fond foncé et texte clair dans les deux thèmes, comme les autres. |
 | `shooting-filters.js` | 474 | Filtres « Matériel » (appareil photo, objectif) et « Prise de vue » (focale, vitesse, ouverture, ISO, flash) du panneau de filtres. Les valeurs viennent des champs déjà chargés avec chaque photo (manufacturer, camera_mo… |
 | `sidebar-search.js` | 56 | Quick search field in the title row of a sidebar block (Folders, Albums). A magnifier button (shown when the title row is hovered, like the "+" of the Albums block) opens a text field that grows to the left of the butto… |
@@ -355,9 +355,9 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `en.json` | 2434 |  |
-| `es.json` | 2434 |  |
-| `fr.json` | 2434 |  |
+| `en.json` | 2445 |  |
+| `es.json` | 2445 |  |
+| `fr.json` | 2445 |  |
 
 ## webpage
 
