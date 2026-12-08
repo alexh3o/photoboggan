@@ -5,7 +5,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { readBool, readChoice, readNumber } from './settings-defaults.js';
 import { t, tp, onLanguageChange } from './i18n.js';
 import { isSemanticEnabled, onSemanticChange, analyseContent, semanticErrorMessage } from './semantic-settings.js';
-import { initSemanticSearch, searchText, searchImage, currentSearchScope, semanticScope } from './semantic.js';
+import { initSemanticSearch, searchToolbar, searchImage, currentSearchScope, semanticScope } from './semantic.js';
 import { fetchKeywordCandidates, rejectKeywordSuggestion } from './semantic-tagging.js';
 import { getSelectedAlbum, clearAlbumSelection, isSelectedAlbumDirty, confirmLeaveAlbum } from './albums-panel.js';
 import { addPendingKeyword } from './keywords-panel.js';
@@ -42,11 +42,12 @@ export function loadSemanticPhotos() {
   return invoke('get_photos_by_ids', { ids: semanticSearch.ids });
 }
 
-// Relative threshold of §7.1: a result stays while cos >= best - delta. The source photo of a similar-content search always stays.
+// Relative threshold of §7.1: a result stays while cos >= best - delta. The source photo, keyword matches, and title/description matches always stay.
 export function matchesSemanticCut(photo) {
   if (!semanticSearch) return true;
   if (semanticSearch.keyword) return true; // keyword candidates: the backend threshold is the rule, the slider is hidden
-  if (photo.id === semanticSearch.sourceId || semanticSearch.carried.has(photo.id)) return true; // tagged with the typed keyword: always kept
+  if (photo.id === semanticSearch.sourceId || semanticSearch.carried.has(photo.id) || semanticSearch.textMatched.has(photo.id)) return true;
+  if (!semanticSearch.hasSemantic) return false;
   const cos = semanticSearch.cos.get(photo.id);
   return cos !== undefined && cos >= semanticSearch.best - semanticDelta();
 }
@@ -63,16 +64,18 @@ export function renderSemanticBanner() {
   const parts = [search.label, tp('{count} result', shown)];
   const carriedShown = photos.filter(photo => search.carried.has(photo.id)).length;
   if (carriedShown > 0) parts.push(tp('{count} tagged with this keyword', carriedShown, { count: carriedShown.toLocaleString() }));
+  const textShown = photos.filter(photo => search.textMatched.has(photo.id)).length;
+  if (textShown > 0) parts.push(tp('{count} in title or description', textShown, { count: textShown.toLocaleString() }));
   const sortButton = document.getElementById('semantic-sort');
-  sortButton.hidden = search.carried.size === 0;
+  sortButton.hidden = !search.hasSemantic || (search.carried.size === 0 && search.textMatched.size === 0);
   fillSortButton(sortButton, semanticSortMode);
   if (search.keyword) parts.splice(1, 0, search.keyword.kind === 'examples' ? tp('like your {count} photo tagged with it', search.keyword.examples) : t('from the keyword name'));
   // More than the cap was scored and the cut did not stop before it: say that the list is the best part only.
   const cut = search.best - semanticDelta();
-  if (!search.keyword && search.capped && search.lastCos >= cut) parts.push(t('The {count} best results only', { count: search.ids.length - (search.sourceId === null ? 0 : 1) }));
+  if (search.hasSemantic && !search.keyword && search.capped && search.lastCos >= cut) parts.push(t('The {count} best results only', { count: search.ids.length - (search.sourceId === null ? 0 : 1) }));
   document.getElementById('semantic-text').textContent = parts.join(' · ');
   const slider = document.getElementById('semantic-relevance');
-  slider.closest('.semantic-relevance').hidden = Boolean(search.keyword); // the slider counts text cosines: not for keyword candidates
+  slider.closest('.semantic-relevance').hidden = Boolean(search.keyword) || !search.hasSemantic; // the slider counts text cosines: not for keyword candidates or metadata-only searches
   renderSemanticKeywordActions();
   if (Number(slider.value) !== semanticDelta()) slider.value = String(semanticDelta());
   // Photos of the scope the analysis would still handle (never analysed, or changed since): the answer's `pending`, no other call.
@@ -121,7 +124,7 @@ export async function exitSemanticSearch() {
 
 // Opens the mode on a backend answer. `spec`: { label, answer, scope, viewScope, sourcePhoto }. Returns false when the user declined to leave a
 // modified smart album. A new search from inside the mode replaces the results and keeps the view to go back to.
-async function showSemanticResults({ label, answer, scope, viewScope, sourcePhoto = null, keyword = null, carriedIds = [] }) {
+async function showSemanticResults({ label, answer = null, scope, viewScope, sourcePhoto = null, keyword = null, carriedIds = [], textIds = [] }) {
   if (isSelectedAlbumDirty() && !(await confirmLeaveAlbum())) return false;
   if (host.isFullscreen()) host.closeFullscreen();
   const album = getSelectedAlbum();
@@ -133,18 +136,22 @@ async function showSemanticResults({ label, answer, scope, viewScope, sourcePhot
   // A search over a folder keeps it highlighted in the tree (the list itself no longer depends on it); other scopes show "All photos".
   host.setFolderFilter(scope.folder ?? null);
   const sourceId = sourcePhoto?.id ?? null;
+  const hasSemantic = Boolean(answer);
   const search = {
-    label, snapshot, scope, viewScope, sourceId, keyword, scopeKind: scope.folder ? 'folder' : semanticScope() === 'library' ? 'library' : 'view',
-    best: answer.best, capped: answer.capped, pending: answer.pending, total: answer.total,
-    lastCos: answer.results.length ? answer.results[answer.results.length - 1].cos : Infinity,
-    ids: answer.results.map(result => result.photoId), cos: new Map(), prob: new Map(), rank: new Map(),
+    label, snapshot, scope, viewScope, sourceId, keyword, hasSemantic,
+    scopeKind: scope.folder ? 'folder' : semanticScope() === 'library' ? 'library' : 'view',
+    best: answer?.best ?? null, capped: Boolean(answer?.capped), pending: answer?.pending ?? 0, total: answer?.total ?? 0,
+    lastCos: answer?.results?.length ? answer.results[answer.results.length - 1].cos : Infinity,
+    ids: answer ? answer.results.map(result => result.photoId) : [], cos: new Map(), prob: new Map(), rank: new Map(),
   };
-  answer.results.forEach((result, index) => { search.cos.set(result.photoId, result.cos); search.prob.set(result.photoId, result.prob); search.rank.set(result.photoId, index); });
+  if (answer) answer.results.forEach((result, index) => { search.cos.set(result.photoId, result.cos); search.prob.set(result.photoId, result.prob); search.rank.set(result.photoId, index); });
   if (sourceId !== null) { search.ids.push(sourceId); search.rank.set(sourceId, -1); } // the source photo is not in the results: shown first
-  // Photos tagged with the typed keyword (toolbar box): always listed, before the content results; some may be outside the answer (no score).
+  // Photos tagged with the typed keyword or matched in title/description: always listed, before the content results.
   search.carried = new Set(carriedIds);
+  search.textMatched = new Set(textIds);
   const known = new Set(search.ids);
-  for (const id of carriedIds) if (!known.has(id)) search.ids.push(id);
+  for (const id of carriedIds) if (!known.has(id)) { search.ids.push(id); known.add(id); }
+  for (const id of textIds) if (!known.has(id)) { search.ids.push(id); known.add(id); }
   semanticSearch = search;
   host.renderFolderTree();
   await host.loadPhotos();
@@ -250,14 +257,14 @@ export function initSemanticResults(deps) {
     if (semanticSearch !== search) return; // the mode was closed or replaced meanwhile
     const gone = new Set(ids);
     search.ids = search.ids.filter(id => !gone.has(id));
-    for (const id of gone) { search.cos.delete(id); search.prob.delete(id); search.rank.delete(id); search.carried.delete(id); }
+    for (const id of gone) { search.cos.delete(id); search.prob.delete(id); search.rank.delete(id); search.carried.delete(id); search.textMatched.delete(id); }
     host.setLoadedPhotos(host.getLoadedPhotos().filter(photo => !gone.has(photo.id)));
     host.clearFullscreenImageCache();
     host.applyPhotoFilters({ keepState: true });
     host.showToast(tp('{count} photo will no longer be suggested for “{name}”', ids.length, { name: search.keyword.name }));
   });
 
-  // Content search field of the toolbar (see semantic.js).
+  // Toolbar search field (see semantic.js).
   initSemanticSearch({
     getViewScope: () => host.currentViewScope(),
     showToast: message => host.showToast(message),
@@ -265,14 +272,19 @@ export function initSemanticResults(deps) {
     onSearch: async query => {
       const viewScope = host.currentViewScope(); // read before the mode changes the view
       const scope = currentSearchScope(viewScope);
-      // The box is shared with the keyword search: the photos tagged with the typed text come first, then the content results.
-      const [answer, carriedIds] = await Promise.all([
-        searchText(query, scope),
-        readBool('semanticKeywordsInSearch') ? invoke('semantic_keyword_photos', { query, scope }).catch(() => []) : [],
-      ]);
-      if (!answer) return;
-      await showSemanticResults({ label: `“${query}”`, answer, scope, viewScope, carriedIds });
+      const res = await searchToolbar(query, scope, { includeKeywords: readBool('semanticKeywordsInSearch') });
+      if (!res) return;
+      await showSemanticResults({
+        label: `“${query}”`,
+        answer: res.answer,
+        scope,
+        viewScope,
+        carriedIds: res.keywordIds,
+        textIds: res.textIds,
+      });
     },
   });
-  onSemanticChange(() => { if (semanticSearch && !isSemanticEnabled()) exitSemanticSearch(); }); // disabled, or the model deleted
+  onSemanticChange(() => {
+    if (semanticSearch && !isSemanticEnabled() && (semanticSearch.hasSemantic || semanticSearch.keyword || semanticSearch.sourceId !== null)) exitSemanticSearch();
+  });
 }

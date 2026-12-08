@@ -1,5 +1,6 @@
 /* Content search (semantic-settings.js): invisible while the feature is off or its model is not installed. */
 body.no-semantic .semantic-only { display: none !important; }
+body:not(.no-semantic) .no-semantic-only { display: none !important; }
 
 /* Settings > Content search */
 .semantic-settings[hidden], #btn-semantic-model-download[hidden], #btn-semantic-model-import[hidden] { display: none !important; }

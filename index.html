@@ -33,10 +33,11 @@
         </div>
       </div>
       <div class="actions">
-        <!-- Content search (semantic.js): hidden while the feature is off or its model is not installed -->
-        <form id="semantic-search" class="semantic-search semantic-only" role="search" autocomplete="off">
-          <svg class="semantic-search-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
-          <input id="semantic-search-input" type="text" spellcheck="false" data-i18n-placeholder="Search…" data-i18n-aria-label="Search by content or keyword" data-i18n-title="Describe what you are looking for or type a keyword, then press Enter (e.g. beach at sunset). Photos tagged with the keyword come first" />
+        <!-- Toolbar search (semantic.js): always visible (keywords, title, description; content search when enabled) -->
+        <form id="semantic-search" class="semantic-search" role="search" autocomplete="off">
+          <svg class="semantic-search-icon no-semantic-only" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <svg class="semantic-search-icon semantic-only" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+          <input id="semantic-search-input" type="text" spellcheck="false" data-i18n-placeholder="Search…" />
           <span id="semantic-search-spinner" class="semantic-spinner" hidden role="status" data-i18n-aria-label="Searching…"></span>
           <button type="button" id="semantic-scope-toggle" class="semantic-scope-toggle" aria-pressed="false"></button>
         </form>
@@ -347,12 +348,12 @@
           <button id="duplicates-sort" type="button" class="duplicates-sort"></button>
         </div>
         <!-- Content search results (main.js, section "CONTENT SEARCH RESULTS"): close, summary, relevance slider, and the "not analysed yet" line -->
-        <div id="semantic-banner" class="semantic-banner semantic-only" hidden>
+        <div id="semantic-banner" class="semantic-banner" hidden>
           <div class="semantic-banner-row">
             <button id="semantic-close" type="button" class="semantic-close" data-i18n-title="Back to the previous view" data-i18n="Close"></button>
             <span id="semantic-text" class="semantic-text" role="status"></span>
-            <!-- Only when some results carry the typed keyword: order of those photos (Grid = the sort options, Score = content score) -->
-            <button id="semantic-sort" type="button" class="faces-sort" hidden data-i18n-title="Order of the photos tagged with the typed keyword: as the main grid, or by decreasing content score"></button>
+            <!-- Only when some results carry the typed keyword or text match with AI enabled: order of those photos (Grid = the sort options, Score = content score) -->
+            <button id="semantic-sort" type="button" class="faces-sort" hidden data-i18n-title="Order of keyword and title/description matches: as the main grid, or by decreasing content score"></button>
             <label class="semantic-relevance" data-i18n-title="A wider relevance keeps more results">
               <span data-i18n="Relevance">Pertinence</span>
               <input id="semantic-relevance" type="range" min="0.005" max="0.08" step="0.005" />

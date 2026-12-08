@@ -322,12 +322,16 @@ pub fn probability(cos: f32, model: &ModelSpec) -> f32 {
     (1.0 / (1.0 + (-logit).exp())) as f32
 }
 
+const QUERY_PUNCTUATION: &[char] = &['«', '»', '…', '–', '—', '‘', '’', '“', '”', '¿', '¡', '·', '•'];
+
+fn is_meaningful_char(c: char) -> bool {
+    c.is_alphanumeric() || (!c.is_ascii() && !c.is_whitespace() && !QUERY_PUNCTUATION.contains(&c))
+}
+
 /// Text fed to the text encoder: `normalise_query` (lowercase, spaces, template for short queries), or `semantic_empty_query` when
 /// the query holds nothing to search for: no letter, digit or other non-ASCII symbol (emoji…), only spaces and punctuation.
 pub fn prepare_query(query: &str, model: &ModelSpec) -> Result<String, String> {
-    const PUNCTUATION: &[char] = &['«', '»', '…', '–', '—', '‘', '’', '“', '”', '¿', '¡', '·', '•'];
-    let meaningful = |c: char| c.is_alphanumeric() || (!c.is_ascii() && !c.is_whitespace() && !PUNCTUATION.contains(&c));
-    if !query.chars().any(meaningful) { return Err(EMPTY_QUERY_ERROR.to_string()); }
+    if !query.chars().any(is_meaningful_char) { return Err(EMPTY_QUERY_ERROR.to_string()); }
     Ok(normalise_query(query, model))
 }
 
@@ -799,13 +803,117 @@ pub fn keyword_photo_ids(conn: &Connection, query: &str, scope: &SearchScope) ->
     Ok(ids)
 }
 
-/// Photos of `scope` carrying the keyword typed in the toolbar box (see `keyword_photo_ids`). Needs no model: it only reads the keyword tables.
+/// Lowercases `text` and folds accented Latin characters and combining diacritics so text searches ignore case and accents.
+fn fold_text(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        for lc in ch.to_lowercase() {
+            match lc {
+                '\u{0300}'..='\u{036F}' => {}
+                'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' | 'ă' | 'ą' => out.push('a'),
+                'æ' => out.push_str("ae"),
+                'ç' | 'ć' | 'ĉ' | 'ċ' | 'č' => out.push('c'),
+                'ð' | 'ď' | 'đ' => out.push('d'),
+                'è' | 'é' | 'ê' | 'ë' | 'ē' | 'ĕ' | 'ė' | 'ę' | 'ě' => out.push('e'),
+                'ĝ' | 'ğ' | 'ġ' | 'ģ' => out.push('g'),
+                'ĥ' | 'ħ' => out.push('h'),
+                'ì' | 'í' | 'î' | 'ï' | 'ĩ' | 'ī' | 'ĭ' | 'į' | 'ı' => out.push('i'),
+                'ĵ' => out.push('j'),
+                'ķ' => out.push('k'),
+                'ĺ' | 'ļ' | 'ľ' | 'ŀ' | 'ł' => out.push('l'),
+                'ñ' | 'ń' | 'ņ' | 'ň' => out.push('n'),
+                'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' | 'ō' | 'ŏ' | 'ő' => out.push('o'),
+                'œ' => out.push_str("oe"),
+                'ŕ' | 'ŗ' | 'ř' => out.push('r'),
+                'ß' => out.push_str("ss"),
+                'ś' | 'ŝ' | 'ş' | 'š' | 'ș' => out.push('s'),
+                'ţ' | 'ť' | 'ŧ' | 'ț' => out.push('t'),
+                'ù' | 'ú' | 'û' | 'ü' | 'ũ' | 'ū' | 'ŭ' | 'ů' | 'ű' | 'ų' => out.push('u'),
+                'ŵ' => out.push('w'),
+                'ý' | 'ÿ' | 'ŷ' => out.push('y'),
+                'ź' | 'ż' | 'ž' => out.push('z'),
+                _ => out.push(lc),
+            }
+        }
+    }
+    out
+}
+
+/// Splits a query into folded non-empty terms on whitespace and commas, trimming leading/trailing punctuation.
+fn query_terms(query: &str) -> Vec<String> {
+    fold_text(query)
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .map(|part| part.trim_matches(|c| !is_meaningful_char(c)).to_string())
+        .filter(|term| !term.is_empty())
+        .collect()
+}
+
+/// Photos of `scope` whose `title` or `caption` contains all terms of `query` (case and accent insensitive, ANDed across both fields),
+/// sorted by increasing photo id. Covered by the partial index `idx_photos_has_text`.
+pub fn text_photo_ids(conn: &Connection, query: &str, scope: &SearchScope) -> Result<Vec<i64>, String> {
+    let terms = query_terms(query);
+    if terms.is_empty() { return Ok(Vec::new()); }
+    if scope.photo_ids.as_ref().is_some_and(Vec::is_empty) { return Ok(Vec::new()); }
+    let visible = crate::privacy::visible_condition("");
+    let base = format!("SELECT id, title, caption FROM photos WHERE (title != '' OR caption != '') AND ({visible})");
+    let map_row = |row: &rusqlite::Row| -> rusqlite::Result<(i64, String, String)> {
+        Ok((
+            row.get(0)?,
+            row.get::<_, Option<String>>(1)?.unwrap_or_default(),
+            row.get::<_, Option<String>>(2)?.unwrap_or_default(),
+        ))
+    };
+    let rows = if let Some(ids) = &scope.photo_ids {
+        let ids_json = serde_json::to_string(ids).map_err(|error| error.to_string())?;
+        let mut statement = conn.prepare(&format!("{base} AND id IN (SELECT value FROM json_each(?1))")).map_err(|error| error.to_string())?;
+        let mapped = statement.query_map(params![ids_json], map_row).map_err(|error| error.to_string())?;
+        crate::keywords::collect_rows(mapped)?
+    } else if let Some(folder) = &scope.folder {
+        let (start, end) = crate::db::folder_bounds(folder);
+        let cond = crate::db::folder_range_sql("path", scope.recursive, 1, 2);
+        let mut statement = conn.prepare(&format!("{base} AND {cond}")).map_err(|error| error.to_string())?;
+        let mapped = statement.query_map(params![start, end], map_row).map_err(|error| error.to_string())?;
+        crate::keywords::collect_rows(mapped)?
+    } else {
+        let mut statement = conn.prepare(&base).map_err(|error| error.to_string())?;
+        let mapped = statement.query_map([], map_row).map_err(|error| error.to_string())?;
+        crate::keywords::collect_rows(mapped)?
+    };
+    let mut ids: Vec<i64> = rows
+        .into_iter()
+        .filter_map(|(id, title, caption)| {
+            let folded_title = if title.is_empty() { String::new() } else { fold_text(&title) };
+            let folded_caption = if caption.is_empty() { String::new() } else { fold_text(&caption) };
+            let matched = terms.iter().all(|term| folded_title.contains(term.as_str()) || folded_caption.contains(term.as_str()));
+            matched.then_some(id)
+        })
+        .collect();
+    ids.sort_unstable();
+    Ok(ids)
+}
+
+#[derive(Serialize, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct MetadataSearchResults {
+    pub keyword_ids: Vec<i64>,
+    pub text_ids: Vec<i64>,
+}
+
+/// Photos of `scope` matching the toolbar query in their keywords (`include_keywords`) or in their title/description.
+/// Needs no AI model: it only reads the catalogue tables.
 #[tauri::command]
-pub async fn semantic_keyword_photos(state: State<'_, AppState>, query: String, scope: SearchScope) -> Result<Vec<i64>, String> {
+pub async fn search_metadata_photos(
+    state: State<'_, AppState>,
+    query: String,
+    scope: SearchScope,
+    include_keywords: bool,
+) -> Result<MetadataSearchResults, String> {
     let pool = state.pool();
     tokio::task::spawn_blocking(move || {
         let conn = pool.get().map_err(|error| error.to_string())?;
-        keyword_photo_ids(&conn, &query, &scope)
+        let keyword_ids = if include_keywords { keyword_photo_ids(&conn, &query, &scope)? } else { Vec::new() };
+        let text_ids = text_photo_ids(&conn, &query, &scope)?;
+        Ok(MetadataSearchResults { keyword_ids, text_ids })
     })
     .await
     .map_err(|error| error.to_string())?

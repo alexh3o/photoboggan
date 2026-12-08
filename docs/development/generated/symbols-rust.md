@@ -139,30 +139,30 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `pub TrackedFolder` · L78
 - `pub add_column` · L85 — Adds a column to an existing table (upgrading an older catalogue without losing data).
 - `pub init_core` · L101
-- `pub get_folders` · L200
-- `pub add_folder` · L219
-- `pub remove_folder` · L228 — Removes a tracked folder and the photos it contained in a single transaction. A photo still covered by another tracked folder
-- `pub photo_from_row` · L279 — Photo d'une ligne du catalogue. Les colonnes qui acceptent NULL (catalogues anciens) prennent une valeur par défaut : une photo n'est
-- `pub get_photos` · L326 — Page de photos, de la plus récente à la plus ancienne (à date égale, par identifiant : l'ordre reste stable d'une page à l'autre).
-- `pub folder_bounds` · L332 — Normalised `(start, end)` prefix bounds for range queries on `replace(path, char(92), '/')`.
-- `pub folder_range_sql` · L339 — SQL folder range predicate matching `idx_path_norm` (`replace(path, char(92), '/')`) on `path_expr` (e.g. `"path"` or `"p.path"`).
-- *struct* `pub PhotoPrefilter` · L360 — Filters the backend applies BEFORE the list is cut at its limit, so a capped list holds the photos the user is looking for.
-- *struct* `pub ValueRange` · L411 — Inclusive bounds; a missing bound is open.
-- *struct* `pub FolderCriterion` · L417
-- *struct* `pub MapZone` · L423
-- `prefilter_condition` · L439 — SQL condition of a prefilter (`1` when it filters nothing). Its parameters are appended to `values`; placeholders are numbered after
-- `pub get_photos_sorted` · L585 — Page of photos in the interface sort order (`taken`, `modified` or `name`; unknown keys sort by date taken), optionally limited to a
-- *struct* `FolderQueryParts` · L589
-- `build_folder_query_parts` · L597
-- `list_query_sql` · L615
-- `count_query_sql` · L625
-- `pub get_photos_filtered` · L634 — `get_photos_sorted` restricted by a prefilter (see `PhotoPrefilter`).
-- `count_matching` · L681 — Photos matching the folder, an extra condition and a prefilter condition (with its values), counted with the same statement shape.
-- `pub count_photos` · L693 — Number of photos the same query would return without a limit: the interface tells the user when its list is capped.
-- `pub explain_folder_query` · L700
-- `pub get_photos_by_paths` · L741 — Photos of the given paths (duplicate search results), in chunks to stay under the SQLite variable limit. Unknown paths are skipped.
-- `pub get_photos_by_ids` · L756 — Catalog records of a list of photo ids (results of the content search); unknown ids are left out. Order is unspecified.
-- `pub get_folder_counts` · L773 — Nombre de photos et vidéos par dossier (niveau direct, sans les sous-dossiers), sur tout le catalogue et sans filtre.
+- `pub get_folders` · L201
+- `pub add_folder` · L220
+- `pub remove_folder` · L229 — Removes a tracked folder and the photos it contained in a single transaction. A photo still covered by another tracked folder
+- `pub photo_from_row` · L280 — Photo d'une ligne du catalogue. Les colonnes qui acceptent NULL (catalogues anciens) prennent une valeur par défaut : une photo n'est
+- `pub get_photos` · L327 — Page de photos, de la plus récente à la plus ancienne (à date égale, par identifiant : l'ordre reste stable d'une page à l'autre).
+- `pub folder_bounds` · L333 — Normalised `(start, end)` prefix bounds for range queries on `replace(path, char(92), '/')`.
+- `pub folder_range_sql` · L340 — SQL folder range predicate matching `idx_path_norm` (`replace(path, char(92), '/')`) on `path_expr` (e.g. `"path"` or `"p.path"`).
+- *struct* `pub PhotoPrefilter` · L361 — Filters the backend applies BEFORE the list is cut at its limit, so a capped list holds the photos the user is looking for.
+- *struct* `pub ValueRange` · L412 — Inclusive bounds; a missing bound is open.
+- *struct* `pub FolderCriterion` · L418
+- *struct* `pub MapZone` · L424
+- `prefilter_condition` · L440 — SQL condition of a prefilter (`1` when it filters nothing). Its parameters are appended to `values`; placeholders are numbered after
+- `pub get_photos_sorted` · L586 — Page of photos in the interface sort order (`taken`, `modified` or `name`; unknown keys sort by date taken), optionally limited to a
+- *struct* `FolderQueryParts` · L590
+- `build_folder_query_parts` · L598
+- `list_query_sql` · L616
+- `count_query_sql` · L626
+- `pub get_photos_filtered` · L635 — `get_photos_sorted` restricted by a prefilter (see `PhotoPrefilter`).
+- `count_matching` · L682 — Photos matching the folder, an extra condition and a prefilter condition (with its values), counted with the same statement shape.
+- `pub count_photos` · L694 — Number of photos the same query would return without a limit: the interface tells the user when its list is capped.
+- `pub explain_folder_query` · L701
+- `pub get_photos_by_paths` · L742 — Photos of the given paths (duplicate search results), in chunks to stay under the SQLite variable limit. Unknown paths are skipped.
+- `pub get_photos_by_ids` · L757 — Catalog records of a list of photo ids (results of the content search); unknown ids are left out. Order is unspecified.
+- `pub get_folder_counts` · L774 — Nombre de photos et vidéos par dossier (niveau direct, sans les sous-dossiers), sur tout le catalogue et sans filtre.
 
 ## duplicates.rs (50)
 
@@ -1577,7 +1577,7 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `pub delete_model_files` · L305 — Deletes the files of `model` (and partial downloads), then its folder when it is empty. The ONNX Runtime library is kept: faces may use it.
 - `pub delete_semantic_model` · L324 — "Delete the model files" (Settings, with confirmation in the interface): stops a running scan first. Returns the new status.
 
-## semantic_search.rs (61)
+## semantic_search.rs (66)
 
 - `lock` · L48
 - `read` · L52
@@ -1607,39 +1607,44 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `pub Ranking` · L303
 - `pub relevance_cut` · L312 — Relative relevance threshold (§7.1, §15.3): keeps the photos of a sorted list whose cosine is at least `best − delta`.
 - `pub probability` · L320 — Sigmoid probability of a text match: sigmoid(cos × `logit_scale` + `logit_bias`) (§2, constants of the manifest).
-- `pub prepare_query` · L327 — Text fed to the text encoder: `normalise_query` (lowercase, spaces, template for short queries), or `semantic_empty_query` when
-- `text_threads` · L335 — ONNX Runtime threads of the text encoder: a query is interactive (~55 ms), but a few threads are enough for one sentence.
-- `pub load_text_encoder` · L340 — Loads the text encoder of the installed model (errors: `semantic_disabled`, `semantic_model_missing`, `semantic_unsupported_platform`).
-- *struct* `Timer` · L352
-- *struct* `pub SearchCache` · L362 — What the searches keep in memory between two queries, and its release.
-- `pub SearchCache::new` · L380
-- `pub SearchCache::suggestions` · L394 — The suggestion model slot (take it only inside `with_index`: lock order).
-- `pub SearchCache::touch` · L400 — Notes a use, and arms the release task if none is sleeping. The task sleeps until `idle` after the last use it knows, checks again
-- `SearchCache::release_if_idle` · L424 — Release by the idle task: only if no use came in the meantime (checked under the timer lock, so a search starting now either
-- `pub SearchCache::release` · L437 — Drops everything held in memory (the next search loads it again). Waits for a search in progress.
-- `pub SearchCache::without_text_model` · L447 — Runs `task` with the text encoder released and kept from loading until `task` ends (deletion of the model files).
-- `pub SearchCache::embed_text` · L454 — Embedding of an already normalised query (`prepare_query`), with the encoder loaded by `load` if needed (one load at a time).
-- `pub SearchCache::invalidate` · L462 — The embedding tables changed outside a scan batch (data deleted): the index is dropped.
-- `pub SearchCache::on_batch_stored` · L473 — A scan stored a batch: the loaded index (if any, and up to date) takes the new embeddings and drops the photos that failed.
-- `pub SearchCache::with_index` · L493 — Runs `use_index` on an up-to-date index of `model`, built by `load` when there is none (or an outdated one). `load` is called
-- `pub SearchCache::is_loaded` · L524
-- `pub cache` · L532
-- `pub release_all` · L537 — Disabled feature, deleted data or model: everything is released (no-op when no search ever ran).
-- `pub without_text_model` · L542 — Runs `task` while no text query can hold or load the text model (deletion of the model files).
-- `pub invalidate` · L548 — Embedding tables emptied: the index is dropped.
-- `pub on_batch_stored` · L553 — Called by the scan after each stored batch.
-- *struct* `pub SearchScope` · L566 — Photos searched: a selection (`photoIds`), a folder (`folder`, subfolders if `recursive`), or the whole library (neither); same scopes
-- *struct* `pub SearchResults` · L576 — What a search returns (§18).
-- *struct* `ScopePhoto` · L590 — A photo of the scope of a search.
-- `scope_photos` · L599 — Photos of a scope, with the rules of `semantic::select_targets` (selection, or folder compared with "/" with or without its
-- `current_failures` · L624 — Recorded failures of the model, with the file version that failed (a small table: read whole).
-- *enum* `pub Query` · L632 — The query of a search.
-- `pub search` · L645 — A search on the database `conn`, with the index of `cache` (built by this call when needed). `gate` is checked before the index is
-- `pub search_excluding` · L660 — `search`, with the photos of `exclude` left out of the results (keyword candidates: photos already tagged, or whose suggestion was
-- `pub semantic_search_text` · L709 — Free-text search (§7.1): photos of `scope` whose content best matches `query`, with their probability. The first query loads the text
-- `pub semantic_search_image` · L744 — "Find similar content" (§7.2): photos of `scope` whose content is closest to the photo `photoId` (left out of the results).
-- `pub keyword_photo_ids` · L770 — Photos of `scope` that carry a keyword named `query` (whole name, case ignored, at any level of the tree), by increasing id. The toolbar
-- `pub semantic_keyword_photos` · L804 — Photos of `scope` carrying the keyword typed in the toolbar box (see `keyword_photo_ids`). Needs no model: it only reads the keyword tables.
+- `is_meaningful_char` · L327
+- `pub prepare_query` · L333 — Text fed to the text encoder: `normalise_query` (lowercase, spaces, template for short queries), or `semantic_empty_query` when
+- `text_threads` · L339 — ONNX Runtime threads of the text encoder: a query is interactive (~55 ms), but a few threads are enough for one sentence.
+- `pub load_text_encoder` · L344 — Loads the text encoder of the installed model (errors: `semantic_disabled`, `semantic_model_missing`, `semantic_unsupported_platform`).
+- *struct* `Timer` · L356
+- *struct* `pub SearchCache` · L366 — What the searches keep in memory between two queries, and its release.
+- `pub SearchCache::new` · L384
+- `pub SearchCache::suggestions` · L398 — The suggestion model slot (take it only inside `with_index`: lock order).
+- `pub SearchCache::touch` · L404 — Notes a use, and arms the release task if none is sleeping. The task sleeps until `idle` after the last use it knows, checks again
+- `SearchCache::release_if_idle` · L428 — Release by the idle task: only if no use came in the meantime (checked under the timer lock, so a search starting now either
+- `pub SearchCache::release` · L441 — Drops everything held in memory (the next search loads it again). Waits for a search in progress.
+- `pub SearchCache::without_text_model` · L451 — Runs `task` with the text encoder released and kept from loading until `task` ends (deletion of the model files).
+- `pub SearchCache::embed_text` · L458 — Embedding of an already normalised query (`prepare_query`), with the encoder loaded by `load` if needed (one load at a time).
+- `pub SearchCache::invalidate` · L466 — The embedding tables changed outside a scan batch (data deleted): the index is dropped.
+- `pub SearchCache::on_batch_stored` · L477 — A scan stored a batch: the loaded index (if any, and up to date) takes the new embeddings and drops the photos that failed.
+- `pub SearchCache::with_index` · L497 — Runs `use_index` on an up-to-date index of `model`, built by `load` when there is none (or an outdated one). `load` is called
+- `pub SearchCache::is_loaded` · L528
+- `pub cache` · L536
+- `pub release_all` · L541 — Disabled feature, deleted data or model: everything is released (no-op when no search ever ran).
+- `pub without_text_model` · L546 — Runs `task` while no text query can hold or load the text model (deletion of the model files).
+- `pub invalidate` · L552 — Embedding tables emptied: the index is dropped.
+- `pub on_batch_stored` · L557 — Called by the scan after each stored batch.
+- *struct* `pub SearchScope` · L570 — Photos searched: a selection (`photoIds`), a folder (`folder`, subfolders if `recursive`), or the whole library (neither); same scopes
+- *struct* `pub SearchResults` · L580 — What a search returns (§18).
+- *struct* `ScopePhoto` · L594 — A photo of the scope of a search.
+- `scope_photos` · L603 — Photos of a scope, with the rules of `semantic::select_targets` (selection, or folder compared with "/" with or without its
+- `current_failures` · L628 — Recorded failures of the model, with the file version that failed (a small table: read whole).
+- *enum* `pub Query` · L636 — The query of a search.
+- `pub search` · L649 — A search on the database `conn`, with the index of `cache` (built by this call when needed). `gate` is checked before the index is
+- `pub search_excluding` · L664 — `search`, with the photos of `exclude` left out of the results (keyword candidates: photos already tagged, or whose suggestion was
+- `pub semantic_search_text` · L713 — Free-text search (§7.1): photos of `scope` whose content best matches `query`, with their probability. The first query loads the text
+- `pub semantic_search_image` · L748 — "Find similar content" (§7.2): photos of `scope` whose content is closest to the photo `photoId` (left out of the results).
+- `pub keyword_photo_ids` · L774 — Photos of `scope` that carry a keyword named `query` (whole name, case ignored, at any level of the tree), by increasing id. The toolbar
+- `fold_text` · L807 — Lowercases `text` and folds accented Latin characters and combining diacritics so text searches ignore case and accents.
+- `query_terms` · L843 — Splits a query into folded non-empty terms on whitespace and commas, trimming leading/trailing punctuation.
+- `pub text_photo_ids` · L853 — Photos of `scope` whose `title` or `caption` contains all terms of `query` (case and accent insensitive, ANDed across both fields),
+- *struct* `pub MetadataSearchResults` · L897
+- `pub search_metadata_photos` · L905 — Photos of `scope` matching the toolbar query in their keywords (`include_keywords`) or in their title/description.
 
 ## similar.rs (25)
 

@@ -35,7 +35,7 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `orientation` | exif, exiftool, heif, library_sync, thumbnails, video | exif, faces, thumbnails |
 | `phash` | main | hash_tasks, integrity, semantic, similar, stats |
 | `place_search` | exif, runtime | — |
-| `privacy` | keywords, main | albums, db, duplicates, faces, keywords, rights |
+| `privacy` | keywords, main | albums, db, duplicates, faces, keywords, rights, semantic_search |
 | `private_maps` | db, main, runtime | — |
 | `resize` | exif, exiftool, heif, main, thumbnails | — |
 | `rights` | exif, main, privacy | — |
@@ -44,7 +44,7 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `semantic` | db, duplicates, face_models, integrity, keywords, main, onnx_runtime, phash, runtime, semantic_models, semantic_search, similar, thumbnails | duplicates, hash_tasks, semantic_models, semantic_search, similar |
 | `semantic_keywords` | face_models, keywords, main, semantic_models, semantic_search | keywords, library_sync, semantic_search |
 | `semantic_models` | face_models, main, model_files, runtime, semantic, semantic_search | semantic, semantic_keywords, semantic_search, stats |
-| `semantic_search` | db, face_models, keywords, main, onnx_runtime, semantic, semantic_keywords, semantic_models, thumbnails | face_recognize, semantic, semantic_keywords, semantic_models |
+| `semantic_search` | db, face_models, keywords, main, onnx_runtime, privacy, semantic, semantic_keywords, semantic_models, thumbnails | face_recognize, semantic, semantic_keywords, semantic_models |
 | `similar` | db, duplicates, keywords, main, phash, runtime, semantic, thumbnails | hash_tasks, integrity, semantic, stats |
 | `stats` | db, duplicates, main, phash, semantic_models, similar, video | — |
 | `test_support` | db, main | — |

@@ -704,3 +704,50 @@ fn several_typed_keywords_must_all_be_carried() {
     assert!(find("sunset").is_empty());
     assert!(find(" , ").is_empty());
 }
+
+#[test]
+fn text_photos_match_title_and_caption_with_accents_and_scopes() {
+    let (_dir, pool) = temp_catalog();
+    let conn = pool.get().unwrap();
+    let idx_exists: bool = conn
+        .query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'idx_photos_has_text')", [], |row| row.get(0))
+        .unwrap();
+    assert!(idx_exists);
+
+    let add_with_text = |path: &str, title: &str, caption: &str| {
+        let id = add_photo(&conn, path);
+        conn.execute("UPDATE photos SET title = ?1, caption = ?2 WHERE id = ?3", params![title, caption, id]).unwrap();
+        id
+    };
+
+    let a = add_with_text(r"C:\photos\a.jpg", "Été en Bretagne", "Coucher de soleil sur la plage");
+    let b = add_with_text(r"C:\photos\2024\b.jpg", "Côte d'Azur", "Vacances d'e\u{0301}te\u{0301} à Nice");
+    let c = add_with_text(r"C:\other\c.jpg", "Cœur de ville", "");
+    add_with_text(r"C:\photos\empty.jpg", "", "");
+
+    let whole = SearchScope::default();
+    // Single term, case and accent insensitive (NFC and NFD).
+    assert_eq!(text_photo_ids(&conn, "ETE", &whole).unwrap(), vec![a, b]);
+    assert_eq!(text_photo_ids(&conn, "été", &whole).unwrap(), vec![a, b]);
+    assert_eq!(text_photo_ids(&conn, "cote", &whole).unwrap(), vec![b]);
+    assert_eq!(text_photo_ids(&conn, "coeur", &whole).unwrap(), vec![c]);
+    // Substring matching and comma-separated terms.
+    assert_eq!(text_photo_ids(&conn, "bretagn", &whole).unwrap(), vec![a]);
+    assert_eq!(text_photo_ids(&conn, "plage, ete", &whole).unwrap(), vec![a]);
+    // Multi-word AND split across title and caption.
+    assert_eq!(text_photo_ids(&conn, "bretagne plage", &whole).unwrap(), vec![a]);
+    assert_eq!(text_photo_ids(&conn, "azur nice", &whole).unwrap(), vec![b]);
+    assert!(text_photo_ids(&conn, "bretagne nice", &whole).unwrap().is_empty());
+    // Empty or punctuation-only queries return nothing.
+    assert!(text_photo_ids(&conn, "   ", &whole).unwrap().is_empty());
+    assert!(text_photo_ids(&conn, "?! , ...", &whole).unwrap().is_empty());
+
+    // Scope filtering: folder (non-recursive and recursive) and photo_ids selection (including empty).
+    let folder = |recursive| SearchScope { folder: Some("C:/photos".into()), recursive, ..SearchScope::default() };
+    assert_eq!(text_photo_ids(&conn, "ete", &folder(false)).unwrap(), vec![a]);
+    assert_eq!(text_photo_ids(&conn, "ete", &folder(true)).unwrap(), vec![a, b]);
+    let selection = SearchScope { photo_ids: Some(vec![b, c]), ..SearchScope::default() };
+    assert_eq!(text_photo_ids(&conn, "ete", &selection).unwrap(), vec![b]);
+    let empty_sel = SearchScope { photo_ids: Some(Vec::new()), ..SearchScope::default() };
+    assert!(text_photo_ids(&conn, "ete", &empty_sel).unwrap().is_empty());
+}

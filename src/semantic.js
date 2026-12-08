@@ -30,6 +30,14 @@ export function currentSearchScope(view = host.getViewScope()) {
   return { folder: view.folder ?? null, recursive: Boolean(view.recursive), photoIds: view.photoIds ?? null, skipRaw };
 }
 
+function renderSearchInput() {
+  const input = byId('semantic-search-input');
+  if (!input) return;
+  const semantic = isSemanticEnabled();
+  input.setAttribute('aria-label', t(semantic ? 'Search by keyword, title, description or content' : 'Search by keyword, title or description'));
+  input.title = t(semantic ? 'Search toolbar full help' : 'Search toolbar metadata help');
+}
+
 function renderScopeToggle() {
   const button = byId('semantic-scope-toggle');
   if (!button) return;
@@ -51,6 +59,39 @@ export function setBusy(busy) {
   const spinner = byId('semantic-search-spinner');
   if (spinner) spinner.hidden = !busy;
   byId('semantic-search-input')?.classList.toggle('busy', busy);
+}
+
+/**
+ * Combined toolbar search: always queries keywords and title/description, and also queries content search when enabled.
+ * Returns null when the query is empty, stale, or when semantic search failed with no metadata hits.
+ */
+export async function searchToolbar(query, scope = currentSearchScope(), { includeKeywords = true } = {}) {
+  const trimmed = query.trim();
+  if (trimmed === '') return null;
+  const semantic = isSemanticEnabled();
+  const request = ++requestCounter;
+  setBusy(true);
+  try {
+    const metadataPromise = invoke('search_metadata_photos', {
+      query: trimmed,
+      scope,
+      includeKeywords: semantic ? includeKeywords : true,
+    }).catch(() => ({ keywordIds: [], textIds: [] }));
+    const semanticPromise = semantic
+      ? invoke('semantic_search_text', { query: trimmed, scope }).catch(error => {
+          if (request === requestCounter) host.showToast(host.errorMessage(error));
+          return null;
+        })
+      : Promise.resolve(null);
+    const [meta, answer] = await Promise.all([metadataPromise, semanticPromise]);
+    if (request !== requestCounter) return null;
+    const keywordIds = meta?.keywordIds ?? [];
+    const textIds = meta?.textIds ?? [];
+    if (semantic && !answer && keywordIds.length === 0 && textIds.length === 0) return null;
+    return { answer, keywordIds, textIds, hasSemantic: Boolean(answer) };
+  } finally {
+    if (request === requestCounter) setBusy(false);
+  }
 }
 
 /**
@@ -94,11 +135,14 @@ export function initSemanticSearch(hostApi) {
   const form = byId('semantic-search');
   const input = byId('semantic-search-input');
   renderScopeToggle();
-  onLanguageChange(renderScopeToggle);
+  renderSearchInput();
+  onLanguageChange(() => {
+    renderScopeToggle();
+    renderSearchInput();
+  });
   byId('semantic-scope-toggle').addEventListener('click', toggleScope);
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (!isSemanticEnabled()) return;
     const query = input.value.trim();
     if (query === '') return; // nothing is sent for an empty query
     host.onSearch(query);
@@ -107,5 +151,8 @@ export function initSemanticSearch(hostApi) {
   input.addEventListener('keydown', event => {
     if (event.key === 'Escape') input.blur();
   });
-  onSemanticChange(() => { if (!isSemanticEnabled()) { requestCounter++; setBusy(false); } });
+  onSemanticChange(() => {
+    renderSearchInput();
+    if (!isSemanticEnabled()) { requestCounter++; setBusy(false); }
+  });
 }

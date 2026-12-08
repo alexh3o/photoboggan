@@ -6,13 +6,14 @@
 - [x] *feat* `metadata`: option to write metadata in xmp sidecars instead of embedded
 - [x] *feat* `metadata`: option to choose xmp sidecar naming between photo.xmp and photo.ext.xmp
 - [x] *refactor* `metadata`: sharing the same xmp for two files with same name different extension is now allowed
+- [x] *feat* `metadata`: **exif time shift** (to fix bad camera settings afterwards)
+- [x] *fix* `metadata`: xmp sidecars are not synced as image embedded metadata when modified
+- [ ] feat `search`
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
 - [ ] *feat* `metadata`: **lens metadata writing** (for manual / old lenses) with autocompletion
-- [x] *feat* `metadata`: **exif time shift** (to fix bad camera settings afterwards)
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
-- [x] *fix* `metadata`: xmp sidecars are not synced as image embedded metadata when modified
 - [ ] *chore* `semantic`: add content search score setting filter to recipes
 
 ## ⚖️ Undecided

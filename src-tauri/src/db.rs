@@ -190,7 +190,8 @@ pub fn init_core(db_path: &str) -> Result<DbPool, String> {
          -- Expression index matching `folder_range_sql` so folder prefix queries do an index range scan instead of a full table scan.
          CREATE INDEX IF NOT EXISTS idx_path_norm ON photos(replace(path, char(92), '/'));
          CREATE INDEX IF NOT EXISTS idx_photos_gps ON photos(gps_lat, gps_lon) WHERE gps_lat IS NOT NULL AND gps_lon IS NOT NULL;
-         CREATE INDEX IF NOT EXISTS idx_photos_scanned_at ON photos(scanned_at) WHERE scanned_at > 0;",
+         CREATE INDEX IF NOT EXISTS idx_photos_scanned_at ON photos(scanned_at) WHERE scanned_at > 0;
+         CREATE INDEX IF NOT EXISTS idx_photos_has_text ON photos(id) WHERE title != '' OR caption != '';",
     )
     .map_err(|e| format!("Database index could not be created: {e}"))?;
 

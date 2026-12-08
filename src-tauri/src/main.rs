@@ -3842,7 +3842,7 @@ fn main() {
             semantic::delete_semantic_data,
             semantic_search::semantic_search_text,
             semantic_search::semantic_search_image,
-            semantic_search::semantic_keyword_photos,
+            semantic_search::search_metadata_photos,
             semantic_keywords::semantic_keyword_candidates,
             semantic_keywords::semantic_photo_suggestions,
             semantic_keywords::reject_keyword_suggestion,

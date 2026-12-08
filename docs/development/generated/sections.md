@@ -152,7 +152,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1347–L1620 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1621–L1792 | 172 | Open, close, and refresh API |
 
-## src/main.js (6615 lines)
+## src/main.js (6625 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -161,29 +161,29 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L898–L1335 | 438 | PAGINATION DE LA GRILLE |
 | L1336–L2259 | 924 | ALBUMS INTELLIGENTS : ÉTAT DES FILTRES ENREGISTRÉ (voir albums-panel.js) |
 | L2260–L2363 | 104 | VIEW SNAPSHOTS & RESULTS NAVIGATION |
-| L2364–L2749 | 386 | VIRTUAL SCROLLING |
-| L2750–L2815 | 66 | NAVIGATION (GRID & FULLSCREEN) |
-| L2816–L3331 | 516 | SELECTION MULTIPLE |
-| L3332–L3486 | 155 | LOSSLESS ROTATION (orientation.rs) |
-| L3487–L3832 | 346 | Keyboard shortcuts Memo |
-| L3833–L3852 | 20 | MODALE PARAMÈTRES |
-| L3853–L3963 | 111 | MODALE PARAMÈTRES (Gestion des dossiers) |
-| L3964–L4020 | 57 | MODALE À PROPOS (ouverte depuis les Paramètres) |
-| L4021–L4074 | 54 | MODALE Guide (ouverte depuis les Paramètres) |
-| L4075–L4194 | 120 | BOUTONS VUES & SIDEBAR |
-| L4195–L4307 | 113 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
-| L4308–L5065 | 758 | TRI DES MINIATURES |
-| L5066–L5421 | 356 | MARQUAGE (note et couleur de la sélection) |
-| L5422–L5581 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
-| L5582–L5601 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
-| L5602–L5645 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
-| L5646–L5651 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
-| L5652–L6127 | 476 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
-| L6128–L6154 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
-| L6155–L6180 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L6181–L6345 | 165 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L6346–L6556 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L6557–L6615 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L2364–L2761 | 398 | VIRTUAL SCROLLING |
+| L2762–L2827 | 66 | NAVIGATION (GRID & FULLSCREEN) |
+| L2828–L3343 | 516 | SELECTION MULTIPLE |
+| L3344–L3498 | 155 | LOSSLESS ROTATION (orientation.rs) |
+| L3499–L3844 | 346 | Keyboard shortcuts Memo |
+| L3845–L3864 | 20 | MODALE PARAMÈTRES |
+| L3865–L3975 | 111 | MODALE PARAMÈTRES (Gestion des dossiers) |
+| L3976–L4032 | 57 | MODALE À PROPOS (ouverte depuis les Paramètres) |
+| L4033–L4086 | 54 | MODALE Guide (ouverte depuis les Paramètres) |
+| L4087–L4206 | 120 | BOUTONS VUES & SIDEBAR |
+| L4207–L4319 | 113 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
+| L4320–L5075 | 756 | TRI DES MINIATURES |
+| L5076–L5431 | 356 | MARQUAGE (note et couleur de la sélection) |
+| L5432–L5591 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
+| L5592–L5611 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
+| L5612–L5655 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
+| L5656–L5661 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
+| L5662–L6137 | 476 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
+| L6138–L6164 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
+| L6165–L6190 | 26 | FIND THE RAW (find-raw-mode.js) |
+| L6191–L6355 | 165 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L6356–L6566 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L6567–L6625 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 
@@ -247,12 +247,12 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 |---|---:|---|
 | L66–L154 | 89 | Settings section: a field with the keyword list (as the quick input of the Keywords tab), and the chosen keywords as ch… |
 
-## src/semantic-results.js (279 lines)
+## src/semantic-results.js (291 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L18–L193 | 176 | CONTENT SEARCH RESULTS |
-| L194–L279 | 86 | INITIALIZATION |
+| L18–L200 | 183 | CONTENT SEARCH RESULTS |
+| L201–L291 | 91 | INITIALIZATION |
 
 ## src/semantic-settings.js (466 lines)
 
@@ -490,13 +490,13 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L134–L210 | 77 | Paths and status |
 | L211–L335 | 125 | Installation |
 
-## src-tauri/src/semantic_search.rs (817 lines)
+## src-tauri/src/semantic_search.rs (925 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L60–L347 | 288 | Index |
-| L348–L556 | 209 | Cache: index, idle release |
-| L557–L813 | 257 | Scope and search |
+| L60–L351 | 292 | Index |
+| L352–L560 | 209 | Cache: index, idle release |
+| L561–L921 | 361 | Scope and search |
 
 ## src-tauri/src/update_check.rs (357 lines)
 

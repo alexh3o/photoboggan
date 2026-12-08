@@ -515,18 +515,18 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L3 Motif du nom : deux lignes « libellé | champ », le résultat du test sous le second champ.
 - L12 Dossier de départ : « Chercher à partir du dossier [Parent][Courant][Enfants] », le bloc de boutons garde sa largeur.
 
-### src/semantic.css (73 lines)
+### src/semantic.css (74 lines)
 
 - L1 Content search (semantic-settings.js): invisible while the feature is off or its model is not installed.
-- L4 Settings > Content search
-- L7 Settings > Search: two blocks of the same level (RAW search, content search), each in its own frame with a prominent title.
-- L19 Toolbar field "Search by content" (semantic.js): rem for sizes, thin borders in px
-- L31 Results banner (main.js, "CONTENT SEARCH RESULTS"): sticky at the top of the grid, like the duplicates banner
-- L42 Score badge (setting "Show the score on results") and the source photo of a similar-content search
-- L45 Keyword filter: "suggested" badge (a guess, not a keyword of the file) and the discreet status line under the chips
-- L53 Keyword -> photos results: the row of actions under the banner (main.js, renderSemanticKeywordActions)
-- L57 "Suggestions" block of the Keywords tab (semantic-tagging.js): rem for sizes, thin borders in px
-- L69 Settings > Content search: keywords never suggested (semantic-exclusions.js). Field with its list opened below, chips under it.
+- L5 Settings > Content search
+- L8 Settings > Search: two blocks of the same level (RAW search, content search), each in its own frame with a prominent title.
+- L20 Toolbar field "Search by content" (semantic.js): rem for sizes, thin borders in px
+- L32 Results banner (main.js, "CONTENT SEARCH RESULTS"): sticky at the top of the grid, like the duplicates banner
+- L43 Score badge (setting "Show the score on results") and the source photo of a similar-content search
+- L46 Keyword filter: "suggested" badge (a guess, not a keyword of the file) and the discreet status line under the chips
+- L54 Keyword -> photos results: the row of actions under the banner (main.js, renderSemanticKeywordActions)
+- L58 "Suggestions" block of the Keywords tab (semantic-tagging.js): rem for sizes, thin borders in px
+- L70 Settings > Content search: keywords never suggested (semantic-exclusions.js). Field with its list opened below, chips under it.
 
 ### src/setup-wizard.css (66 lines)
 

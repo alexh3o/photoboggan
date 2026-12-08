@@ -326,6 +326,7 @@ Extracted from the `CREATE TABLE` / `CREATE INDEX` / `ALTER TABLE … ADD COLUMN
 - `idx_path_norm` on `photos(replace(path, char(92)` · db.rs
 - `idx_photos_gps` on `photos(gps_lat, gps_lon)` · db.rs
 - `idx_photos_scanned_at` on `photos(scanned_at)` · db.rs
+- `idx_photos_has_text` on `photos(id)` · db.rs
 - `idx_faces_photo` on `faces(photo_id)` · faces.rs
 - `idx_faces_person` on `faces(person_id)` · faces.rs
 - `idx_faces_dirty` on `faces(photo_id)` · faces.rs

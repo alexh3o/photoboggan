@@ -2629,18 +2629,30 @@ function renderVisibleItems() {
       }
       div._guessKey = guessKey;
     }
-    // Content search shared with the keyword search: a "Keywords" badge (same look as "Suggested") on the photos found by their keywords.
-    const byKeywords = semanticSearch?.carried.has(photo.id) === true;
-    if (div._byKeywords !== byKeywords) {
-      if (byKeywords && !div._keywordBadge) {
-        div._keywordBadge = Object.assign(document.createElement('span'), { className: 'semantic-suggested semantic-only', textContent: t('Keywords') });
+    // Toolbar search match badge: Keywords or Title / desc. (always visible even when content search is disabled).
+    const inKeywords = semanticSearch?.carried.has(photo.id) === true;
+    const inText = semanticSearch?.textMatched.has(photo.id) === true;
+    const matchKind = inKeywords && inText ? 'both' : inKeywords ? 'keyword' : inText ? 'text' : '';
+    const matchBadgeKey = matchKind ? `${matchKind}:${getLanguage()}` : '';
+    if (div._matchBadgeKey !== matchBadgeKey) {
+      if (matchKind && !div._keywordBadge) {
+        div._keywordBadge = Object.assign(document.createElement('span'), { className: 'semantic-suggested' });
         div.querySelector('.thumbnail-inner').append(div._keywordBadge);
       }
       if (div._keywordBadge) {
-        div._keywordBadge.hidden = !byKeywords;
-        if (byKeywords) div._keywordBadge.title = t('Found by its keywords: tagged with the text typed in the search box');
+        div._keywordBadge.hidden = !matchKind;
+        if (matchKind) {
+          div._keywordBadge.textContent = t(inKeywords ? 'Keywords' : 'Title / desc.');
+          div._keywordBadge.title = t(
+            matchKind === 'both'
+              ? 'Found by its keywords, and in its title or description'
+              : matchKind === 'keyword'
+                ? 'Found by its keywords: tagged with the text typed in the search box'
+                : 'Found in its title or description',
+          );
+        }
       }
-      div._byKeywords = byKeywords;
+      div._matchBadgeKey = matchBadgeKey;
     }
     const hoverTitle = isSemanticSource ? `${photo.path}\n${t('Source photo of the search')}` : duplicateSearch ? (isBest ? `${photo.path}\n${t('Best copy of the group, according to the order set in "Best copy…"')}` : photo.path) : '';
     if (div._hoverTitle !== hoverTitle) { div.title = hoverTitle; div._hoverTitle = hoverTitle; }
@@ -4477,19 +4489,17 @@ function comparePhotosForSort(a, b, listComparator = null) {
     if (guesses) return guesses;
   }
   const semanticSearch = getSemanticSearch();
-  if (semanticSearch?.carried.size) {
-    // Photos carrying the typed keyword come first, then the content results by decreasing relevance. Inside the first block: the content score
-    // ("Score"), or the sort options of the toolbar ("Grid", the rest of this function).
-    const carriedA = semanticSearch.carried.has(a.id);
-    if (carriedA !== semanticSearch.carried.has(b.id)) return carriedA ? -1 : 1;
-    if (!carriedA) return semanticRankOrder(a, b);
-    if (getSemanticSortMode() === 'score') {
-      const byScore = semanticRankOrder(a, b); // the answer is already sorted by decreasing score; photos without a score (not analysed) last
+  if (semanticSearch) {
+    // 3 separate tiers: 0 = Keywords, 1 = Title / description, 2 = Content search (AI).
+    const tier = id => (semanticSearch.carried.has(id) ? 0 : semanticSearch.textMatched.has(id) ? 1 : 2);
+    const tierA = tier(a.id);
+    const tierB = tier(b.id);
+    if (tierA !== tierB) return tierA - tierB;
+    if (tierA === 2) return semanticRankOrder(a, b);
+    if (semanticSearch.hasSemantic && getSemanticSortMode() === 'score') {
+      const byScore = semanticRankOrder(a, b);
       if (byScore) return byScore;
     }
-  } else if (semanticSearch) {
-    // Content search results: by decreasing relevance (the source photo of a similar-content search first).
-    return semanticRankOrder(a, b);
   }
   // Duplicate results: groups in the chosen group order, members best first inside each group.
   const duplicateSearch = getDuplicateSearch();

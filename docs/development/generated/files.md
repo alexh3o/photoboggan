@@ -10,10 +10,10 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `AGENTS.md` | 120 |  |
 | `BUILDING.md` | 87 |  |
 | `CLAUDE.md` | 2 |  |
-| `index.html` | 1872 |  |
+| `index.html` | 1873 |  |
 | `package.json` | 29 |  |
 | `README.md` | 236 |  |
-| `TODO.md` | 62 |  |
+| `TODO.md` | 63 |  |
 | `vite.config.js` | 15 |  |
 
 ## .github/workflows
@@ -61,15 +61,15 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 |---|---:|---|
 | `config.md` | 216 |  |
 | `css.md` | 728 |  |
-| `db-schema.md` | 348 |  |
+| `db-schema.md` | 349 |  |
 | `events.md` | 13 |  |
 | `files.md` | 367 |  |
 | `ipc-commands.md` | 228 |  |
 | `module-deps.md` | 135 |  |
 | `sections.md` | 507 |  |
-| `symbols-js.md` | 1949 |  |
-| `symbols-rust.md` | 1837 |  |
-| `tests.md` | 656 |  |
+| `symbols-js.md` | 1951 |  |
+| `symbols-rust.md` | 1842 |  |
+| `tests.md` | 657 |  |
 
 ## docs/development/modules
 
@@ -161,7 +161,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `list-view.css` | 64 | List panel (list-view.js): sortable virtual table sharing the preview panel height with the preview stage. |
 | `list-view.js` | 1792 | List panel (toolbar "List" button / L key): virtualized, multi-column sortable, customizable table of the displayed photos. Shares `photos`, `selectedIndices`, `lastSelectedIndex`, and context menus with the grid. Zero … |
 | `location-panel.js` | 256 | Panneau Info, groupe « Lieu » : coordonnées GPS de la sélection (lues en base, jamais modifiées ; un clic les copie) et petite carte. Le cadenas après le titre indique un lieu privé (fermé) et ouvre la fenêtre des zones… |
-| `main.js` | 6615 |  |
+| `main.js` | 6625 |  |
 | `map-config.js` | 58 | Configuration des cartes (panneau Info, zones privées, future vue carte) : fournisseur de tuiles, styles, adresses et limites de zoom, réunis ici pour pouvoir changer de fournisseur sans toucher au reste. Le même hôte f… |
 | `map-mode.css` | 60 | Mode Carte (map-mode.js) : carte à côté de l'aperçu, qui partage avec lui la hauteur du panneau. |
 | `map-mode.js` | 516 | Mode Carte (bouton « Carte » de la barre du haut) : une carte à la place de l'aperçu (ou sous lui, les deux se partagent la hauteur) qui montre où sont les photos affichées et permet de géolocaliser la sélection. - Cart… |
@@ -186,11 +186,11 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `rights-presets.js` | 338 | Préréglages d'auteur et de droits de l'onglet Description : un jeu des cinq champs (auteur, mention de copyright, crédit, conditions d'utilisation, e-mail de l'auteur) mémorisé sous un nom, stocké dans la base (table `a… |
 | `semantic-exclusions.js` | 154 | Content search: keywords never suggested (Settings > Content search). Camera gear, lenses and other keywords that the content of a photo cannot tell give poor suggestions: the user lists them here, and neither they nor … |
 | `semantic-keywords.js` | 200 | Content search, keyword filter side (SigLIP 2, Phase 5): photos suggested for the keywords of the filter. See dev_tools/Evolutions/feat semantic search SigLIP 2.md (§7.3, §25). Idle unless the setting "Include suggestio… |
-| `semantic-results.js` | 279 | Content search results mode: relevance cut, banner rendering, keyword-candidate actions, similar-content / keyword-candidate entry points, and view snapshot entry/exit. `main.js` wires host state and callbacks via `init… |
+| `semantic-results.js` | 291 | Content search results mode: relevance cut, banner rendering, keyword-candidate actions, similar-content / keyword-candidate entry points, and view snapshot entry/exit. `main.js` wires host state and callbacks via `init… |
 | `semantic-settings.js` | 466 | Content search (local AI, SigLIP 2): the setting, the gating of every semantic element, the Settings section and the launch of the analysis. See dev_tools/Evolutions/feat semantic search SigLIP 2.md (§9). Nothing here t… |
 | `semantic-tagging.js` | 161 | Content search, tagging help (SigLIP 2, Phase 6): keyword -> photos and photo -> keywords. See dev_tools/Evolutions/feat semantic search SigLIP 2.md (§8, §23.5, §26). Nothing here writes anything: accepting a suggestion… |
-| `semantic.css` | 73 | Content search (semantic-settings.js): invisible while the feature is off or its model is not installed. |
-| `semantic.js` | 112 | Content search, search side (SigLIP 2): the toolbar field, its scope toggle and the requests to the backend. See dev_tools/Evolutions/feat semantic search SigLIP 2.md (§7, §9, §18). Everything here stays idle while the … |
+| `semantic.css` | 74 | Content search (semantic-settings.js): invisible while the feature is off or its model is not installed. |
+| `semantic.js` | 159 | Content search, search side (SigLIP 2): the toolbar field, its scope toggle and the requests to the backend. See dev_tools/Evolutions/feat semantic search SigLIP 2.md (§7, §9, §18). Everything here stays idle while the … |
 | `settings-defaults.js` | 43 | Default settings of a new installation, read from defaults.jsonc (the single place to edit them), and helpers that return the value saved in localStorage when it is valid, the default otherwise. |
 | `setup-wizard.css` | 66 | First-launch setup wizard modal (setup-wizard.js): sized in rem and themed with global tokens. |
 | `setup-wizard.js` | 566 | First-launch setup wizard: guides new users through language, Internet access, optional features, and watched folders. Reuses existing settings handlers, model downloads, private zones modal, and folder management injec… |
@@ -257,7 +257,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `app_log.rs` | 46 | Minimal persistent error log (`<data_dir>/logs/app.log`) for critical backend failures. Release Windows builds use `windows_subsystem = "windows"` (no stderr), so errors written here stay diagnosable. |
 | `batch_rename.rs` | 875 | Batch rename (F2 on several photos, see docs/development/modules/photo-operations.md). The interface (src/batch-rename.js) evaluates the recipe and sends, for each photo, the new name WITHOUT the extension: this module … |
 | `date_edit.rs` | 754 | Shooting, digitization, and modification date editing via `ExifTool`. Reuses `exif::write_metadata_locked` (same atomic/recovery pipeline as keywords, rights, and geolocation), `keep_cached_images` + `restamp_photo_cach… |
-| `db.rs` | 797 |  |
+| `db.rs` | 798 |  |
 | `duplicates.rs` | 1113 | Duplicate detection, "identical images" part (command `find_duplicates`). Two images are identical when their *image data* is identical, whatever their metadata. For JPEG, PNG and WebP the hashed bytes are the ones that… |
 | `exif.rs` | 2756 |  |
 | `exiftool.rs` | 1920 | Metadata writing via `ExifTool` (<https://exiftool.org>). Executable, in order: user-chosen path in Settings, bundled version (`exiftool` folder in app resources, see scripts/fetch-exiftool.mjs), then `exiftool` from PA… |
@@ -287,7 +287,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `scan.rs` | 372 | Scan, integrity check, duplicate search orchestration, and task cancellation flags. |
 | `semantic_keywords.rs` | 408 | Keyword suggestions of the semantic search (spec `dev_tools/Evolutions/feat` semantic search `SigLIP` 2.md, §8; decisions and measures in §23). Nothing here writes a keyword: the interface turns an accepted suggestion i… |
 | `semantic_models.rs` | 339 | Files of the semantic search (`SigLIP` 2, spec `dev_tools/Evolutions/feat` semantic search `SigLIP` 2.md, §3): manifest, status, download, import from a folder, deletion. - Manifest `semantic_models.json` (prepared by s… |
-| `semantic_search.rs` | 817 | Searches of the semantic search (spec `dev_tools/Evolutions/feat` semantic search `SigLIP` 2.md, §5.2, §7, §18): in-memory index of the embeddings, text encoder, ranking, relative relevance threshold, idle release. - In… |
+| `semantic_search.rs` | 925 | Searches of the semantic search (spec `dev_tools/Evolutions/feat` semantic search `SigLIP` 2.md, §5.2, §7, §18): in-memory index of the embeddings, text encoder, ranking, relative relevance threshold, idle release. - In… |
 | `semantic.rs` | 1251 | Semantic search with `SigLIP` 2 (spec `dev_tools/Evolutions/feat` semantic search `SigLIP` 2.md): tokenizer, image preprocessing, image and text encoders, fp16 storage of the embeddings, tables and the low-priority scan… |
 | `similar.rs` | 574 | Duplicate detection, "similar images" part (command `find_similar_images`): photos that look alike (resized, recompressed, lightly edited, and optionally rotated or mirrored), found with the perceptual hash of phash.rs.… |
 | `stats.rs` | 805 | Statistics of the catalogue for the "Collection statistics" window (stats.js). Read-only: every figure comes from the `photos`, `photo_keywords`, `keyword_nodes`, `faces`, `persons` and `photo_embeddings` tables, comput… |
@@ -330,7 +330,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `rights.rs` | 125 | Tests des préréglages d'auteur, de la lecture des droits d'une sélection, de la liste des auteurs et du préfiltre « Auteur » (rights.rs, db.rs). |
 | `semantic_keywords.rs` | 1069 | Tests of the keyword suggestions: scores, thresholds, exclusions, invalidation, gating. Fake vectors only, no model. The measure that chose the score and the thresholds (§23) reads a copy of a real catalogue and needs t… |
 | `semantic_models.rs` | 80 | Tests of the semantic model files: manifest, status, deletion, gating. No download, no real model: empty or fake files only. |
-| `semantic_search.rs` | 707 | Tests of the semantic searches: ranking, relative threshold and cap, stable order, scopes, index updates and release. Fake vectors only, no model. Parity of the text search with the reference model is `#[ignore]`: run i… |
+| `semantic_search.rs` | 754 | Tests of the semantic searches: ranking, relative threshold and cap, stable order, scopes, index updates and release. Fake vectors only, no model. Parity of the text search with the reference model is `#[ignore]`: run i… |
 | `semantic.rs` | 873 | Tests of the semantic search, model side: fp16 storage, image preprocessing (parity with PIL on the Phase 0 fixtures), query normalisation. Synthetic images only (the PNG fixtures are generated by `dev_tools/semantic/ma… |
 | `similar.rs` | 249 | Tests of the similar-image search: grouping, rotations, bursts, flat pictures, cache and cancellation. Synthetic files in a temporary folder only. |
 | `stats.rs` | 67 | Tests for collection statistics coverage counts (content analysis and duplicate hashes). |
@@ -355,9 +355,9 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `en.json` | 2424 |  |
-| `es.json` | 2414 |  |
-| `fr.json` | 2424 |  |
+| `en.json` | 2434 |  |
+| `es.json` | 2434 |  |
+| `fr.json` | 2434 |  |
 
 ## webpage
 

@@ -206,9 +206,9 @@ Every `#[tauri::command]` of the backend, with its frontend callers. "Runs on": 
 | `download_semantic_model` | `semantic_models.rs` | `task_id: String` | `()` | async pool | semantic-settings.js |
 | `import_semantic_model` | `semantic_models.rs` | `directory: String` | `ModelStatus` | async pool | semantic-settings.js |
 | `delete_semantic_model` | `semantic_models.rs` | — | `ModelStatus` | async pool | semantic-settings.js ×2 |
-| `semantic_search_text` | `semantic_search.rs` | `query: String, scope: SearchScope, relevance: Option<f32>` | `SearchResults` | async pool | semantic.js |
+| `semantic_search_text` | `semantic_search.rs` | `query: String, scope: SearchScope, relevance: Option<f32>` | `SearchResults` | async pool | semantic.js ×2 |
 | `semantic_search_image` | `semantic_search.rs` | `photo_id: i64, scope: SearchScope, relevance: Option<f32>` | `SearchResults` | async pool | semantic.js |
-| `semantic_keyword_photos` | `semantic_search.rs` | `query: String, scope: SearchScope` | `Vec<i64>` | async pool | semantic-results.js |
+| `search_metadata_photos` | `semantic_search.rs` | `query: String, scope: SearchScope, include_keywords: bool` | `MetadataSearchResults` | async pool | semantic.js |
 | `semantic_scan` | `semantic.rs` | `task_id: String, folder: Option<String>, recursive: bool, photo_ids: Option<Vec<i64>>, threads: Option<usize>, skip_raw: Option<bool>, write_thumbnails: Option<bool>, compute_phash: Option<bool>` | `ScanReport` | async pool | import-view.js, semantic-settings.js |
 | `get_semantic_stats` | `semantic.rs` | `folder: Option<String>, recursive: bool, photo_ids: Option<Vec<i64>>, skip_raw: Option<bool>` | `Stats` | async pool | semantic-settings.js |
 | `get_analysed_photo_ids` | `semantic.rs` | — | `Vec<i64>` | async pool | list-view.js, main.js ×2 |
