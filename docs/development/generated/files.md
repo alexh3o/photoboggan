@@ -59,15 +59,15 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `config.md` | 217 |  |
-| `css.md` | 735 |  |
+| `config.md` | 218 |  |
+| `css.md` | 743 |  |
 | `db-schema.md` | 349 |  |
 | `events.md` | 13 |  |
-| `files.md` | 372 |  |
+| `files.md` | 374 |  |
 | `ipc-commands.md` | 232 |  |
-| `module-deps.md` | 138 |  |
+| `module-deps.md` | 139 |  |
 | `sections.md` | 507 |  |
-| `symbols-js.md` | 1989 |  |
+| `symbols-js.md` | 2017 |  |
 | `symbols-rust.md` | 1880 |  |
 | `tests.md` | 669 |  |
 
