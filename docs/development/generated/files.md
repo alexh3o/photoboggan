@@ -67,7 +67,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `ipc-commands.md` | 232 |  |
 | `module-deps.md` | 138 |  |
 | `sections.md` | 507 |  |
-| `symbols-js.md` | 1987 |  |
+| `symbols-js.md` | 1989 |  |
 | `symbols-rust.md` | 1880 |  |
 | `tests.md` | 669 |  |
 
