@@ -10,6 +10,7 @@ let valueEl = null; // <span id="exif-date">
 let activePath = null; // path of the photo shown in the Info tab, null when there is none
 let token = 0; // a more recent hover or photo change makes the read in progress obsolete
 let offsetToken = 0;
+let onLayoutChange = null;
 
 const formatDate = millis => {
   if (!Number.isFinite(millis)) return '-';
@@ -17,7 +18,8 @@ const formatDate = millis => {
 };
 
 /** Wires the tooltip, click-to-edit action, and live offset display on the `#exif-date` row. */
-export function initFileDates({ onEditDate = null } = {}) {
+export function initFileDates({ onEditDate = null, onLayoutChange: layoutCallback = null } = {}) {
+  onLayoutChange = layoutCallback;
   valueEl = document.getElementById('exif-date');
   row = valueEl?.closest('li') ?? null;
   if (!row || !valueEl) {
@@ -65,6 +67,7 @@ export function renderFileDates(photo) {
       span.className = 'exif-date-offset';
       span.textContent = ` (${offset})`;
       valueEl.append(span);
+      onLayoutChange?.();
     })
     .catch(() => {});
 }

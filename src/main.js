@@ -1191,7 +1191,9 @@ function applyPhotoFilters({ keepState = true } = {}) {
     clearFullscreenImage();
     updateRatingAction();
     document.getElementById('exif-title').textContent = '-';
-    document.getElementById('exif-caption').textContent = '-';
+    const captionEl = document.getElementById('exif-caption');
+    captionEl.textContent = '-';
+    captionEl.classList.remove('exif-multiline');
     renderInfoAuthor(null);
     renderFileDates(null);
     renderInfoSidecar(null);
@@ -2908,7 +2910,10 @@ function updateUIOnSelection() {
     document.getElementById('exif-size').textContent = `${(photo.file_size / 1024 / 1024).toFixed(2)} MB`;
     renderInfoKeywords(photo);
     document.getElementById('exif-title').textContent = photo.title || '-';
-    document.getElementById('exif-caption').textContent = decodeHtmlEntities(photo.caption) || '-';
+    const captionText = decodeHtmlEntities(photo.caption) || '-';
+    const captionEl = document.getElementById('exif-caption');
+    captionEl.textContent = captionText;
+    captionEl.classList.toggle('exif-multiline', captionText.includes('\n'));
     renderInfoAuthor(photo);
   }
   // Groupe Lieu : positions de toute la sélection, la photo active mise en avant (voir location-panel.js).
@@ -2983,7 +2988,52 @@ function refreshInfoRows() {
   for (const heading of document.querySelectorAll('#exif-data .exif-group-title')) {
     heading.hidden = !rows.some(row => !row.hidden && row.dataset.group === heading.dataset.groupTitle);
   }
+  scheduleInfoRowWrapping();
 }
+
+// Adaptive wrapping for Info tab rows:
+// - label + value fit on 1 line -> 1 line (flex row);
+// - value alone fits on 1 line -> value wraps cleanly onto line 2 (flex wrap);
+// - value itself needs 2+ lines (without explicit newlines) -> starts inline with the label (.exif-inline-flow) to save a line.
+const INFO_WRAP_FIELD_IDS = [
+  'exif-filename', 'exif-date', 'exif-dim', 'exif-lens',
+  'exif-title', 'exif-caption', 'exif-author', 'exif-copyright',
+  'exif-credit', 'exif-usage-terms', 'exif-author-email',
+];
+let infoWrapRaf = 0;
+function syncInfoRowWrapping() {
+  infoWrapRaf = 0;
+  const panel = document.getElementById('exif-panel');
+  const tab = document.getElementById('exif-tab-info');
+  if (!panel || panel.classList.contains('hidden') || !tab || tab.hidden) return;
+  const entries = INFO_WRAP_FIELD_IDS
+    .map(id => {
+      const span = document.getElementById(id);
+      const row = span?.closest('li');
+      const label = row?.querySelector('strong.exif-label');
+      return row && label && span && !row.hidden ? { row, label, span } : null;
+    })
+    .filter(Boolean);
+  if (!entries.length) return;
+  for (const { row } of entries) row.classList.remove('exif-inline-flow');
+  for (const { row, label, span } of entries) {
+    if (span.classList.contains('exif-multiline')) continue;
+    const labelRect = label.getBoundingClientRect();
+    const spanRect = span.getBoundingClientRect();
+    if (spanRect.top <= labelRect.top + 2) continue;
+    const lineHeight = parseFloat(getComputedStyle(span).lineHeight) || 16;
+    if (spanRect.height > lineHeight * 1.5) row.classList.add('exif-inline-flow');
+  }
+}
+function scheduleInfoRowWrapping() {
+  if (infoWrapRaf) return;
+  infoWrapRaf = requestAnimationFrame(syncInfoRowWrapping);
+}
+if (typeof ResizeObserver !== 'undefined') {
+  const exifDataList = document.getElementById('exif-data');
+  if (exifDataList) new ResizeObserver(scheduleInfoRowWrapping).observe(exifDataList);
+}
+onLanguageChange(scheduleInfoRowWrapping);
 
 // Normalise ouverture (« f/4 ») et vitesse (« 1/100 s »), y compris les valeurs déjà en base avec un préfixe ou un suffixe en double.
 function formatAperture(value) {
@@ -3671,7 +3721,7 @@ window.addEventListener('keydown', (e) => {
   const modalOpen = Boolean(document.querySelector('.modal:not(.hidden)'));
   const plainKey = !e.ctrlKey && !e.metaKey && !e.altKey && !modalOpen;
   // Modale info
-  if (e.key.toLowerCase() === 'j' && plainKey) {
+  if (e.key.toLowerCase() === 'j' && plainKey && !e.repeat) {
     if (photos[lastSelectedIndex]) {
       showPhotoInfo(photos[lastSelectedIndex]);
       return;
@@ -6016,7 +6066,7 @@ initDescriptionPanel({ getSelectedPhotos, showToast: message => showWriteToast(m
 // Section « Auteur » de l'onglet Info : un clic sur une valeur ouvre l'onglet Description.
 initInfoAuthor({ openDescription: () => openSideTab('description'), refreshRows: () => refreshInfoRows() });
 // Tooltip of the "Date taken" row: creation and modification dates of the file (read from the disk on hover), plus live edit & offset.
-initFileDates({ onEditDate: () => openDateEdit(getSelectedPhotos()) });
+initFileDates({ onEditDate: () => openDateEdit(getSelectedPhotos()), onLayoutChange: scheduleInfoRowWrapping });
 initDateEdit({
   showToast: (message, action) => showWriteToast(message, false, action),
   isBusy: () => photoMoveRunning || foregroundTaskCount() > 0,
@@ -6039,6 +6089,43 @@ initDateEdit({
     else { updateUIOnSelection(); refreshListView({ dataChanged: true }); }
   },
 });
+// Info tab "File" and "Dimensions" rows: clickable to launch rename (F2) and resize (S) for the current selection.
+(() => {
+  const triggerRename = () => {
+    const targetPhotos = commandTargetPhotos();
+    if (targetPhotos.length === 1) renamePhoto(targetPhotos[0]);
+    else if (targetPhotos.length > 1) openBatchRename(targetPhotos);
+    else if (isCompareMultiple()) notifyNoCompareTarget();
+  };
+  const triggerResize = () => {
+    const targetPhotos = commandTargetPhotos();
+    if (targetPhotos.length > 0) resizePhotos(targetPhotos);
+    else if (isCompareMultiple()) notifyNoCompareTarget();
+  };
+  const entries = [
+    ['exif-filename', 'Click to rename', triggerRename],
+    ['exif-dim', 'Click to resize', triggerResize],
+  ]
+    .map(([id, key, action]) => [document.getElementById(id)?.closest('li'), key, action])
+    .filter(([row]) => row);
+  const updateTitles = () => {
+    for (const [row, key] of entries) row.title = t(key);
+  };
+  for (const [row, , action] of entries) {
+    row.classList.add('exif-editable');
+    row.tabIndex = 0;
+    row.setAttribute('role', 'button');
+    row.addEventListener('click', action);
+    row.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        action();
+      }
+    });
+  }
+  updateTitles();
+  onLanguageChange(updateTitles);
+})();
 // Info tab "Camera", "Lens", and "Focal Length" rows: clickable to edit for the current selection.
 (() => {
   const bindings = [

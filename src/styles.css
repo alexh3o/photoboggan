@@ -716,11 +716,49 @@ body.no-pick-labels .pick-control, body.no-pick-labels .pick-indicator, body.no-
 /* Deux-points des libellés traduits : espace insécable avant en français, collant en anglais */
 .exif-label::after { content: "\00a0:"; }
 html[lang="en"] .exif-label::after { content: ":"; }
-.exif-section li { margin-bottom: 0.4rem; font-size: 0.80rem; color: var(--text-faint); }
+.exif-section li { margin-bottom: 0.4rem; font-size: 0.80rem; line-height: 1.35; color: var(--text-faint); }
 .exif-section li span { color: var(--text-strong); display: block; margin-top: 3px; font-size: 0.8rem; overflow-wrap: anywhere; }
 .exif-section li span#exif-camera,
   .exif-section li span#exif-size, .exif-section li span#exif-shutter,
   .exif-section li span#exif-aperture, .exif-section li span#exif-focal, .exif-section li span#exif-iso {display: inline;}
+/* Info rows that stay on one line when label + value fit, wrap the whole value when only the value fits on one line,
+   and start inline with the label (.exif-inline-flow, toggled in main.js) when the value itself needs multiple lines. */
+.exif-section li:not([hidden]):not(.exif-inline-flow):has(
+  > #exif-filename, > #exif-date, > #exif-dim, > #exif-lens,
+  > #exif-title, > #exif-caption, > #exif-author, > #exif-copyright,
+  > #exif-credit, > #exif-usage-terms, > #exif-author-email
+) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.35em;
+  row-gap: 3px;
+}
+.exif-section li:not(.exif-inline-flow):has(
+  > #exif-filename, > #exif-date, > #exif-dim, > #exif-lens,
+  > #exif-title, > #exif-caption, > #exif-author, > #exif-copyright,
+  > #exif-credit, > #exif-usage-terms, > #exif-author-email
+) > strong.exif-label {
+  flex: 0 0 auto;
+}
+.exif-section li:not(.exif-inline-flow) > span#exif-filename, .exif-section li:not(.exif-inline-flow) > span#exif-date,
+  .exif-section li:not(.exif-inline-flow) > span#exif-dim, .exif-section li:not(.exif-inline-flow) > span#exif-lens,
+  .exif-section li:not(.exif-inline-flow) > span#exif-title, .exif-section li:not(.exif-inline-flow) > span#exif-caption,
+  .exif-section li:not(.exif-inline-flow) > span#exif-author, .exif-section li:not(.exif-inline-flow) > span#exif-copyright,
+  .exif-section li:not(.exif-inline-flow) > span#exif-credit, .exif-section li:not(.exif-inline-flow) > span#exif-usage-terms,
+  .exif-section li:not(.exif-inline-flow) > span#exif-author-email {
+  margin-top: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.exif-section li.exif-inline-flow > span {
+  display: inline;
+  margin-top: 0;
+}
+.exif-section li > span#exif-caption.exif-multiline {
+  flex-basis: 100%;
+}
 /* Folder of the photo (shown when it is not obvious from the open folder): a link-looking button; its tooltip is the full folder path, a click opens the folder in the tree */
 .exif-folder-link { display: inline; max-width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .exif-folder-link:hover:not(:disabled), .exif-folder-link:focus-visible { background: transparent; text-decoration: underline; }

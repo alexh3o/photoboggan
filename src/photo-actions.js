@@ -514,6 +514,12 @@ function renderMetadataSections(details) {
 
 export async function showPhotoInfo(photo) {
   const modal = createModal({ title: `${t('Photo info')} · ${photoName(photo)}`, cardClass: 'info-card' });
+  modal.overlay.addEventListener('keydown', event => {
+    if (event.key.toLowerCase() === 'j' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && !event.repeat) {
+      event.preventDefault();
+      modal.close();
+    }
+  });
   modal.body.classList.add('info-body');
   modal.body.tabIndex = -1;
   modal.body.textContent = t('Loading…');
@@ -1730,7 +1736,7 @@ async function openThumbnailMenu(event, index, source = 'grid') {
   const markingItem = buildMarkingItem(targets);
   if (markingItem) menuItems.push(markingItem, menuSeparator());
   menuItems.push(
-    menuButton(t('Show info'), () => showPhotoInfo(photo), { shortcut: 'I' }),
+    menuButton(t('Show info'), () => showPhotoInfo(photo), { shortcut: 'J' }),
     menuButton(t('Copy'), () => copyPhotosToClipboard(targets), { shortcut: 'Ctrl+C' }),
     menuButton(t('Copy to…'), () => copyPhotosTo(targets), { shortcut: 'C' }),
   );
