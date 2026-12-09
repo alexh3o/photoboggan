@@ -17,12 +17,12 @@
 - [x] *refactor* `UI`: make info panel fields and their value hold on one line when possible
 - [x] *feat* `metadata`: **lens metadata writing** (for manual / old lenses) with autocompletion
 - [x] *feat* `UI`: specific info panel display when multiple photos are selected
+- [x] *feat* `grid`: add chronological scrollbar
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
 - [ ] *chore* `semantic`: add content search score setting filter to recipes
-- [ ] *feat* `grid`: improve chronological view
 
 ## ⚖️ Undecided
 
@@ -36,7 +36,6 @@
 ## ❄️ Cold storage
 
 - [ ] *feat* `metadata`: international title and description
-- [ ] *feat* `faces`: selectively create a face thumbnail (for low resolution faces, with min resolution setting)
 - [ ] *feat* `formats`: live photos
 - [ ] *fix*  `maps`: imported mbtiles are shaped as rectangles, multizones and shapes are not respected => precision improved but not 100% fixed,  do not use as private meanwhile
 - [ ] *feat* `duplicates`: manage duplicates folder actions like in dupeguru => a bit off core and complex
@@ -44,7 +43,6 @@
 - [ ] *feat* `people`: return button when going into someone's photos from its badge => people button does it
 - [ ] *feat* `thumbnails`: option to keep loading folder thumbnails out of sight
 - [ ] *fix* `tree`: reordering root folders with grips in settings sometimes leaves them pending and needing a click confirmation => that's when dropping with the mouse pointer out of the reorder drag n drop zone
-- [ ] *fix* `keywords`: fail to write keyword => to be reproduced
 - [ ] *feat* `files`: say which program locks the file when metadata write is blocked => only if it happens often (ex: microsoft onedrive sync service)
 - [ ] *feat* `grid`: option to hide RAW by default => privacy sets can be used
 - [ ] *feat* `duplicates`: prefilter duplicates search targets to reduce scan/ search time => participates in never having a fast experience when all is scanned
@@ -54,7 +52,6 @@
 - [ ] *feat* `faces`: **better resolution for faces** view thumbnails : can be demanding on storage with big collections, goes against staying light principle
 - [ ] *feat* `editing`: **Image editing**, cropping : not a goal of the app
 - [ ] *fix* `dev`: vulnerability npm audit detected by claude: dev problem only
-- [ ] *feat* `maps`: add world map download with user chosen level, host on github: lower levels are already taken with mbtiles, so it's less useful
 - [ ] *feat* `faces`: resize / move face area => just delete and add again
 - [ ] *feat* `Controls`: **keyboard shortcuts** and **mouse controls** customizing: adds code & user support complexity
 - [ ] *feat* `Controls`: Add **mouse settings** screen
