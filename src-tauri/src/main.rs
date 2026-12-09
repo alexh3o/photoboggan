@@ -3794,6 +3794,7 @@ fn main() {
             gear_edit::inspect_photo_gear,
             gear_edit::apply_gear_changes,
             rights::get_photo_rights,
+            rights::get_photo_rights_summary,
             rights::get_authors,
             rights::list_author_presets,
             rights::create_author_preset,

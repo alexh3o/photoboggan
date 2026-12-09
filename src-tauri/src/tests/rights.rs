@@ -122,3 +122,48 @@ fn the_catalog_upgrade_adds_the_rights_columns_once() {
         assert_eq!(columns.iter().filter(|name| name.as_str() == column).count(), 1, "{column}");
     }
 }
+
+#[test]
+fn rights_summary_distinguishes_empty_single_and_multiple_values() {
+    let (_dir, pool) = temp_catalog();
+    let conn = pool.get().unwrap();
+    let a = insert_photo(&conn, "C:/P/a.jpg");
+    let b = insert_photo(&conn, "C:/P/b.jpg");
+    let c = insert_photo(&conn, "C:/P/c.jpg");
+
+    conn.execute(
+        "UPDATE photos SET author = 'Ada', copyright = '© 2026', credit = 'Agency', usage_terms = '', author_email = 'ada@example.org' WHERE id = ?1",
+        params![a],
+    ).unwrap();
+    conn.execute(
+        "UPDATE photos SET author = 'Ada', copyright = '© 2026', credit = 'Other', usage_terms = '', author_email = '' WHERE id = ?1",
+        params![b],
+    ).unwrap();
+    conn.execute(
+        "UPDATE photos SET author = '', copyright = '', credit = '', usage_terms = '', author_email = '' WHERE id = ?1",
+        params![c],
+    ).unwrap();
+
+    // Empty slice and unknown IDs -> all Empty.
+    assert_eq!(photo_rights_summary(&conn, &[]).unwrap(), PhotoRightsSummary::all_empty());
+    assert_eq!(photo_rights_summary(&conn, &[99999]).unwrap(), PhotoRightsSummary::all_empty());
+
+    // Single photo (mixed filled and empty).
+    let single = photo_rights_summary(&conn, &[a]).unwrap();
+    assert_eq!(single.author, SummaryField::Single("Ada".into()));
+    assert_eq!(single.usage_terms, SummaryField::Empty);
+    assert_eq!(single.author_email, SummaryField::Single("ada@example.org".into()));
+
+    // Multiple photos: identical non-empty -> Single, different non-empty -> Multiple, filled + empty -> Multiple, all empty -> Empty.
+    let multi = photo_rights_summary(&conn, &[a, b]).unwrap();
+    assert_eq!(multi.author, SummaryField::Single("Ada".into()));
+    assert_eq!(multi.copyright, SummaryField::Single("© 2026".into()));
+    assert_eq!(multi.credit, SummaryField::Multiple);
+    assert_eq!(multi.usage_terms, SummaryField::Empty);
+    assert_eq!(multi.author_email, SummaryField::Multiple);
+
+    // Filled + empty on author -> Multiple.
+    let mixed_empty = photo_rights_summary(&conn, &[a, c]).unwrap();
+    assert_eq!(mixed_empty.author, SummaryField::Multiple);
+    assert_eq!(mixed_empty.usage_terms, SummaryField::Empty);
+}

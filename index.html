@@ -525,6 +525,10 @@
           <button type="button" id="side-tab-description" class="side-tab-btn" role="tab" aria-selected="false" aria-controls="exif-tab-description" data-i18n="Description"></button>
         </div>
         <div id="exif-tab-info" class="side-tab-pane" role="tabpanel">
+        <div id="info-selection-mode" class="info-selection-mode" role="radiogroup" data-i18n-aria-label="Info panel mode for multiple selection" data-i18n-title="Switch between selection summary and active photo (Ctrl+I)" hidden>
+          <button type="button" id="info-mode-selection" class="info-mode-btn" role="radio" aria-checked="true" data-mode="selection"></button>
+          <button type="button" id="info-mode-active" class="info-mode-btn" role="radio" aria-checked="false" data-mode="active" data-i18n="Active photo"></button>
+        </div>
         <ul id="exif-data">
           <li data-always><strong class="exif-label" data-i18n="File"></strong> <span id="exif-filename">-</span></li>
           <!-- Folder of the active photo (main.js, updateInfoFolder): shown for "All photos", included subfolders, or album views. The name opens the folder in the tree, the tooltip is its full path. -->

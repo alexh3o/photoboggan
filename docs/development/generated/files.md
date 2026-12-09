@@ -10,10 +10,10 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `AGENTS.md` | 120 |  |
 | `BUILDING.md` | 87 |  |
 | `CLAUDE.md` | 2 |  |
-| `index.html` | 1876 |  |
+| `index.html` | 1880 |  |
 | `package.json` | 29 |  |
 | `README.md` | 236 |  |
-| `TODO.md` | 69 |  |
+| `TODO.md` | 70 |  |
 | `vite.config.js` | 15 |  |
 
 ## .github/workflows
@@ -59,17 +59,17 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `config.md` | 216 |  |
+| `config.md` | 217 |  |
 | `css.md` | 735 |  |
 | `db-schema.md` | 349 |  |
 | `events.md` | 13 |  |
-| `files.md` | 371 |  |
-| `ipc-commands.md` | 231 |  |
-| `module-deps.md` | 137 |  |
+| `files.md` | 372 |  |
+| `ipc-commands.md` | 232 |  |
+| `module-deps.md` | 138 |  |
 | `sections.md` | 507 |  |
-| `symbols-js.md` | 1971 |  |
-| `symbols-rust.md` | 1874 |  |
-| `tests.md` | 668 |  |
+| `symbols-js.md` | 1987 |  |
+| `symbols-rust.md` | 1880 |  |
+| `tests.md` | 669 |  |
 
 ## docs/development/modules
 
@@ -81,7 +81,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `face-detection.md` | 72 |  |
 | `faces.md` | 69 |  |
 | `filters-and-search.md` | 108 |  |
-| `grid-and-viewer.md` | 122 |  |
+| `grid-and-viewer.md` | 125 |  |
 | `import.md` | 63 |  |
 | `keywords.md` | 94 |  |
 | `library-and-database.md` | 84 |  |
@@ -124,7 +124,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `date-edit.css` | 64 | DATE EDIT DIALOG (date-edit.js): 4 modes, common options, paginated before -> after preview. |
 | `date-edit.js` | 828 | Date Edit dialog: set fixed date, shift (manual or reference photo), initialize from OS file date, or adjust UTC timezone offset, with live paginated preview and session Undo. |
 | `date-filter.js` | 317 | Date filter of the Filters block (date taken, from the EXIF date): text field (YYYYMMDD or YYYYMMDD-YYYYMMDD), calendar pop-up (single day or range) and clear button, plus the helpers that turn the date of a photo into … |
-| `defaults.jsonc` | 305 |  |
+| `defaults.jsonc` | 307 |  |
 | `description-panel.js` | 414 | Onglet Description du panneau de droite (touche D) : titre et description des photos sélectionnées. Comme pour les mots-clés, la saisie reste « en attente » jusqu'à « Appliquer », Ctrl+Entrée, le changement de sélection… |
 | `drag-drop.js` | 522 | Grid drag-scroll (with exponential inertia and click suppression) and photo drag-and-drop from the thumbnail grid onto the folder tree (including sticky pinned rows), manual albums, and the map, plus the queued folder m… |
 | `duplicate-names.js` | 122 | Duplicate search by file name (no file is read): photos whose names, reduced to a "key" by the user's pattern, contain one another. Pure functions; the task around them (candidates from the backend, progress, stop) is i… |
@@ -136,7 +136,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `faces-grid.js` | 1384 | Vue Visages (lot 3) : grille virtuelle des visages des photos affichées, à la place de la grille des photos (spec §9.3). - Vignettes carrées découpées dans les miniatures en cache (CSS), regroupées : à valider (par pers… |
 | `faces-panel.js` | 1950 | Visages (lot 1, lecture seule) : réglage « Lire les données de visages » (Paramètres > Visages), section Personnes de la barre latérale, filtre « Personnes (&) » et zones de visage en plein écran (touche V). Les section… |
 | `faces.css` | 273 | Visages (faces-panel.js) : sections repliables de la barre latérale, section Personnes, filtre Personnes, zones en plein écran. |
-| `file-dates.js` | 74 | Info tab "Date taken" row: - hover tooltip showing OS file creation and modification dates (read on hover via `get_file_dates`); - live UTC timezone offset badge read on demand (`get_photo_date_offset`) and appended nex… |
+| `file-dates.js` | 78 | Info tab "Date taken" row: - hover tooltip showing OS file creation and modification dates (read on hover via `get_file_dates`); - live UTC timezone offset badge read on demand (`get_photo_date_offset`) and appended nex… |
 | `file-kinds.js` | 16 | File kinds from the extension: RAW and video. Pure code: no state, no DOM. The extension lists themselves live in format-filters.js. Leaf module (imports nothing from main.js), so that modules such as photo-actions.js d… |
 | `filter-suggest.js` | 150 | Suggestion list of a filter field (keywords, people): same look and keys as the quick keyword input of the keyword panel (keywords-panel.js, keywords.css), opened below the field. Entries whose text contains the typed t… |
 | `filter-tags.js` | 58 | Étiquettes des filtres affichées sur les lignes repliées du bloc Filtres et dans ses badges : un texte coloré par type de filtre et, quand on sait comment le retirer, une petite croix qui l'efface d'un clic sans déplier… |
@@ -150,20 +150,21 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `gear-edit.css` | 14 | GEAR EDIT DIALOG (gear-edit.js): Camera (Make + Model), Lens, and Focal Length with autocomplete and paginated preview. |
 | `gear-edit.js` | 575 | Gear & Focal Length Edit dialog: set or clear Camera (Make + Model), Lens, or Focal Length across 1+ photos/videos with autocomplete and Undo. |
 | `geo-tools.js` | 94 | Effacement et restauration de la géolocalisation (menu contextuel des photos, voir geolocation.rs) : - Effacer : confirmation, coordonnées sauvegardées par le backend puis retirées des fichiers (EXIF et XMP avec ExifToo… |
-| `guide.js` | 215 | Guide des raccourcis (modale ouverte par la touche G, ou depuis les Paramètres) : rendu à partir d'une liste de groupes, avec recherche. Chaque ligne : la ou les touches à gauche, l'action à droite (texte court, détail … |
+| `guide.js` | 216 | Guide des raccourcis (modale ouverte par la touche G, ou depuis les Paramètres) : rendu à partir d'une liste de groupes, avec recherche. Chaque ligne : la ou les touches à gauche, l'action à droite (texte court, détail … |
 | `histogram.css` | 76 | Histogramme (histogram.js) : réglages d'apparence et de l'écrêtage, tous modifiables ici. |
 | `histogram.js` | 406 | Histogramme de la photo courante (canvas 2D) et surcouche d'écrêtage des ombres / hautes lumières. Calcul : sur la MINIATURE de la photo (cache de la grille), décodée par le webview puis lue dans un canvas : pas de lect… |
 | `i18n.js` | 135 | Internationalisation : chaque texte d'interface est identifié par son libellé anglais (la clé), traduit via src/locales/<langue>.json. Pour ajouter un texte : ajouter la clé anglaise dans en.json (les autres langues ret… |
 | `import-settings.js` | 273 | Settings > Storage > Import & OS media arrival detection (event-driven, zero polling at rest). |
 | `import-view.css` | 906 | Dedicated full-content Import view & toolbar indicator |
 | `import-view.js` | 2350 | Dedicated full-content Import view (import-view.js): completely isolated from main.js `loadedPhotos`. Handles source selection, 2-pass scan, RAM-only thumbnails/previews, destination & subfolder rules, chronological cop… |
-| `info-author.js` | 153 | "Author and rights" section of the Info tab: the author of the active photo and, when unfolded, its copyright notice, credit, usage terms and the author's e-mail (see rights.rs and exif::Rights). - The section title (sa… |
-| `keywords-panel.js` | 1286 | Panneau latéral droit à onglets (Info / Mots-clés / Description) et onglet Mots-clés : arborescence hiérarchique éditable. Les mots-clés ne sont pas écrits dans les fichiers à chaque clic : les cases modifient un état «… |
+| `info-author.js` | 196 | "Author and rights" section of the Info tab: the author of the active photo and, when unfolded, its copyright notice, credit, usage terms and the author's e-mail (see rights.rs and exif::Rights). - The section title (sa… |
+| `info-composite.js` | 312 | Pure single-pass summary of a multi-photo selection for the Info tab ("Selection (N)" mode). Zero IPC calls and zero tooltip frequency maps: everything is derived from the already-loaded `Photo` objects. |
+| `keywords-panel.js` | 1292 | Panneau latéral droit à onglets (Info / Mots-clés / Description) et onglet Mots-clés : arborescence hiérarchique éditable. Les mots-clés ne sont pas écrits dans les fichiers à chaque clic : les cases modifient un état «… |
 | `keywords.css` | 154 | PANNEAU DE DROITE À ONGLETS (Info / Mots-clés / Description), REDIMENSIONNABLE, ET ONGLETS MOTS-CLÉS ET DESCRIPTION : voir keywords-panel.js. Les couleurs viennent des variables de styles.css, pour suivre le thème clair… |
 | `list-view.css` | 64 | List panel (list-view.js): sortable virtual table sharing the preview panel height with the preview stage. |
-| `list-view.js` | 1792 | List panel (toolbar "List" button / L key): virtualized, multi-column sortable, customizable table of the displayed photos. Shares `photos`, `selectedIndices`, `lastSelectedIndex`, and context menus with the grid. Zero … |
+| `list-view.js` | 1802 | List panel (toolbar "List" button / L key): virtualized, multi-column sortable, customizable table of the displayed photos. Shares `photos`, `selectedIndices`, `lastSelectedIndex`, and context menus with the grid. Zero … |
 | `location-panel.js` | 256 | Panneau Info, groupe « Lieu » : coordonnées GPS de la sélection (lues en base, jamais modifiées ; un clic les copie) et petite carte. Le cadenas après le titre indique un lieu privé (fermé) et ouvre la fenêtre des zones… |
-| `main.js` | 6779 |  |
+| `main.js` | 7017 |  |
 | `map-config.js` | 58 | Configuration des cartes (panneau Info, zones privées, future vue carte) : fournisseur de tuiles, styles, adresses et limites de zoom, réunis ici pour pouvoir changer de fournisseur sans toucher au reste. Le même hôte f… |
 | `map-mode.css` | 60 | Mode Carte (map-mode.js) : carte à côté de l'aperçu, qui partage avec lui la hauteur du panneau. |
 | `map-mode.js` | 516 | Mode Carte (bouton « Carte » de la barre du haut) : une carte à la place de l'aperçu (ou sous lui, les deux se partagent la hauteur) qui montre où sont les photos affichées et permet de géolocaliser la sélection. - Cart… |
@@ -203,7 +204,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `stats.css` | 356 | Collection statistics window (stats.js): filters on top, then data blocks separated by horizontal lines. |
 | `stats.js` | 666 | Collection statistics (window opened from Settings). Spec: dev_tools/Evolutions/feat stats.txt. Filters on top (camera, root folder and file format: multiple choices; period; granularity of the time chart), data blocks … |
 | `sticky-folders.js` | 36 | Sticky folders of the folder tree: which rows stay pinned at the top while the tree is scrolled. Pure code: no state, no DOM. The layer that draws the pinned rows (copies of the real rows, see "STICKY FOLDERS" in main.j… |
-| `styles.css` | 1228 | Fredoka Font (title, about) embedded : no connection to Google Fonts. latin & extended latin sets ; licence: SIL OFL 1.1 in assets/fonts/OFL.txt. |
+| `styles.css` | 1241 | Fredoka Font (title, about) embedded : no connection to Google Fonts. latin & extended latin sets ; licence: SIL OFL 1.1 in assets/fonts/OFL.txt. |
 | `task-queue.js` | 723 | Frontend task queue: sequential main lane (scans, integrity checks, file moves/copies/resizes/renames, keyword batches, model downloads, duplicate searches, updates, private maps) plus a parallel background lane (`seman… |
 | `titlebar.js` | 132 | Window chrome: first display of the window, title bar buttons and immersive mode (F11). What needs the state of main.js stays there and is injected: the chain of confirmations before closing, and the toolbar menu entry … |
 | `toolbar-a11y.js` | 18 | Keeps aria-pressed in sync with the "active" class on the toolbar toggle buttons. The class is toggled from many modules (main.js, faces-grid.js, map-mode.js...), so a single observer here avoids touching each of them. |
@@ -276,7 +277,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `integrity.rs` | 778 | Vérification d'intégrité d'un dossier (commande `integrity_scan`), couplée à la génération des miniatures manquantes. Pour chaque fichier : 1. Intégrité (toujours) : le fichier est décodé. JPEG, HEIC / HEIF : décodeurs … |
 | `keywords.rs` | 1063 | Mots-clés hiérarchiques : arborescence (table `keyword_nodes`) et association photo ↔ mot-clé (table `photo_keywords`). Modèle (choisi avec l'utilisateur) : - un nœud de l'arbre = un nom sous un parent (`parent_id` = 0 … |
 | `library_sync.rs` | 744 | Synchronisation incrémentale du catalogue avec le disque : fichiers ajoutés, modifiés ou supprimés hors de l'application. Le parcours des dossiers ne lit que la taille et la date de modification (fournies par l'énumérat… |
-| `main.rs` | 4235 |  |
+| `main.rs` | 4236 |  |
 | `model_files.rs` | 177 | Generic handling of downloadable model files (face models, semantic search models, ONNX Runtime library). Each file is described by its release name (`asset`), its local name, its size and its SHA-256 (pinned in a manif… |
 | `onnx_runtime.rs` | 41 | Shared ONNX Runtime environment and session builder (face detection / recognition, semantic search). The library is loaded dynamically (`ort` with `load-dynamic`) from the file downloaded with the models: nothing is loa… |
 | `orientation.rs` | 217 | Lossless rotation: only the orientation tag changes, never the image data (no decoding, no recompression). Orientation values (EXIF 0x0112 and XMP `tiff:Orientation`, 1 to 8) describe how the stored pixels must be turne… |
@@ -285,7 +286,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `privacy.rs` | 244 | Photos privées : ensembles de confidentialité. Un ensemble actif masque, partout où le backend lit le catalogue, les photos qui répondent à AU MOINS UN de ses critères (OU entre critères) : - parties de chemin de dossie… |
 | `private_maps.rs` | 1152 | Zones privées de la carte : lieux (cercle ou polygone) dont les tuiles sont téléchargées à l'avance et lues uniquement sur le disque. - Les zones sont en base (table `private_zones`) ; les tuiles de chacune dans un fich… |
 | `resize.rs` | 662 | Redimensionnement par lot des photos (commande `resize_photo`). Crates en Rust pur déjà utilisées par l'application : `jpeg-decoder` / `jpeg-encoder` (JPEG) et `png` (PNG, déjà présente dans l'arbre de dépendances via T… |
-| `rights.rs` | 229 | Auteur et droits : préréglages d'auteur (table `author_presets`), lecture à la demande des champs de droits des photos et liste des auteurs du catalogue (filtre « Auteur »). Les cinq champs (auteur, mention de copyright… |
+| `rights.rs` | 309 | Auteur et droits : préréglages d'auteur (table `author_presets`), lecture à la demande des champs de droits des photos et liste des auteurs du catalogue (filtre « Auteur »). Les cinq champs (auteur, mention de copyright… |
 | `runtime.rs` | 110 | Cross-cutting runtime primitives: offline gate (`INTERNET_ALLOWED`) and task priority coordination. |
 | `scan.rs` | 372 | Scan, integrity check, duplicate search orchestration, and task cancellation flags. |
 | `semantic_keywords.rs` | 408 | Keyword suggestions of the semantic search (spec `dev_tools/Evolutions/feat` semantic search `SigLIP` 2.md, §8; decisions and measures in §23). Nothing here writes a keyword: the interface turns an accepted suggestion i… |
@@ -331,7 +332,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `place_search.rs` | 25 | Tests de la recherche de lieux (`place_search.rs`) : encodage de la requête et lecture de la réponse. Aucun accès au réseau. |
 | `private_maps.rs` | 358 | Tests des zones privées (`private_maps.rs`) : géométrie des zones et des tuiles, fichiers `MBTiles`, règle par tuile, import, refus hors ligne. Aucune requête réseau : les téléchargements sont testés avec Internet refus… |
 | `resize.rs` | 269 | Tests of resize.rs: output size (never enlarged), formats, metadata copy, conflict policies, refusals. Synthetic files only; the "Replace" policy is not tested here because it sends the existing file to the real trash. |
-| `rights.rs` | 125 | Tests des préréglages d'auteur, de la lecture des droits d'une sélection, de la liste des auteurs et du préfiltre « Auteur » (rights.rs, db.rs). |
+| `rights.rs` | 170 | Tests des préréglages d'auteur, de la lecture des droits d'une sélection, de la liste des auteurs et du préfiltre « Auteur » (rights.rs, db.rs). |
 | `semantic_keywords.rs` | 1069 | Tests of the keyword suggestions: scores, thresholds, exclusions, invalidation, gating. Fake vectors only, no model. The measure that chose the score and the thresholds (§23) reads a copy of a real catalogue and needs t… |
 | `semantic_models.rs` | 80 | Tests of the semantic model files: manifest, status, deletion, gating. No download, no real model: empty or fake files only. |
 | `semantic_search.rs` | 754 | Tests of the semantic searches: ranking, relative threshold and cap, stable order, scopes, index updates and release. Fake vectors only, no model. Parity of the text search with the reference model is `#[ignore]`: run i… |
@@ -359,9 +360,9 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `en.json` | 2494 |  |
-| `es.json` | 2492 |  |
-| `fr.json` | 2494 |  |
+| `en.json` | 2508 |  |
+| `es.json` | 2506 |  |
+| `fr.json` | 2508 |  |
 
 ## webpage
 

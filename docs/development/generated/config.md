@@ -84,6 +84,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `includeRawPairs` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | duplicates.js |
 | `includeSubfolders` | `false` | main.js |
 | `infoAuthorOpen` | `false` | info-author.js |
+| `infoMultiMode` | `"selection"` | main.js |
 | `keywordFilterIncludeChildren` | `true` | main.js |
 | `keywordSuggestionsOpen` | `true` | semantic-tagging.js |
 | `keywordsAutoApply` | `false` | metadata-writes.js |
@@ -159,7 +160,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 
 ## Translations
 
-- Languages: en (2490 keys), es (2488 keys), fr (2490 keys)
+- Languages: en (2505 keys), es (2503 keys), fr (2505 keys)
 - es.json: 2 key(s) of en.json missing (shown in English): `Click to rename`, `Click to resize`
 - es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none

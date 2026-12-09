@@ -1,4 +1,4 @@
-<!-- verified: 79b57d1 | sources: src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/rights.rs, src-tauri/src/date_edit.rs, src-tauri/src/gear_edit.rs, src/metadata-writes.js, src/metadata-settings.js, src/marking-settings.js, src/order-list.js, src/description-panel.js, src/rights-presets.js, src/info-author.js, src/date-edit.js, src/date-edit-engine.js, src/date-edit.css, src/gear-edit.js, src/gear-edit.css -->
+<!-- verified: 5d582ce | sources: src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/rights.rs, src-tauri/src/date_edit.rs, src-tauri/src/gear_edit.rs, src/metadata-writes.js, src/metadata-settings.js, src/marking-settings.js, src/order-list.js, src/description-panel.js, src/rights-presets.js, src/info-author.js, src/date-edit.js, src/date-edit-engine.js, src/date-edit.css, src/gear-edit.js, src/gear-edit.css -->
 # Metadata reading and writing (EXIF / IPTC / XMP, ExifTool, sidecars)
 
 ## Purpose
@@ -13,10 +13,10 @@ Reads the metadata of a photo (camera data, rating, colour, pick, title, descrip
 | `metadata-settings.js` | Settings > Metadata: ExifTool path and status, read-order tables |
 | `order-list.js` | Reorderable table component (drag handle / arrows), stores the order in localStorage |
 | `marking-settings.js` | Settings > Metadata > marking: colours and pick on/off |
-| `rights.rs` | Author and rights: presets table (`author_presets`), `get_photo_rights`, `get_authors` (see "Author and rights" below) |
+| `rights.rs` | Author and rights: presets table (`author_presets`), `get_photo_rights`, `get_photo_rights_summary`, `get_authors` (see "Author and rights" below) |
 | `description-panel.js` | Title, description and the five author / rights fields of the Description tab |
 | `rights-presets.js` | Preset line of the Description tab (suggestions, manager window, floppy button) |
-| `info-author.js` | Foldable "Author and rights" section of the Info tab (title row like "Metadata", whole row toggles when a field is filled; the "Author" row is always shown) |
+| `info-author.js` | Foldable "Author and rights" section of the Info tab (title row like "Metadata", whole row toggles when a field is filled; the "Author" row is always shown; supports both single-photo and multi-selection summary via `renderInfoAuthorSelection`) |
 | `date_edit.rs` | Shooting/digitization/modification date inspection (`inspect_photo_dates`), live offset lookup (`get_photo_date_offset`), and batch writing (`apply_date_changes`) |
 | `date-edit-engine.js` | Pure date/timezone/calendar planning engine (`planDateEdits`) for Set, Shift, From-file, and Timezone modes + shared-sidecar conflict detection |
 | `date-edit.js`, `date-edit.css` | Date Edit modal (paginated Before -> After preview, common options, Undo integration via `undo.js`) |

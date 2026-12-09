@@ -10,14 +10,16 @@
 - [x] *fix* `metadata`: xmp sidecars are not synced as image embedded metadata when modified
 - [x] *feat* `search`: search in titles and descriptions with search box
 - [x] *refactor* `wizard`: add xmp sidecar choice to xmp wizard
-- [ ] *fix* `context_menu`: key I is still mentioned as exif sheet shortcut
+- [x] *fix* `context_menu`: key I is still mentioned as exif sheet shortcut
 - [x] *feat* `metadata`: add focal length modifying
 - [x] *feat* `metadata`: add camera modifying
-- [ ] *feat* `UI`: make filename and file dimensions clickable in info panel to launch rename and resize functions
+- [x] *feat* `UI`: make filename and file dimensions clickable in info panel to launch rename and resize functions
+- [x] *refactor* `UI`: make info panel fields and their value hold on one line when possible
+- [x] *feat* `metadata`: **lens metadata writing** (for manual / old lenses) with autocompletion
+- [x] *feat* `UI`: specific info panel display when multiple photos are selected
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
-- [ ] *feat* `metadata`: **lens metadata writing** (for manual / old lenses) with autocompletion
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
 - [ ] *chore* `semantic`: add content search score setting filter to recipes
 - [ ] *feat* `grid`:improve chrnonological view
@@ -25,7 +27,6 @@
 ## ⚖️ Undecided
 
 - [ ] *feat* `files`: optionnally prevent deletion of photos with stars
-- [ ] *feat* `UI`: specific info panel display when multiple photos are selected
 - [ ] *refactor* `semantic`: allow larger scores
 - [ ] *feat* `collection`: database data dashboard (hash, phash, face scanned, content analyzed, thumbnails)
 - [ ] *feat* `files`: show additional filetypes (whitelist) that are opened with default OS app

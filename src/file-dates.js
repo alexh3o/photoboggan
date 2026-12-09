@@ -7,7 +7,8 @@ import { getLanguage, labelWithColon, t, onLanguageChange } from './i18n.js';
 
 let row = null; // <li> of the "Date taken" row
 let valueEl = null; // <span id="exif-date">
-let activePath = null; // path of the photo shown in the Info tab, null when there is none
+let activePath = null; // path of the photo shown in the Info tab, null when there is none or in composite mode
+let canEdit = false; // true when one or more photos are selected (even in composite mode where activePath is null)
 let token = 0; // a more recent hover or photo change makes the read in progress obsolete
 let offsetToken = 0;
 let onLayoutChange = null;
@@ -30,9 +31,9 @@ export function initFileDates({ onEditDate = null, onLayoutChange: layoutCallbac
     row.classList.add('exif-editable');
     row.tabIndex = 0;
     row.setAttribute('role', 'button');
-    row.addEventListener('click', () => { if (activePath) onEditDate(); });
+    row.addEventListener('click', () => { if (canEdit) onEditDate(); });
     row.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && activePath) { event.preventDefault(); onEditDate(); }
+      if (event.key === 'Enter' && canEdit) { event.preventDefault(); onEditDate(); }
     });
   }
   row.addEventListener('mouseenter', () => {
@@ -47,18 +48,21 @@ export function initFileDates({ onEditDate = null, onLayoutChange: layoutCallbac
       })
       .catch(error => console.error('Lecture des dates du fichier impossible', error));
   });
-  onLanguageChange(() => { if (row) row.title = ''; });
+  onLanguageChange(() => {
+    if (row) row.title = canEdit && !activePath && onEditDate ? t('Click to edit shooting date') : '';
+  });
 }
 
-/** Called when the Info tab shows another photo (`photo`: element of the displayed list, null when there is none). */
-export function renderFileDates(photo) {
-  activePath = photo?.path || null;
+/** Called when the Info tab shows another photo (`photo`: element of the displayed list, null when there is none or in composite mode). */
+export function renderFileDates(photo, { multi = false } = {}) {
+  canEdit = Boolean(photo?.path) || multi;
+  activePath = multi ? null : (photo?.path || null);
   token++;
   const currentOffsetToken = ++offsetToken;
-  if (row) row.title = ''; // the dates of the previous photo must not stay in the tooltip (empty string also notifies MutationObserver)
+  if (row) row.title = multi && row.classList.contains('exif-editable') ? t('Click to edit shooting date') : '';
   if (!valueEl) return;
   valueEl.querySelector('.exif-date-offset')?.remove();
-  if (!photo?.path || !photo.date_taken) return;
+  if (multi || !photo?.path || !photo.date_taken) return;
   invoke('get_photo_date_offset', { path: photo.path })
     .then(offset => {
       if (currentOffsetToken !== offsetToken || photo.path !== activePath || !offset) return;

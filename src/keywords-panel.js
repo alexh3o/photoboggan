@@ -1251,9 +1251,15 @@ export function initKeywordsPanel(hostApi) {
     row.tabIndex = 0;
     row.setAttribute('role', 'button');
     row.title = t(tab === 'keywords' ? 'Edit in the Keywords tab' : 'Edit in the Description tab');
-    const open = () => { if (!compareActive) setTab(tab); };
+    const open = event => {
+      if (event.target instanceof Element && event.target.closest('button')) return;
+      if (!compareActive) setTab(tab);
+    };
     row.addEventListener('click', open);
-    row.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); open(); } });
+    row.addEventListener('keydown', event => {
+      if (event.target instanceof Element && event.target.closest('button')) return;
+      if (event.key === 'Enter') { event.preventDefault(); open(event); }
+    });
   }
 
   // Ctrl+K (filtre d'affichage) et Ctrl+Entrée (Appliquer, mots-clés et description ensemble) : actifs même quand un champ de saisie a le focus

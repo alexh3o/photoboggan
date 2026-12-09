@@ -180,6 +180,8 @@
   "keywordSuggestionsOpen": true,
   // "Author" section of the Info tab (author, copyright notice, credit, usage terms, author e-mail): unfolded (true) | folded (false).
   "infoAuthorOpen": false,
+  // Info tab view when several photos are selected: "selection" (composite summary) | "active" (active photo details).
+  "infoMultiMode": "selection",
   // Scans left unfinished (paused, or interrupted by quitting): they come back paused at the next launch. List of tasks, empty on a new installation.
   "pausedScanTasks": [],
 

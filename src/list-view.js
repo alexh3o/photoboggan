@@ -1319,13 +1319,23 @@ function handleRowClick(event) {
     nextActive = visualToGrid[limited ? lastAdded : visualIndex];
     anchorVisualIndex = limited ? lastAdded : visualIndex;
   } else if (event.ctrlKey || event.metaKey) {
-    if (selected.has(gridIndex)) selected.delete(gridIndex);
-    else if (host.canAddToSelection(gridIndex)) selected.add(gridIndex);
-    else {
+    if (selected.has(gridIndex)) {
+      selected.delete(gridIndex);
+      if (host.getActiveIndex() === gridIndex) {
+        let last = 0;
+        for (const index of selected) last = index;
+        nextActive = selected.size > 0 ? last : 0;
+        anchorVisualIndex = selected.size > 0 ? (gridToVisual[nextActive] ?? visualIndex) : -1;
+      } else {
+        nextActive = host.getActiveIndex();
+      }
+    } else if (host.canAddToSelection(gridIndex)) {
+      selected.add(gridIndex);
+      anchorVisualIndex = visualIndex;
+    } else {
       host.showCompareLimitToast();
       return;
     }
-    anchorVisualIndex = visualIndex;
   } else {
     selected.clear();
     selected.add(gridIndex);
@@ -1334,7 +1344,7 @@ function handleRowClick(event) {
 
   suppressNextAutoScroll = true;
   host.commitSelection(nextActive);
-  host.scrollGridToPhoto(host.getActiveIndex());
+  if (selected.size > 0) host.scrollGridToPhoto(host.getActiveIndex());
 }
 
 function handleRowDoubleClick(event) {

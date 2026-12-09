@@ -32,7 +32,8 @@ import { splitFileName } from './batch-rename-engine.js';
 import { initUndo, pushUndo, runUndo, hasUndo, undoToastActions, historyToastAction, formatUndoToast, itemKindForPaths, baseName } from './undo.js';
 import { initStats } from './stats.js';
 import { initKeywordsPanel, refreshKeywordsPanel, addPendingKeyword, invalidateKeywordTree, handleSideTabShortcut, focusSideTabField, setKeywordsCompareMode, renameKeywordById, openSideTab } from './keywords-panel.js';
-import { initInfoAuthor, renderInfoAuthor } from './info-author.js';
+import { initInfoAuthor, renderInfoAuthor, renderInfoAuthorSelection } from './info-author.js';
+import { summarizeSelection } from './info-composite.js';
 import { initFileDates, renderFileDates } from './file-dates.js';
 import { initAuthorFilters } from './author-filters.js';
 import { initDescriptionPanel, refreshDescriptionPanel } from './description-panel.js';
@@ -53,7 +54,7 @@ import { fillSortButton, initFacesGrid, isFacesViewOpen, hasFaceSelection, openF
 import { initAlbumsPanel, clearAlbumSelection, getSelectedAlbum, getAlbumContext, removePhotosFromSelectedAlbum, refreshAlbums, getAlbumNodes, isAlbumsSectionExpanded, setAlbumCount, setAlbumCounts, setAlbumDirty, isSelectedAlbumDirty, confirmLeaveAlbum, restoreAlbumSelection } from './albums-panel.js';
 import { initPersonsView, isPersonsViewOpen, openPersonsView, closePersonsView, reloadPersonsView } from './persons-view.js';
 import { initHistogram, syncHistogram, cycleHistogramState } from './histogram.js';
-import { initShootingFilters, matchesShootingState, shootingPrefilter, cameraLabel } from './shooting-filters.js';
+import { initShootingFilters, matchesShootingState, shootingPrefilter, cameraLabel, shotValues } from './shooting-filters.js';
 import { initFormatFilters, matchesFormatState, formatPrefilterExtensions, RAW_EXTENSIONS, HEIF_EXTENSIONS, VIDEO_EXTENSIONS } from './format-filters.js';
 import { formatBytes } from './duplicates.js';
 import { initDuplicatesModal } from './duplicates-modal.js';
@@ -211,6 +212,7 @@ async function getPhotoDisplayUrl(photo) {
 
 
 // COULEURS (XMP Label) : clé stockée en base, label = clé de traduction du libellé affiché. La couleur visuelle est dans le CSS (.flag-<clé>).
+const NO_COLOR_FLAG = { key: 'none', label: 'No color' };
 const COLOR_FLAGS = [
   { key: 'red', label: 'Red' },
   { key: 'orange', label: 'Orange' },
@@ -1190,15 +1192,9 @@ function applyPhotoFilters({ keepState = true } = {}) {
     renderPreview();
     clearFullscreenImage();
     updateRatingAction();
-    document.getElementById('exif-title').textContent = '-';
-    const captionEl = document.getElementById('exif-caption');
-    captionEl.textContent = '-';
-    captionEl.classList.remove('exif-multiline');
-    renderInfoAuthor(null);
-    renderFileDates(null);
-    renderInfoSidecar(null);
-    updateInfoFolder(null);
-    refreshInfoRows();
+    clearInfoPanel();
+    refreshLocation([], undefined);
+    syncHistogram();
   }
   updateFilteredPhotosCount();
   renderRawSearchBanner(); // mode « Trouver le RAW » : le nombre de résultats suit les filtres
@@ -1214,6 +1210,32 @@ function applyPhotoFilters({ keepState = true } = {}) {
 // Mots-clés du panneau d'infos sous forme d'étiquettes cliquables (même aspect que celles du filtre) : un clic remplace les mots-clés filtrés
 // par celui-ci, Ctrl + clic l'ajoute à ceux déjà filtrés. Les autres filtres (note, couleur, nom de fichier, date) ne sont pas touchés.
 // Le filtre compare les mots-clés tels que stockés : on filtre sur la valeur brute et on n'affiche décodé que le texte (entités HTML).
+function createInfoKeywordButton(word, textContent, isPartial = false) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  const active = keywordFilters.includes(word);
+  button.className = `filter-tag tag-keyword${active ? ' active' : ''}${isPartial ? ' partial' : ''}`;
+  button.setAttribute('aria-pressed', String(active));
+  button.textContent = textContent;
+  button.title = t('Filter on this keyword (Ctrl+click: add to the filter, Alt+click: exclude it)');
+  button.addEventListener('click', event => {
+    event.stopPropagation();
+    if (event.altKey) {
+      setKeywordFilter(word, true); // exclusion added to the current keyword filters
+    } else if (event.ctrlKey || event.metaKey) {
+      setKeywordFilter(word, false);
+    } else {
+      keywordFilters = [word];
+      excludedKeywordFilters = [];
+      keywordChildrenFilters.clear();
+      excludedKeywordChildrenFilters.clear();
+    }
+    renderKeywordFilters();
+    applyPhotoFilters();
+  });
+  return button;
+}
+
 function renderInfoKeywords(photo) {
   const container = document.getElementById('exif-keywords');
   const words = (photo.keywords || '').split(', ').map(word => word.trim()).filter(Boolean);
@@ -1221,30 +1243,26 @@ function renderInfoKeywords(photo) {
     container.textContent = '-';
     return;
   }
-  container.replaceChildren(...words.map(word => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    const active = keywordFilters.includes(word);
-    button.className = `filter-tag tag-keyword${active ? ' active' : ''}`;
-    button.setAttribute('aria-pressed', String(active));
-    button.textContent = decodeHtmlEntities(word);
-    button.title = t('Filter on this keyword (Ctrl+click: add to the filter, Alt+click: exclude it)');
-    button.addEventListener('click', event => {
-      if (event.altKey) {
-        setKeywordFilter(word, true); // exclusion added to the current keyword filters
-      } else if (event.ctrlKey || event.metaKey) {
-        setKeywordFilter(word, false);
-      } else {
-        keywordFilters = [word];
-        excludedKeywordFilters = [];
-        keywordChildrenFilters.clear();
-        excludedKeywordChildrenFilters.clear();
-      }
-      renderKeywordFilters();
-      applyPhotoFilters();
-    });
-    return button;
-  }));
+  container.replaceChildren(...words.map(word => createInfoKeywordButton(word, decodeHtmlEntities(word))));
+}
+
+function renderInfoKeywordsComposite(summary, totalCount) {
+  const container = document.getElementById('exif-keywords');
+  if (!summary || (summary.common.length === 0 && summary.partial.length === 0)) {
+    container.textContent = '-';
+    return;
+  }
+  const nodes = [
+    ...summary.common.map(word => createInfoKeywordButton(word, decodeHtmlEntities(word))),
+    ...summary.partial.map(({ word, count }) => createInfoKeywordButton(word, `${decodeHtmlEntities(word)} (${count}/${totalCount})`, true)),
+  ];
+  if (summary.overflow > 0) {
+    const more = document.createElement('span');
+    more.className = 'filter-tag tag-more';
+    more.textContent = `+${summary.overflow}`;
+    nodes.push(more);
+  }
+  container.replaceChildren(...nodes);
 }
 
 // Efface un type de filtre (contrôles compris) sans relancer le filtrage : l'appelant le fait. Servent à « Effacer tous les filtres »,
@@ -2831,6 +2849,13 @@ function navigateToPhotoIndex(index) {
 // ==========================================
 // SELECTION MULTIPLE
 // ==========================================
+// Returns the last remaining index in `selectedIndices` with zero array allocation.
+function lastRemainingSelectionIndex() {
+  let last = 0;
+  for (const index of selectedIndices) last = index;
+  return last;
+}
+
 function handleSelection(index, event) {
   if (event.shiftKey) {
     const start = Math.min(lastSelectedIndex, index);
@@ -2846,10 +2871,16 @@ function handleSelection(index, event) {
     if (limited) showCompareLimitToast();
     lastSelectedIndex = limited ? lastAdded : index;
   } else if (event.ctrlKey) {
-    if (selectedIndices.has(index)) selectedIndices.delete(index);
-    else if (canAddToSelection(index)) selectedIndices.add(index);
-    else { showCompareLimitToast(); return; }
-    lastSelectedIndex = index;
+    if (selectedIndices.has(index)) {
+      selectedIndices.delete(index);
+      if (lastSelectedIndex === index) lastSelectedIndex = lastRemainingSelectionIndex();
+    } else if (canAddToSelection(index)) {
+      selectedIndices.add(index);
+      lastSelectedIndex = index;
+    } else {
+      showCompareLimitToast();
+      return;
+    }
   } else {
     selectedIndices.clear();
     selectedIndices.add(index);
@@ -2877,6 +2908,202 @@ document.getElementById('btn-clear-selection')?.addEventListener('click', () => 
   updateUIOnSelection();
 });
 
+const INFO_MULTI_MODES = ['selection', 'active'];
+let infoMultiMode = readChoice('infoMultiMode', INFO_MULTI_MODES);
+const infoSelectionModeBar = document.getElementById('info-selection-mode');
+const infoModeSelectionButton = document.getElementById('info-mode-selection');
+const infoModeActiveButton = document.getElementById('info-mode-active');
+
+function toggleInfoMultiMode() {
+  infoMultiMode = infoMultiMode === 'selection' ? 'active' : 'selection';
+  localStorage.setItem('infoMultiMode', infoMultiMode);
+  renderInfoPanel();
+}
+
+infoSelectionModeBar?.addEventListener('click', event => {
+  const button = event.target instanceof Element ? event.target.closest('.info-mode-btn') : null;
+  const mode = button?.dataset.mode;
+  if (!mode || !INFO_MULTI_MODES.includes(mode) || mode === infoMultiMode) return;
+  infoMultiMode = mode;
+  localStorage.setItem('infoMultiMode', infoMultiMode);
+  renderInfoPanel();
+});
+
+const INFO_MULTIPLE_IDS = [
+  'exif-dim', 'exif-camera', 'exif-lens', 'exif-title', 'exif-caption',
+  'exif-author', 'exif-copyright', 'exif-credit', 'exif-usage-terms', 'exif-author-email',
+  'exif-folder',
+];
+
+function clearMultipleStyles() {
+  for (const id of INFO_MULTIPLE_IDS) document.getElementById(id)?.classList.remove('exif-multiple');
+}
+
+function setInfoRowLabel(valueId, key) {
+  const label = document.getElementById(valueId)?.closest('li')?.querySelector('strong.exif-label');
+  if (!label) return;
+  label.dataset.i18n = key;
+  label.textContent = t(key);
+}
+
+function resetInfoRowLabels() {
+  setInfoRowLabel('exif-filename', 'File');
+  setInfoRowLabel('exif-date', 'Date taken');
+  setInfoRowLabel('exif-size', 'Filesize');
+  setInfoRowLabel('exif-focal', 'Focal Length');
+  setInfoRowLabel('exif-aperture', 'Aperture');
+  setInfoRowLabel('exif-shutter', 'Shutter Speed');
+}
+
+function clearInfoPanel() {
+  if (infoSelectionModeBar) infoSelectionModeBar.hidden = true;
+  clearMultipleStyles();
+  resetInfoRowLabels();
+  for (const id of [
+    'exif-filename', 'exif-date', 'exif-camera', 'exif-lens',
+    'exif-focal', 'exif-aperture', 'exif-shutter', 'exif-iso',
+    'exif-dim', 'exif-size', 'exif-title', 'exif-keywords',
+  ]) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = '-';
+  }
+  const captionEl = document.getElementById('exif-caption');
+  if (captionEl) {
+    captionEl.textContent = '-';
+    captionEl.classList.remove('exif-multiline');
+  }
+  updateInfoFolder(null);
+  renderInfoSidecar(null);
+  renderFileDates(null);
+  renderInfoAuthor(null);
+  refreshInfoRows();
+}
+
+function renderInfoPanel() {
+  if (selectedIndices.size === 0) {
+    clearInfoPanel();
+    refreshLocation([], undefined);
+    return;
+  }
+  if (!selectedIndices.has(lastSelectedIndex)) {
+    lastSelectedIndex = lastRemainingSelectionIndex();
+  }
+  const activePhoto = photos[lastSelectedIndex];
+  if (!activePhoto) {
+    clearInfoPanel();
+    refreshLocation([], undefined);
+    return;
+  }
+
+  const isMulti = selectedIndices.size > 1;
+  if (infoSelectionModeBar) {
+    infoSelectionModeBar.hidden = !isMulti;
+    if (isMulti) {
+      infoModeSelectionButton.textContent = t('Selection ({count})', { count: selectedIndices.size.toLocaleString(getLanguage()) });
+      infoModeSelectionButton.setAttribute('aria-checked', String(infoMultiMode === 'selection'));
+      infoModeActiveButton.setAttribute('aria-checked', String(infoMultiMode === 'active'));
+    }
+  }
+
+  const selectedPhotos = isMulti ? getSelectedPhotos() : [activePhoto];
+  const composite = isMulti && infoMultiMode === 'selection';
+
+  if (!composite) {
+    clearMultipleStyles();
+    resetInfoRowLabels();
+    document.getElementById('exif-filename').textContent = activePhoto.filename || activePhoto.path.split(/[\\/]/).pop() || '-';
+    updateInfoFolder(activePhoto);
+    renderInfoSidecar(activePhoto);
+    document.getElementById('exif-date').textContent = activePhoto.date_taken || '-';
+    renderFileDates(activePhoto);
+    // Fabricant et modèle regroupés en un seul champ « Camera », séparés par une espace.
+    document.getElementById('exif-camera').textContent = cameraLabel(activePhoto) || '-';
+    document.getElementById('exif-lens').textContent = activePhoto.lens_model || '-';
+    document.getElementById('exif-focal').textContent = activePhoto.focal_length || '-';
+    document.getElementById('exif-aperture').textContent = formatAperture(activePhoto.aperture);
+    document.getElementById('exif-shutter').textContent = formatShutterSpeed(activePhoto.shutter_speed);
+    document.getElementById('exif-iso').textContent = activePhoto.iso ? activePhoto.iso.toString() : '-';
+    showPhotoDimensions(activePhoto);
+    document.getElementById('exif-size').textContent = `${(activePhoto.file_size / 1024 / 1024).toFixed(2)} MB`;
+    renderInfoKeywords(activePhoto);
+    document.getElementById('exif-title').textContent = activePhoto.title || '-';
+    const captionText = decodeHtmlEntities(activePhoto.caption) || '-';
+    const captionEl = document.getElementById('exif-caption');
+    captionEl.textContent = captionText;
+    captionEl.classList.toggle('exif-multiline', captionText.includes('\n'));
+    renderInfoAuthor(activePhoto);
+    refreshLocation([activePhoto], activePhoto);
+  } else {
+    const includeFolder = currentFolderFilter === null || includeSubfolders || Boolean(getSelectedAlbum());
+    const summary = summarizeSelection(selectedPhotos, {
+      includeFolder,
+      folderOf,
+      cameraLabel,
+      shotValues,
+      isVideoPath,
+      formatAperture,
+      formatShutterSpeed,
+      formatBytes,
+      decodeHtmlEntities,
+      t,
+      tp,
+      getLanguage,
+    });
+
+    document.getElementById('exif-filename').textContent = summary.fileText;
+    setInfoRowLabel('exif-filename', 'Files');
+    setInfoRowLabel('exif-date', 'Dates taken');
+    setInfoRowLabel('exif-size', 'Total filesize');
+    setInfoRowLabel('exif-focal', summary.focalMultiple ? 'Focal lengths' : 'Focal Length');
+    setInfoRowLabel('exif-aperture', summary.apertureMultiple ? 'Apertures' : 'Aperture');
+    setInfoRowLabel('exif-shutter', summary.shutterMultiple ? 'Shutter speeds' : 'Shutter Speed');
+
+    const folderButton = document.getElementById('exif-folder');
+    if (summary.folder.kind === 'single') {
+      folderButton.textContent = summary.folder.name || '-';
+      folderButton.title = summary.folder.name ? summary.folder.path : '';
+      folderButton.disabled = !summary.folder.name;
+      folderButton.classList.remove('exif-multiple');
+    } else if (summary.folder.kind === 'multiple') {
+      folderButton.textContent = summary.folder.text;
+      folderButton.title = '';
+      folderButton.disabled = true;
+      folderButton.classList.add('exif-multiple');
+    } else {
+      folderButton.textContent = '-';
+      folderButton.title = '';
+      folderButton.disabled = true;
+      folderButton.classList.remove('exif-multiple');
+    }
+
+    renderInfoSidecar(null);
+    document.getElementById('exif-date').textContent = summary.dateText;
+    renderFileDates(null, { multi: true });
+
+    const setSummaryField = (id, field) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = field.text;
+      el.classList.toggle('exif-multiple', Boolean(field.multiple));
+    };
+    setSummaryField('exif-camera', summary.camera);
+    setSummaryField('exif-lens', summary.lens);
+    document.getElementById('exif-focal').textContent = summary.focal;
+    document.getElementById('exif-aperture').textContent = summary.aperture;
+    document.getElementById('exif-shutter').textContent = summary.shutter;
+    document.getElementById('exif-iso').textContent = summary.iso;
+    setSummaryField('exif-dim', summary.dimensions);
+    document.getElementById('exif-size').textContent = summary.sizeText;
+    renderInfoKeywordsComposite(summary.keywords, selectedPhotos.length);
+    setSummaryField('exif-title', summary.title);
+    setSummaryField('exif-caption', summary.caption);
+    document.getElementById('exif-caption').classList.toggle('exif-multiline', !summary.caption.multiple && summary.caption.text.includes('\n'));
+    renderInfoAuthorSelection(selectedPhotos, summary.author);
+    refreshLocation(selectedPhotos, activePhoto);
+  }
+  refreshInfoRows();
+}
+
 function updateUIOnSelection() {
   refreshKeywordsPanel();
   if (getSemanticSearch()?.keyword) renderSemanticKeywordActions();
@@ -2893,34 +3120,10 @@ function updateUIOnSelection() {
 
     updateFullscreenRatingStars();
     if (isFullscreenOpen()) preloadFullscreenImages(lastSelectedIndex);
-
-    document.getElementById('exif-filename').textContent = photo.filename || photo.path.split(/[\\/]/).pop() || '-';
-    updateInfoFolder(photo);
-    renderInfoSidecar(photo);
-    document.getElementById('exif-date').textContent = photo.date_taken || '-';
-    renderFileDates(photo);
-    // Fabricant et modèle regroupés en un seul champ « Camera », séparés par une espace.
-    document.getElementById('exif-camera').textContent = cameraLabel(photo) || '-';
-    document.getElementById('exif-lens').textContent = photo.lens_model || '-';
-    document.getElementById('exif-focal').textContent = photo.focal_length || '-';
-    document.getElementById('exif-aperture').textContent = formatAperture(photo.aperture);
-    document.getElementById('exif-shutter').textContent = formatShutterSpeed(photo.shutter_speed);
-    document.getElementById('exif-iso').textContent = photo.iso ? photo.iso.toString() : '-';
-    showPhotoDimensions(photo);
-    document.getElementById('exif-size').textContent = `${(photo.file_size / 1024 / 1024).toFixed(2)} MB`;
-    renderInfoKeywords(photo);
-    document.getElementById('exif-title').textContent = photo.title || '-';
-    const captionText = decodeHtmlEntities(photo.caption) || '-';
-    const captionEl = document.getElementById('exif-caption');
-    captionEl.textContent = captionText;
-    captionEl.classList.toggle('exif-multiline', captionText.includes('\n'));
-    renderInfoAuthor(photo);
   }
-  // Groupe Lieu : positions de toute la sélection, la photo active mise en avant (voir location-panel.js).
-  refreshLocation([...selectedIndices].map(index => photos[index]).filter(Boolean), photos[lastSelectedIndex]);
+  renderInfoPanel();
   refreshMapMode(); // mode Carte ouvert : sélection mise en évidence sur la carte
   refreshListView({ selectionOnly: true });
-  refreshInfoRows();
   syncHistogram(); // histogramme de la photo courante
 }
 
@@ -3078,7 +3281,7 @@ function showPhotoDimensions(photo) {
     if (probe.naturalWidth <= 0 || probe.naturalHeight <= 0) return;
     photo.measuredWidth = probe.naturalWidth;
     photo.measuredHeight = probe.naturalHeight;
-    if (photos[lastSelectedIndex] === photo) showPhotoDimensions(photo);
+    if (photos[lastSelectedIndex] === photo && (selectedIndices.size <= 1 || infoMultiMode === 'active')) showPhotoDimensions(photo);
   };
   // URL d'affichage (aperçu JPEG extrait pour un RAW ou un HEIC, que le Webview ne lit pas).
   getPhotoDisplayUrl(photo).then(url => {
@@ -3098,9 +3301,18 @@ function updateRatingAction() {
     document.querySelectorAll('.marking-count').forEach(element => {
       element.replaceChildren(...(at < 0 ? [label] : [label.slice(0, at), Object.assign(document.createElement('strong'), { textContent: number }), label.slice(at + number.length)]));
     });
-    const rating = commandReferencePhoto()?.rating || 0; // en mode Comparer avec plusieurs photos : celle de la sous-sélection
+    const targets = commandTargetPhotos();
+    let minRating = targets.length ? 5 : 0;
+    let maxRating = 0;
+    for (const photo of targets) {
+      const value = photo.rating || 0;
+      if (value < minRating) minRating = value;
+      if (value > maxRating) maxRating = value;
+    }
     document.querySelectorAll('.marking-stars button').forEach(button => {
-      button.classList.toggle('active', Number(button.dataset.rating) <= rating);
+      const star = Number(button.dataset.rating);
+      button.classList.toggle('active', star <= minRating);
+      button.classList.toggle('partial', star > minRating && star <= maxRating);
     });
   }
   updateMarkingPlacement();
@@ -3157,24 +3369,39 @@ function setColorSquareChecked(button, checked) {
   button.setAttribute('aria-pressed', String(checked));
 }
 
-// Contrôles de marquage : met en évidence la couleur de la photo de référence de la sélection (une seule couleur possible).
+// Marking color controls: highlights every color present in the selection (including "none").
 function updateColorAction() {
   if (selectedIndices.size === 0) return;
-  const selectedPhoto = commandReferencePhoto();
-  const flag = selectedPhoto?.color_flag || 'none';
-  document.querySelectorAll('.marking-colors .color-square').forEach(button => setColorSquareChecked(button, button.dataset.flag === flag));
-  // Pastille de la barre flottante : couleur de la photo de référence (arc-en-ciel quand elle n'en a pas)
+  const targets = commandTargetPhotos();
+  const presentColors = new Set();
+  for (const photo of targets) {
+    presentColors.add(photo.color_flag || 'none');
+    if (presentColors.size === COLOR_FLAGS.length + 1) break;
+  }
+  document.querySelectorAll('.marking-colors .color-square').forEach(button => setColorSquareChecked(button, presentColors.has(button.dataset.flag)));
+  // Floating bar swatch: single color if uniform and non-empty, else rainbow gradient.
   const colorButton = document.getElementById('marking-color-button');
-  if (colorButton) colorButton.className = `marking-color-button${flag === 'none' ? '' : ` flag-${flag}`}`;
+  if (colorButton) {
+    const only = presentColors.size === 1 ? presentColors.values().next().value : 'none';
+    colorButton.className = `marking-color-button${only === 'none' ? '' : ` flag-${only}`}`;
+  }
   updatePickAction();
 }
 
-// Met en évidence le fanion pick de la photo de référence de la sélection (un seul possible) ; le drapeau de la barre flottante en prend la couleur.
+// Marking pick controls: highlights every pick flag present in the selection (including "none").
 function updatePickAction() {
-  const flag = commandReferencePhoto()?.pick_flag || 'none';
-  document.querySelectorAll('.marking-pick .pick-square').forEach(button => setColorSquareChecked(button, button.dataset.pick === flag));
+  const targets = commandTargetPhotos();
+  const presentPicks = new Set();
+  for (const photo of targets) {
+    presentPicks.add(photo.pick_flag || 'none');
+    if (presentPicks.size === 4) break;
+  }
+  document.querySelectorAll('.marking-pick .pick-square').forEach(button => setColorSquareChecked(button, presentPicks.has(button.dataset.pick)));
   const pickButton = document.getElementById('marking-pick-button');
-  if (pickButton) pickButton.className = `marking-pick-button pick-square pick-${flag}`;
+  if (pickButton) {
+    const only = presentPicks.size === 1 ? presentPicks.values().next().value : 'none';
+    pickButton.className = `marking-pick-button pick-square pick-${only}${presentPicks.size > 1 ? ' pick-mixed' : ''}`;
+  }
 }
 
 // `explicitTargets` (menu contextuel) : photos précises à marquer, à la place de la sélection.
@@ -3185,13 +3412,15 @@ async function setSelectionColorFlag(flag, explicitTargets = null) {
     if (!explicitTargets && isCompareMultiple()) notifyNoCompareTarget();
     return;
   }
-  // Comme pour la note : si toutes les photos sélectionnées ont déjà cette couleur, on l'efface.
-  const finalFlag = targets.every(photo => (photo.color_flag || 'none') === flag) ? 'none' : flag;
+  // Clicking "No color" or clicking a color already held by every target removes the color; files already at finalFlag are skipped.
+  const finalFlag = flag === 'none' || targets.every(photo => (photo.color_flag || 'none') === flag) ? 'none' : flag;
+  const writeTargets = targets.filter(photo => (photo.color_flag || 'none') !== finalFlag);
+  if (!writeTargets.length) return;
   // Seule la couleur est envoyée : la note de chaque fichier n'est pas réécrite.
-  await writeMarking(targets, { colorFlag: finalFlag }, {
+  await writeMarking(writeTargets, { colorFlag: finalFlag }, {
     startMessage: finalFlag === 'none'
-      ? tp('Removing color for {count} file…', targets.length)
-      : tp('Writing {count} file (color: {color})…', targets.length, { color: colorFlagLabels.get(finalFlag) }),
+      ? tp('Removing color for {count} file…', writeTargets.length)
+      : tp('Writing {count} file (color: {color})…', writeTargets.length, { color: colorFlagLabels.get(finalFlag) }),
     doneMessage: count => (finalFlag === 'none' ? tp('Color removed for {count} file', count) : tp('{count} file modified', count)),
     apply: photo => { photo.color_flag = finalFlag; },
     refilter: () => colorFilters.size > 0,
@@ -3572,6 +3801,7 @@ function refreshRotatedPhotos(turned, quarterTurns, reordered = false, flippedId
 // G      : Shortcut guide
 // H      : Histogram and clippings: displayed / both / clippings only / off
 // I      : Info panel
+// Ctrl+I : Info panel: selection summary / active photo
 // J      : Info sheet
 // K      : Keywords panel
 // Ctrl+K : Keywords panel: all keywords / keywords of the selection
@@ -3662,6 +3892,14 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (!e.repeat) runUndo('common');
     return;
+  }
+  // Ctrl+I : Info panel: toggle between selection summary and active photo.
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'i') {
+    if (!isFullscreenOpen() && !document.querySelector('.modal:not(.hidden)') && isInfoTabVisible()) {
+      e.preventDefault();
+      if (!e.repeat && selectedIndices.size > 1) toggleInfoMultiMode();
+      return;
+    }
   }
   // CTrl+D debug to console
   if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'd') {
@@ -5173,7 +5411,7 @@ function createMarkingColors() {
   bar.setAttribute('role', 'group');
   bar.setAttribute('aria-label', t('Set a color'));
   bar.setAttribute('data-i18n-aria-label', 'Set a color');
-  bar.replaceChildren(...COLOR_FLAGS.map(createColorSquare));
+  bar.replaceChildren(...[NO_COLOR_FLAG, ...COLOR_FLAGS].map(createColorSquare));
   bar.addEventListener('click', event => {
     const button = event.target instanceof Element ? event.target.closest('.color-square') : null;
     if (button) setSelectionColorFlag(button.dataset.flag);

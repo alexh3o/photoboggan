@@ -434,10 +434,13 @@ button.filter-tag.tag-filename:hover { background: var(--tag-filename-hover); }
 .color-bar { display: flex; flex-wrap: nowrap; gap: 2px; }
 .color-square { position: relative; width: 1.25rem; height: 1.25rem; padding: 0; border: 1px solid var(--control-border); border-radius: 3px; background: var(--flag-color); }
 .color-square:hover { background: var(--flag-color); filter: brightness(1.15); }
+.color-square.flag-none { background: transparent linear-gradient(to top right, transparent calc(50% - 1px), var(--text-muted) calc(50% - 1px), var(--text-muted) calc(50% + 1px), transparent calc(50% + 1px)); }
+.color-square.flag-none:hover { background: transparent linear-gradient(to top right, transparent calc(50% - 1px), var(--text-strong) calc(50% - 1px), var(--text-strong) calc(50% + 1px), transparent calc(50% + 1px)); filter: none; }
 .color-square.checked { outline: 2px solid var(--btn-text); outline-offset: 1px; }
 .color-square.checked::after { content: '✓'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.875rem; font-weight: bold; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .selection-rating-stars { display: flex; gap: 1px; }
 .selection-rating-stars button { background: transparent; border: 0; padding: 2px 3px; color: var(--star-off); font-size: 1.7rem; line-height: 1; }
+.selection-rating-stars button.partial { color: color-mix(in srgb, #ffd43b 45%, var(--star-off)); }
 .selection-rating-stars button:hover, .selection-rating-stars button.active { color: #ffd43b; }
 /* Nombre de photos affichées (en-tête du bloc Filtres) : le plus lisible du bloc, chiffres de largeur fixe pour qu'il ne « danse » pas pendant la saisie d'un filtre.
    Filtré : pastille d'accent ; aucun résultat : couleur d'alerte. */
@@ -615,6 +618,7 @@ body.dim-unselected-active #virtual-scroll-content:has(.thumbnail.selected:hover
 .marking-pick .pick-square, .marking-pick-button.pick-square { width: 1.25rem; height: 1.25rem; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: transparent; font-size: 1.25rem; line-height: 1; }
 .marking-pick .pick-square:hover, .marking-pick-button.pick-square:hover { background: transparent; filter: brightness(1.15); }
 .marking-pick .pick-square.checked { background: transparent; outline: 2px solid var(--pick-color); outline-offset: 1px; }
+.marking-pick-button.pick-mixed { outline: 1px dashed var(--text-muted); outline-offset: -1px; }
 .marking-bar .marking-pick .pick-square, .marking-pick-button.pick-square { width: 1.5rem; height: 1.5rem; min-width: 1.5rem; font-size: 1.5rem; }
 .marking-pick-button { cursor: pointer; }
 .marking-pick-popover .marking-pick { margin-top: 0; gap: 4px; }
@@ -708,6 +712,14 @@ body.no-pick-labels .pick-control, body.no-pick-labels .pick-indicator, body.no-
 /* EXIF */
 .exif-section { width: 15rem; background: var(--bg-panel); border-left: 1px solid var(--border); padding: 1rem; overflow-y: auto; transition: width 0.3s; }
 .exif-section.hidden { width: 0; padding: 0; border: none; overflow: hidden; }
+.info-selection-mode { display: flex; flex: 0 0 auto; width: 100%; margin-bottom: 0.75rem; border: 1px solid var(--control-border); border-radius: 4px; overflow: hidden; }
+.info-selection-mode[hidden] { display: none; }
+.info-mode-btn { flex: 1 1 0; min-width: 0; border: 0; border-radius: 0; padding: 0.3rem 0.45rem; background: var(--control-bg); color: var(--text-muted); font-size: 0.74rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.info-mode-btn + .info-mode-btn { border-left: 1px solid var(--control-border); }
+.info-mode-btn:hover { background: var(--control-hover); color: var(--text-strong); }
+.info-mode-btn[aria-checked="true"] { background: var(--active-button); color: var(--active-button-text); }
+.exif-section li span.exif-multiple, .exif-folder-link.exif-multiple:disabled { color: var(--text-muted); font-style: italic; }
+.exif-section li span#exif-keywords .filter-tag.tag-keyword.partial { opacity: 0.72; border-style: dashed; }
 /* Keywords from info panel : clickable tags (same looks as filter tags) ; « active » = already in use as a filter */
 .exif-section li span#exif-keywords { display: flex; flex-wrap: wrap; gap: 3px; max-height: 20rem; overflow-y: auto;}
 .filter-tag.tag-keyword.active { background: var(--tag-keyword-active-bg); border-color: var(--tag-keyword-active-border); }
@@ -1101,6 +1113,7 @@ body.immersive .titlebar { display: none; }
 .marking-count { display: block; overflow: hidden; color: var(--text-muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-overflow: ellipsis; } /* Selected photos count */
 .marking-count strong { color: var(--text-strong); font-size: 0.95rem; font-weight: 700; }
 .marking-controls { display: flex; flex-direction: column; gap: 0.6rem; }
+.marking-panel .marking-colors .color-square { flex: 0 1 1.25rem; width: auto; min-width: 0.9rem; height: auto; aspect-ratio: 1; }
 /* Section du panneau Info : épinglée en bas de l'onglet (l'onglet est une colonne dont la liste prend la place libre) et visible même quand la liste défile */
 #exif-tab-info:not([hidden]) { display: flex; flex-direction: column; }
 #exif-tab-info #exif-data { flex: 1 0 auto; }
@@ -1203,7 +1216,7 @@ body.immersive .titlebar { display: none; }
 /* Bulle centrée au-dessus de la barre (la barre est son repère) ; elle se réduit pour rester dans la grille (100cqw = largeur de la grille) */
 .marking-color-popover { position: absolute; bottom: calc(100% + 0.6rem); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100cqw - 2rem); z-index: 6; padding: 0.4rem; background: var(--card-bg); border: 1px solid var(--control-border); border-radius: 0.5rem; box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.45); }
 .marking-color-popover[hidden] { display: none; }
-.marking-color-popover .marking-colors { gap: 4px; flex: 0 1 15.5rem; width: 15.5rem; max-width: 100%; min-width: 0; }
+.marking-color-popover .marking-colors { gap: 4px; flex: 0 1 17.25rem; width: 17.25rem; max-width: 100%; min-width: 0; }
 .marking-color-popover .color-square { flex: 0 1 1.5rem; width: auto; min-width: 0.9rem; height: auto; aspect-ratio: 1; }
 /* Finished duplicate search waiting to be shown: "Show" button in the toast, and "Show" / "Dismiss" in the tasks window. */
 .task-toast-show { flex: 0 0 auto; padding: 0.25rem 0.7rem; font-size: 0.8rem; }

@@ -1219,15 +1219,15 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `file_uri` · L3545 — URI « file:/// » avec caractères spéciaux encodés en %XX (ex. /home/x/a b.jpg -> file:///home/x/a%20b.jpg).
 - `pub init_catalog` · L3560 — Opens the core SQLite pool (`db::init_core`) and initializes every feature module's schema.
 - `main` · L3609
-- `move_file_or_copy` · L3974 — Fonctions de déplacmeents des fichiers de base
-- `copy_dir_recursive` · L3995 — `durable`: each copy is flushed to the disk (see `copy_durably`), for data that cannot be rebuilt once the old location is removed.
-- `remove_storage` · L4013 — Supprime les fichiers et dossiers de données d'un dossier de stockage (au mieux : un échec est tracé, rien n'est jamais bloquant).
-- `copy_storage` · L4030 — Copie (sans rien supprimer à la source) la base et les dossiers de données vers `to`. La base est copiée pendant qu'une transaction d'écrit…
-- *struct* `StorageLocationInfo` · L4058
-- `get_storage_location` · L4065
-- `canonicalize_or_nearest_ancestor` · L4076 — Canonicalizes `path` if it exists, or canonicalizes its nearest existing ancestor and appends the remaining
-- `validate_storage_target_dir` · L4111 — Rejects any storage target equal to, inside, or an ancestor of `current_base`
-- `change_storage_location` · L4133
+- `move_file_or_copy` · L3975 — Fonctions de déplacmeents des fichiers de base
+- `copy_dir_recursive` · L3996 — `durable`: each copy is flushed to the disk (see `copy_durably`), for data that cannot be rebuilt once the old location is removed.
+- `remove_storage` · L4014 — Supprime les fichiers et dossiers de données d'un dossier de stockage (au mieux : un échec est tracé, rien n'est jamais bloquant).
+- `copy_storage` · L4031 — Copie (sans rien supprimer à la source) la base et les dossiers de données vers `to`. La base est copiée pendant qu'une transaction d'écrit…
+- *struct* `StorageLocationInfo` · L4059
+- `get_storage_location` · L4066
+- `canonicalize_or_nearest_ancestor` · L4077 — Canonicalizes `path` if it exists, or canonicalizes its nearest existing ancestor and appends the remaining
+- `validate_storage_target_dir` · L4112 — Rejects any storage target equal to, inside, or an ancestor of `current_base`
+- `change_storage_location` · L4134
 
 ## model_files.rs (11)
 
@@ -1432,7 +1432,7 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `patch_xmp` · L626 — XMP recopié : orientation remise à 1 et, si les pixels ont été tournés, zones de visage (MWG, Microsoft) tournées de la même façon, avec les
 - `patch_xmp_orientation` · L636 — Resets `tiff:Orientation` in an XMP packet to 1 (pixels are already rotated) without panicking on truncated or multi-byte UTF-8 input.
 
-## rights.rs (19)
+## rights.rs (25)
 
 - `name_key` · L19 — Clé d'unicité d'un nom (casse et espaces de bordure ignorés).
 - `collect_rows` · L23
@@ -1450,9 +1450,15 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `pub PhotoRights` · L151 — Auteur et droits d'une photo, tels qu'enregistrés en base.
 - `pub photo_rights` · L161 — Auteur et droits des photos demandées (une sélection) : lus à la demande, ils ne font pas partie de la liste des photos.
 - `pub get_photo_rights` · L179
-- *struct* `pub AuthorCount` · L187 — Un auteur du catalogue et le nombre de photos qui le portent.
-- `pub author_counts` · L194 — Auteurs individuels d'une liste de valeurs du champ `author` (« A; B » compte pour A et pour B), chacun avec son nombre de photos. Les noms…
-- `pub get_authors` · L213 — Auteurs du catalogue (photos visibles avec l'ensemble de confidentialité actif), pour la liste du filtre « Auteur ».
+- *enum* `pub SummaryField` · L188 — Aggregated state of a rights field across a selection of photos.
+- *struct* `pub PhotoRightsSummary` · L196 — Aggregated author and rights fields across a multi-photo selection.
+- `PhotoRightsSummary::all_empty` · L205
+- `classify_summary` · L216
+- `pub photo_rights_summary` · L227 — Summarizes author and rights fields across `photo_ids` in a single aggregate SQLite query.
+- `pub get_photo_rights_summary` · L259
+- *struct* `pub AuthorCount` · L267 — Un auteur du catalogue et le nombre de photos qui le portent.
+- `pub author_counts` · L274 — Auteurs individuels d'une liste de valeurs du champ `author` (« A; B » compte pour A et pour B), chacun avec son nombre de photos. Les noms…
+- `pub get_authors` · L293 — Auteurs du catalogue (photos visibles avec l'ensemble de confidentialité actif), pour la liste du filtre « Auteur ».
 
 ## runtime.rs (14)
 

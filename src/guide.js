@@ -73,6 +73,7 @@ const GROUPS = [
     { a: 'Type a keyword for the selection', d: 'Opens the Keywords tab and its input', k: [['Alt', 'K']] },
     { a: 'Edit the title of the selection', d: 'Opens the Description tab, cursor in the title', k: [['Alt', 'D']] },
     { a: 'Keywords: all or assigned to the selection', k: [['Ctrl', 'K']] },
+    { a: 'Info: selection summary or active photo', d: 'When several photos are selected', tag: 'Info panel', k: [['Ctrl', 'I']] },
     { a: 'Write the pending changes to the files', d: 'Keywords, title and description', k: [['Ctrl', 'Enter']] },
   ] },
   { title: 'Fullscreen', rows: [

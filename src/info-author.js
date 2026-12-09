@@ -124,11 +124,29 @@ export function initInfoAuthor({ openDescription, refreshRows }) {
 function setDetails(rights) {
   for (const [id, field] of DETAIL_FIELDS) {
     const element = document.getElementById(id);
-    if (element) element.textContent = rights?.[field] || '-';
+    if (element) {
+      element.textContent = rights?.[field] || '-';
+      element.classList.remove('exif-multiple');
+    }
   }
   // The chevron (and the folding) only make sense when at least one field is filled.
   hasDetails = DETAIL_FIELDS.some(([, field]) => Boolean(rights?.[field]));
   applyOpen();
+}
+
+function applySummaryField(element, field) {
+  if (!element) return;
+  const kind = field?.kind;
+  if (kind === 'multiple') {
+    element.textContent = t('Multiple values');
+    element.classList.add('exif-multiple');
+  } else if (kind === 'single') {
+    element.textContent = field.value;
+    element.classList.remove('exif-multiple');
+  } else {
+    element.textContent = '-';
+    element.classList.remove('exif-multiple');
+  }
 }
 
 /** Shows the author and rights of the active photo (`photo`: element of the displayed list). */
@@ -136,6 +154,7 @@ export function renderInfoAuthor(photo) {
   if (!host || !authorValue) return;
   const current = ++token;
   authorValue.textContent = photo?.author || '-';
+  authorValue.classList.remove('exif-multiple');
   setDetails(null);
   host.refreshRows();
   if (!photo || !Number.isFinite(photo.id) || photo.id <= 0) return;
@@ -146,6 +165,30 @@ export function renderInfoAuthor(photo) {
       if (!rights) return;
       authorValue.textContent = rights.author || '-';
       setDetails(rights);
+      host.refreshRows();
+    })
+    .catch(error => console.error("Lecture de l'auteur et des droits impossible", error));
+}
+
+/** Shows the aggregated author and rights across a multi-photo selection (`authorSummary`: { text, multiple }). */
+export function renderInfoAuthorSelection(selectedPhotos, authorSummary) {
+  if (!host || !authorValue) return;
+  const current = ++token;
+  authorValue.textContent = authorSummary?.text || '-';
+  authorValue.classList.toggle('exif-multiple', Boolean(authorSummary?.multiple));
+  setDetails(null);
+  host.refreshRows();
+  const photoIds = selectedPhotos.map(photo => photo.id).filter(id => Number.isFinite(id) && id > 0);
+  if (photoIds.length === 0) return;
+  invoke('get_photo_rights_summary', { photoIds })
+    .then(summary => {
+      if (current !== token || !summary) return;
+      applySummaryField(authorValue, summary.author);
+      for (const [id, field] of DETAIL_FIELDS) {
+        applySummaryField(document.getElementById(id), summary[field]);
+      }
+      hasDetails = DETAIL_FIELDS.some(([, field]) => summary[field]?.kind && summary[field].kind !== 'empty');
+      applyOpen();
       host.refreshRows();
     })
     .catch(error => console.error("Lecture de l'auteur et des droits impossible", error));

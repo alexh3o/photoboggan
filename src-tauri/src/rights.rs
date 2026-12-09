@@ -182,6 +182,86 @@ pub fn get_photo_rights(state: State<'_, AppState>, photo_ids: Vec<i64>) -> Resu
     photo_rights(&conn, &photo_ids)
 }
 
+/// Aggregated state of a rights field across a selection of photos.
+#[derive(Serialize, Debug, Clone, PartialEq)]
+#[serde(tag = "kind", content = "value", rename_all = "lowercase")]
+pub enum SummaryField {
+    Empty,
+    Single(String),
+    Multiple,
+}
+
+/// Aggregated author and rights fields across a multi-photo selection.
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct PhotoRightsSummary {
+    pub author: SummaryField,
+    pub copyright: SummaryField,
+    pub credit: SummaryField,
+    pub usage_terms: SummaryField,
+    pub author_email: SummaryField,
+}
+
+impl PhotoRightsSummary {
+    fn all_empty() -> Self {
+        Self {
+            author: SummaryField::Empty,
+            copyright: SummaryField::Empty,
+            credit: SummaryField::Empty,
+            usage_terms: SummaryField::Empty,
+            author_email: SummaryField::Empty,
+        }
+    }
+}
+
+fn classify_summary(min: String, max: String) -> SummaryField {
+    if min != max {
+        SummaryField::Multiple
+    } else if min.is_empty() {
+        SummaryField::Empty
+    } else {
+        SummaryField::Single(min)
+    }
+}
+
+/// Summarizes author and rights fields across `photo_ids` in a single aggregate SQLite query.
+pub(crate) fn photo_rights_summary(conn: &Connection, photo_ids: &[i64]) -> Result<PhotoRightsSummary, String> {
+    if photo_ids.is_empty() {
+        return Ok(PhotoRightsSummary::all_empty());
+    }
+    let ids_json = serde_json::to_string(photo_ids).map_err(|error| error.to_string())?;
+    conn.query_row(
+        "SELECT COUNT(*),
+                COALESCE(MIN(COALESCE(author, '')), ''), COALESCE(MAX(COALESCE(author, '')), ''),
+                COALESCE(MIN(COALESCE(copyright, '')), ''), COALESCE(MAX(COALESCE(copyright, '')), ''),
+                COALESCE(MIN(COALESCE(credit, '')), ''), COALESCE(MAX(COALESCE(credit, '')), ''),
+                COALESCE(MIN(COALESCE(usage_terms, '')), ''), COALESCE(MAX(COALESCE(usage_terms, '')), ''),
+                COALESCE(MIN(COALESCE(author_email, '')), ''), COALESCE(MAX(COALESCE(author_email, '')), '')
+         FROM photos WHERE id IN (SELECT value FROM json_each(?1))",
+        params![ids_json],
+        |row| {
+            let count: i64 = row.get(0)?;
+            if count == 0 {
+                return Ok(PhotoRightsSummary::all_empty());
+            }
+            Ok(PhotoRightsSummary {
+                author: classify_summary(row.get(1)?, row.get(2)?),
+                copyright: classify_summary(row.get(3)?, row.get(4)?),
+                credit: classify_summary(row.get(5)?, row.get(6)?),
+                usage_terms: classify_summary(row.get(7)?, row.get(8)?),
+                author_email: classify_summary(row.get(9)?, row.get(10)?),
+            })
+        },
+    )
+    .map_err(|error| error.to_string())
+}
+
+#[tauri::command(async)]
+pub fn get_photo_rights_summary(state: State<'_, AppState>, photo_ids: Vec<i64>) -> Result<PhotoRightsSummary, String> {
+    let pool = state.pool();
+    let conn = pool.get().map_err(|error| error.to_string())?;
+    photo_rights_summary(&conn, &photo_ids)
+}
+
 /// Un auteur du catalogue et le nombre de photos qui le portent.
 #[derive(Serialize, Debug, Clone, PartialEq)]
 pub struct AuthorCount {
