@@ -1742,11 +1742,13 @@ async function openThumbnailMenu(event, index, source = 'grid') {
   if (hasResizablePhotos) {
     menuItems.push(menuButton(t('Resize…'), () => resizePhotos(targets), { shortcut: 'S' }));
   }
-  if (api.editDateTaken) {
-    menuItems.push(menuButton(t('Edit date…'), () => api.editDateTaken(targets)));
-  }
-  if (api.editLens) {
-    menuItems.push(menuButton(t('Edit lens…'), () => api.editLens(targets)));
+  const editDataItems = [];
+  if (api.editDateTaken) editDataItems.push({ label: t('Dates…'), onSelect: () => api.editDateTaken(targets) });
+  if (api.editCamera) editDataItems.push({ label: t('Camera…'), onSelect: () => api.editCamera(targets) });
+  if (api.editLens) editDataItems.push({ label: t('Lens…'), onSelect: () => api.editLens(targets) });
+  if (api.editFocal) editDataItems.push({ label: t('Focal length…'), onSelect: () => api.editFocal(targets) });
+  if (editDataItems.length) {
+    menuItems.push(buildSubmenuItem(t('Edit metadata'), editDataItems));
   }
   // "Turn >" (lossless rotation: orientation tag only). Absent when no target can be turned (HEIC / HEIF, videos); a multiple selection
   // shows how many photos will be turned.

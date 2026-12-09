@@ -10,6 +10,10 @@
 - [x] *fix* `metadata`: xmp sidecars are not synced as image embedded metadata when modified
 - [x] *feat* `search`: search in titles and descriptions with search box
 - [x] *refactor* `wizard`: add xmp sidecar choice to xmp wizard
+- [ ] *fix* `context_menu`: key I is still mentioned as exif sheet shortcut
+- [ ] *feat* `metadata`: add focal length modifying
+- [ ] *feat* `metadata`: add camera modifying
+- [ ] *feat* `UI`: make filename and file dimensions clickable in info panel to launch rename and resize functions
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 

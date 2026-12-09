@@ -171,7 +171,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--tag-shot-bg` | shooting-filters.css · `:root` · `#865130` | 1 | — |
 | `--tag-shot-border` | shooting-filters.css · `:root` · `#bb7a52` | 1 | — |
 | `--text-dim` | styles.css · `:root` · `#8a8a8a`<br>styles.css · (light) `:root[data-theme="light"]` · `#666` | 39 | — |
-| `--text-faint` | styles.css · `:root` · `#929292`<br>styles.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 45 | — |
+| `--text-faint` | styles.css · `:root` · `#929292`<br>styles.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 46 | — |
 | `--text-light` | styles.css · `:root` · `#e0e0e0`<br>styles.css · (light) `:root[data-theme="light"]` · `#222` | 6 | — |
 | `--text-muted` | styles.css · `:root` · `#bbb`<br>styles.css · (light) `:root[data-theme="light"]` · `#555` | 108 | — |
 | `--text-size-base` | styles.css · `:root` · `0.80rem` | 19 | — |
@@ -248,9 +248,9 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | 5000 | styles.css | `.date-picker` |
 | 900 | styles.css | `.top-bar.hidden.peek` |
 | 60 | privacy.css | `.privacy-menu.keyword-suggestions` |
+| 20 | gear-edit.css | `.gear-edit-input-wrap .keyword-suggestions.below` |
 | 20 | histogram.css | `.histogram-widget` |
 | 20 | keywords.css | `.keyword-suggestions` |
-| 20 | lens-edit.css | `.lens-edit-input-wrap .keyword-suggestions.below` |
 | 20 | styles.css | `.grid-scroll-position` |
 | 10 | faces.css | `.faces-group-avatar:hover` |
 | 10 | faces.css | `.faces-separator:has(.faces-group-avatar:hover)` |
@@ -424,6 +424,10 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 
 - L1 Filtre Format (format-filters.js). Étiquettes : fond foncé et texte clair dans les deux thèmes, comme les autres.
 
+### src/gear-edit.css (14 lines)
+
+- L1 GEAR EDIT DIALOG (gear-edit.js): Camera (Make + Model), Lens, and Focal Length with autocomplete and paginated preview.
+
 ### src/histogram.css (76 lines)
 
 - L1 Histogramme (histogram.js) : réglages d'apparence et de l'écrêtage, tous modifiables ici.
@@ -478,10 +482,6 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L138 Three parts per format: source pill, schema, technical field. Pill and schema share one size; the field is a bit larger than befo…
 - L147 Flat keyword fields: same rows without handle or arrows.
 - L150 Flèches discrètes, sans cadre ni fond : elles ne s'accentuent qu'au survol.
-
-### src/lens-edit.css (13 lines)
-
-- L1 LENS EDIT DIALOG (lens-edit.js): autocomplete input, optional mixed-selection filter, paginated before -> after preview.
 
 ### src/list-view.css (64 lines)
 

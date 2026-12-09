@@ -212,7 +212,7 @@ Tests du chemin d'écriture `ExifTool` (exiftool.rs). Rapides : verrous par chem
 - `utf16_sidecar_preserves_non_face_mwg_regions_on_face_write` — **ignored**: intégration : lance ExifTool
 - `sidecar_only_option_b_seeds_from_resolved_embedded_without_touching_jpeg` — **ignored**: intégration : lance ExifTool
 - `compatible_sidecar_naming_shares_photo_xmp_and_migrates_from_appended` — **ignored**: intégration : lance ExifTool
-- `lens_is_written_and_cleared_on_jpeg_and_sidecar` — **ignored**: intégration : lance ExifTool
+- `gear_is_written_and_cleared_on_jpeg_and_sidecar` — **ignored**: intégration : lance ExifTool
 
 ## exiftool_rights.rs — 4 test(s), tests `src-tauri/src/exiftool.rs`
 
@@ -267,6 +267,16 @@ Tests de l'enregistrement des visages en base (faces.rs) : une erreur de base es
 - `restore_deleted_faces_after_write_marks_face_dirty`
 - `restore_faces_recomputes_dirty_after_file_write`
 - `finish_face_write_clears_dirty_only_when_faces_unchanged`
+
+## gear_edit.rs — 7 test(s), tests `src-tauri/src/gear_edit.rs`
+
+- `parses_and_formats_focal_lengths_and_rejects_zero`
+- `reads_xmp_camera_lens_and_focal_and_respects_priority`
+- `gear_mismatch_checks_all_fields_by_mode`
+- `video_reads_camera_lens_and_focal_from_sidecar`
+- `get_gear_suggestions_lists_camera_lens_and_focal_without_zero`
+- `inspect_gear_reports_targets_and_sidecar_keys`
+- `shared_sidecar_gear_conflict_is_reported` — **ignored**: modifies global sidecar setting; run with --test-threads=1
 
 ## geolocation.rs — 6 test(s), tests `src-tauri/src/geolocation.rs`
 
@@ -353,16 +363,6 @@ Tests de l'arbre des mots-clés et de leur association aux photos (keywords.rs) 
 - `sidecar_mismatch_or_db_rollback_marks_photo_for_resync`
 - `jpeg_erasure_masked_by_sidecar_reports_sidecar_conflict`
 - `run_write_rolls_back_face_dirty_flag_when_store_photo_faces_fails`
-
-## lens_edit.rs — 7 test(s), tests `src-tauri/src/lens_edit.rs`
-
-- `reads_xmp_lens_sources_and_respects_priority`
-- `lens_mismatch_checks_expected_sources_by_mode`
-- `sidecar_only_mode_overrides_or_falls_back_cleanly`
-- `video_reads_lens_from_sidecar`
-- `get_lenses_counts_all_photos_without_privacy_filter`
-- `inspect_lenses_reports_targets_and_sidecar_keys`
-- `shared_sidecar_lens_conflict_is_reported` — **ignored**: modifies global sidecar setting; run with --test-threads=1
 
 ## library_sync.rs — 14 test(s), tests `src-tauri/src/library_sync.rs`
 

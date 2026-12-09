@@ -163,6 +163,22 @@ const READ_ORDERS = {
       { id: 'exif', source: 'EXIF', schema: 'Exif IFD', field: 'LensModel' },
     ],
   },
+  // Camera make/model (see exif::CAMERA_SOURCE_IDS): XMP before EXIF by default.
+  camera: {
+    storageKey: 'cameraFormatOrder',
+    formats: [
+      { id: 'xmp-tiff', source: 'XMP', schema: 'TIFF', field: 'tiff:Make / tiff:Model' },
+      { id: 'exif', source: 'EXIF', schema: 'IFD0', field: 'Make / Model' },
+    ],
+  },
+  // Focal length (see exif::FOCAL_SOURCE_IDS): XMP before EXIF by default.
+  focalLength: {
+    storageKey: 'focalLengthFormatOrder',
+    formats: [
+      { id: 'xmp-exif', source: 'XMP', schema: 'EXIF', field: 'exif:FocalLength' },
+      { id: 'exif', source: 'EXIF', schema: 'Exif IFD', field: 'FocalLength' },
+    ],
+  },
 };
 
 // Format de fanion pick placé en tête de l'ordre de lecture : il décide des fanions proposés dans les boutons de marquage (main.js). `listener()` est

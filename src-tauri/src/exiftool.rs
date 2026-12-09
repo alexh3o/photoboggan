@@ -1716,6 +1716,24 @@ fn metadata_args(image_path: &Path, update: &crate::exif::MetadataUpdate) -> Vec
             args.push(assign("ExifIFD:LensModel", &lens));
         }
     }
+    if let Some(make) = update.clean_camera_make() {
+        args.push(assign("XMP-tiff:Make", &make));
+        if !matches!(target_of(image_path), Target::Sidecar) {
+            args.push(assign("IFD0:Make", &make));
+        }
+    }
+    if let Some(model) = update.clean_camera_model() {
+        args.push(assign("XMP-tiff:Model", &model));
+        if !matches!(target_of(image_path), Target::Sidecar) {
+            args.push(assign("IFD0:Model", &model));
+        }
+    }
+    if let Some(focal) = update.clean_focal_length() {
+        args.push(assign("XMP-exif:FocalLength", &focal));
+        if !matches!(target_of(image_path), Target::Sidecar) {
+            args.push(assign("ExifIFD:FocalLength", &focal));
+        }
+    }
     if iptc_values.iter().any(|value| !value.is_ascii()) { args.push("-IPTC:CodedCharacterSet=UTF8".to_string()); }
     if let Some(date) = &update.date {
         let in_file = !matches!(target_of(image_path), Target::Sidecar);

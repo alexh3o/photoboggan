@@ -76,6 +76,9 @@ Every `#[tauri::command]` of the backend, with its frontend callers. "Runs on": 
 | `delete_faces` | `faces.rs` | `face_ids: Vec<i64>` | `usize` | async pool | faces-panel.js ×4, undo.js |
 | `get_person_cover` | `faces.rs` | `person_id: i64` | `Option<String>` | async pool | persons-view.js |
 | `render_face_crops` | `faces.rs` | `source_path: String, orientation: u32, photo_width: i64, photo_height: i64, output_side: u32, faces: Vec<FaceCropSpec>` | `tauri::ipc::Response` | async pool | faces-grid.js |
+| `get_gear_suggestions` | `gear_edit.rs` | `kind: String` | `GearSuggestions` | async pool | gear-edit.js |
+| `inspect_photo_gear` | `gear_edit.rs` | `photo_ids: Vec<i64>` | `Vec<PhotoGearInfo>` | async pool | gear-edit.js |
+| `apply_gear_changes` | `gear_edit.rs` | `items: Vec<GearChangeItem>, task_id: Option<String>` | `GearWriteResult` | async pool | gear-edit.js |
 | `get_erased_location_ids` | `geolocation.rs` | — | `Vec<i64>` | async pool | geo-tools.js |
 | `erase_geolocation` | `geolocation.rs` | `photo_ids: Vec<i64>, task_id: Option<String>` | `GeoWriteResult` | async pool | geo-tools.js |
 | `restore_geolocation` | `geolocation.rs` | `photo_ids: Vec<i64>, task_id: Option<String>` | `GeoWriteResult` | async pool | geo-tools.js |
@@ -114,9 +117,6 @@ Every `#[tauri::command]` of the backend, with its frontend callers. "Runs on": 
 | `delete_keyword` | `keywords.rs` | `keyword_id: i64, task_id: Option<String>` | `KeywordWriteResult` | async pool | keywords-panel.js |
 | `rename_keyword` | `keywords.rs` | `keyword_id: i64, name: String, task_id: Option<String>` | `KeywordWriteResult` | async pool | keywords-panel.js |
 | `set_metadata_read_order` | `keywords.rs` | `kind: String, order: Vec<String>` | `()` | main thread | metadata-settings.js |
-| `get_lenses` | `lens_edit.rs` | — | `Vec<LensCount>` | async pool | lens-edit.js |
-| `inspect_photo_lenses` | `lens_edit.rs` | `photo_ids: Vec<i64>` | `Vec<PhotoLensInfo>` | async pool | lens-edit.js |
-| `apply_lens_changes` | `lens_edit.rs` | `items: Vec<LensChangeItem>, task_id: Option<String>` | `LensWriteResult` | async pool | lens-edit.js |
 | `get_cached_thumbnail_paths` | `main.rs` | `source_paths: Vec<String>` | `Vec<Option<String>>` | async pool | main.js |
 | `generate_thumbnail` | `main.rs` | `source_path: String, max_side: Option<u32>` | `GeneratedThumbnail` | async pool | main.js ×2 |
 | `get_raw_preview_path` | `main.rs` | `source_path: String` | `String` | async pool | main.js |
@@ -150,7 +150,7 @@ Every `#[tauri::command]` of the backend, with its frontend callers. "Runs on": 
 | `get_folder_unrecognized_files` | `main.rs` | `path: String` | `Vec<String>` | async pool | photo-actions.js |
 | `delete_folder` | `main.rs` | `path: String` | `Vec<String>` | async pool | main.js |
 | `remove_missing_photos` | `main.rs` | `paths: Vec<String>` | `Vec<String>` | async pool | main.js |
-| `check_external_modifications` | `main.rs` | `targets: Vec<library_sync::ExternalModificationTarget>` | `Vec<String>` | async pool | date-edit.js, lens-edit.js, main.js |
+| `check_external_modifications` | `main.rs` | `targets: Vec<library_sync::ExternalModificationTarget>` | `Vec<String>` | async pool | gear-edit.js, date-edit.js, main.js |
 | `sync_library` | `main.rs` | `excluded: Option<Vec<String>>` | `library_sync::SyncChanges` | async pool | main.js ×2 |
 | `set_verify_cross_drive_moves` | `main.rs` | `enabled: bool` | `()` | main thread | main.js |
 | `move_photos` | `main.rs` | `paths: Vec<String>, destination: String, task_id: Option<String>` | `MoveResult` | async pool | drag-drop.js |

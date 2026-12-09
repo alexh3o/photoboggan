@@ -1408,33 +1408,65 @@ fn compatible_sidecar_naming_shares_photo_xmp_and_migrates_from_appended() {
 
 #[test]
 #[ignore = "intégration : lance ExifTool"]
-fn lens_is_written_and_cleared_on_jpeg_and_sidecar() {
+fn gear_is_written_and_cleared_on_jpeg_and_sidecar() {
     if !exiftool_available() { return; }
     let dir = tempfile::tempdir().unwrap();
-    let jpg = dir.path().join("lens.jpg");
+    let jpg = dir.path().join("gear.jpg");
     std::fs::write(&jpg, jpeg_bytes(16, 16)).unwrap();
 
-    write_metadata(&jpg, &MetadataUpdate { lens: Some("Voigtländer 40mm f/1.2".to_string()), ..Default::default() }).unwrap();
+    write_metadata(&jpg, &MetadataUpdate {
+        camera_make: Some("Leica".to_string()),
+        camera_model: Some("M11".to_string()),
+        lens: Some("Voigtländer 40mm f/1.2".to_string()),
+        focal_length: Some("40".to_string()),
+        ..Default::default()
+    }).unwrap();
     let meta = read_exif(&jpg);
+    assert_eq!(meta.manufacturer, "Leica");
+    assert_eq!(meta.camera_model, "M11");
     assert_eq!(meta.lens_model, "Voigtländer 40mm f/1.2");
-    assert_eq!(meta.lens_sources[0].as_deref(), Some("Voigtländer 40mm f/1.2"));
-    assert_eq!(meta.lens_sources[1].as_deref(), Some("Voigtländer 40mm f/1.2"));
-    assert_eq!(meta.lens_sources[2].as_deref(), Some("Voigtländer 40mm f/1.2"));
+    assert_eq!(meta.focal_length, "40 mm");
 
-    write_metadata(&jpg, &MetadataUpdate { lens: Some(String::new()), ..Default::default() }).unwrap();
+    write_metadata(&jpg, &MetadataUpdate {
+        camera_make: Some(String::new()),
+        camera_model: Some(String::new()),
+        lens: Some(String::new()),
+        focal_length: Some(String::new()),
+        ..Default::default()
+    }).unwrap();
     let cleared = read_exif(&jpg);
+    assert_eq!(cleared.manufacturer, "");
+    assert_eq!(cleared.camera_model, "");
     assert_eq!(cleared.lens_model, "");
-    assert_eq!(cleared.lens_sources, [None, None, None]);
+    assert_eq!(cleared.focal_length, "");
 
     // RAW sidecar: writing creates .xmp, clearing removes XMP tags without touching the RAW.
-    let raw = dir.path().join("lens.cr2");
+    let raw = dir.path().join("gear.cr2");
     let raw_bytes = b"II*\0 faux raw".to_vec();
     std::fs::write(&raw, &raw_bytes).unwrap();
-    write_metadata(&raw, &MetadataUpdate { lens: Some("Helios 44-2 58mm f/2".to_string()), ..Default::default() }).unwrap();
-    assert!(dir.path().join("lens.cr2.xmp").is_file());
-    assert_eq!(read_exif(&raw).lens_model, "Helios 44-2 58mm f/2");
-    write_metadata(&raw, &MetadataUpdate { lens: Some(String::new()), ..Default::default() }).unwrap();
-    assert_eq!(read_exif(&raw).lens_model, "");
+    write_metadata(&raw, &MetadataUpdate {
+        camera_make: Some("Canon".to_string()),
+        camera_model: Some("EOS R5".to_string()),
+        lens: Some("Helios 44-2 58mm f/2".to_string()),
+        focal_length: Some("58".to_string()),
+        ..Default::default()
+    }).unwrap();
+    assert!(dir.path().join("gear.cr2.xmp").is_file());
+    let raw_meta = read_exif(&raw);
+    assert_eq!(raw_meta.manufacturer, "Canon");
+    assert_eq!(raw_meta.camera_model, "EOS R5");
+    assert_eq!(raw_meta.lens_model, "Helios 44-2 58mm f/2");
+    assert_eq!(raw_meta.focal_length, "58 mm");
+    write_metadata(&raw, &MetadataUpdate {
+        camera_make: Some(String::new()),
+        camera_model: Some(String::new()),
+        lens: Some(String::new()),
+        focal_length: Some(String::new()),
+        ..Default::default()
+    }).unwrap();
+    let raw_cleared = read_exif(&raw);
+    assert_eq!(raw_cleared.lens_model, "");
+    assert_eq!(raw_cleared.focal_length, "");
     assert_eq!(std::fs::read(&raw).unwrap(), raw_bytes);
     assert!(leftovers(dir.path()).is_empty(), "{:?}", leftovers(dir.path()));
 }

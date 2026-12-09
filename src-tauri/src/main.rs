@@ -22,6 +22,7 @@ mod privacy;
 mod similar;
 mod update_check;
 mod private_maps;
+mod gear_edit;
 mod geolocation;
 mod hash_tasks;
 mod face_recognize;
@@ -31,7 +32,6 @@ mod import;
 mod import_platform;
 mod integrity;
 mod keywords;
-mod lens_edit;
 mod library_sync;
 mod orientation;
 mod resize;
@@ -3790,9 +3790,9 @@ fn main() {
             keywords::delete_keyword,
             keywords::rename_keyword,
             keywords::set_metadata_read_order,
-            lens_edit::get_lenses,
-            lens_edit::inspect_photo_lenses,
-            lens_edit::apply_lens_changes,
+            gear_edit::get_gear_suggestions,
+            gear_edit::inspect_photo_gear,
+            gear_edit::apply_gear_changes,
             rights::get_photo_rights,
             rights::get_authors,
             rights::list_author_presets,

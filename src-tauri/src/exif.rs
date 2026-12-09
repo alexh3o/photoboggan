@@ -17,8 +17,14 @@ pub struct ExifMetadata {
     pub manufacturer: String,
     pub camera_model: String,
     pub lens_model: String,
+    /// Camera manufacturer from each source, in `CAMERA_SOURCE_IDS` order (`xmp-tiff`, `exif`).
+    pub camera_make_sources: [Option<String>; 2],
+    /// Camera model from each source, in `CAMERA_SOURCE_IDS` order (`xmp-tiff`, `exif`).
+    pub camera_model_sources: [Option<String>; 2],
     /// Lens model from each source, in `LENS_SOURCE_IDS` order (`xmp-exifex`, `xmp-aux`, `exif`).
     pub lens_sources: [Option<String>; 3],
+    /// Focal length from each source, in `FOCAL_SOURCE_IDS` order (`xmp-exif`, `exif`).
+    pub focal_sources: [Option<String>; 2],
     pub width: i32,
     pub height: i32,
     pub rating: i32,
@@ -350,6 +356,11 @@ struct ParsedXmp {
     dates: [Option<(String, Option<String>)>; 3],
     /// XMP lens sources in `LENS_SOURCE_IDS` order (`exifEX:LensModel`, `aux:Lens`).
     lenses: [Option<String>; 2],
+    /// XMP camera make (`tiff:Make`) and model (`tiff:Model`).
+    camera_make: Option<String>,
+    camera_model: Option<String>,
+    /// XMP focal length (`exif:FocalLength`), formatted canonically.
+    focal_length: Option<String>,
 }
 
 fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> ParsedXmp {
@@ -367,6 +378,9 @@ fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> Parse
     let mut contact: Option<ContactInfo> = None;
     let mut dates: [Option<(String, Option<String>)>; 3] = Default::default();
     let mut lenses: [Option<String>; 2] = Default::default();
+    let mut camera_make: Option<String> = None;
+    let mut camera_model: Option<String> = None;
+    let mut focal_length: Option<String> = None;
     // Zones de visage : celles du paquet intégré, sinon celles du sidecar (pas de mélange des deux).
     let read_faces = crate::faces::reading_enabled();
     let mut face_regions: Vec<crate::faces::FaceRegion> = Vec::new();
@@ -413,6 +427,19 @@ fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> Parse
             lenses[1] = xmp_value(xml, &["aux:Lens"])
                 .and_then(|raw| clean_title(&decode_xml_entities(&raw)));
         }
+        if camera_make.is_none() {
+            camera_make = xmp_value(xml, &["tiff:Make"])
+                .and_then(|raw| clean_title(&decode_xml_entities(&raw)));
+        }
+        if camera_model.is_none() {
+            camera_model = xmp_value(xml, &["tiff:Model"])
+                .and_then(|raw| clean_title(&decode_xml_entities(&raw)));
+        }
+        if focal_length.is_none() {
+            focal_length = xmp_value(xml, &["exif:FocalLength"])
+                .and_then(|raw| parse_focal_mm(&decode_xml_entities(&raw)))
+                .map(format_focal_mm);
+        }
     };
     // The embedded packet takes precedence when present; the sidecar fills in missing fields.
     if let Some(embedded) = embedded {
@@ -443,6 +470,9 @@ fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> Parse
         contact,
         dates,
         lenses,
+        camera_make,
+        camera_model,
+        focal_length,
     }
 }
 
@@ -544,8 +574,14 @@ pub const DATE_SOURCE_IDS: [&str; 6] = ["xmp-exif", "xmp-photoshop", "xmp-xmp", 
 const XMP_DATE_PROPERTIES: [&str; 3] = ["exif:DateTimeOriginal", "photoshop:DateCreated", "xmp:CreateDate"];
 /// Lens model sources in default priority order: XMP before EXIF so sidecars override embedded EXIF on RAW/PNG/sidecar-only files.
 pub const LENS_SOURCE_IDS: [&str; 3] = ["xmp-exifex", "xmp-aux", "exif"];
+/// Camera make/model sources in default priority order: XMP before EXIF.
+pub const CAMERA_SOURCE_IDS: [&str; 2] = ["xmp-tiff", "exif"];
+/// Focal length sources in default priority order: XMP before EXIF.
+pub const FOCAL_SOURCE_IDS: [&str; 2] = ["xmp-exif", "exif"];
 static DATE_PRIORITY: std::sync::RwLock<[usize; 6]> = std::sync::RwLock::new([0, 1, 2, 3, 4, 5]);
 static LENS_PRIORITY: std::sync::RwLock<[usize; 3]> = std::sync::RwLock::new([0, 1, 2]);
+static CAMERA_PRIORITY: std::sync::RwLock<[usize; 2]> = std::sync::RwLock::new([0, 1]);
+static FOCAL_PRIORITY: std::sync::RwLock<[usize; 2]> = std::sync::RwLock::new([0, 1]);
 static GPS_PRIORITY: std::sync::RwLock<[usize; 2]> = std::sync::RwLock::new([1, 0]);
 static RATING_PRIORITY: std::sync::RwLock<[usize; 5]> = std::sync::RwLock::new([0, 1, 2, 3, 4]);
 static COLOR_PRIORITY: std::sync::RwLock<[usize; 3]> = std::sync::RwLock::new([0, 1, 2]);
@@ -754,6 +790,8 @@ pub fn set_read_priority(kind: &str, order: &[String]) -> Result<(), String> {
         "authorEmail" => store(&AUTHOR_EMAIL_PRIORITY, order_indices(&AUTHOR_EMAIL_SOURCE_IDS, order)?),
         "dateTaken" => store(&DATE_PRIORITY, order_indices(&DATE_SOURCE_IDS, order)?),
         "lens" => store(&LENS_PRIORITY, order_indices(&LENS_SOURCE_IDS, order)?),
+        "camera" => store(&CAMERA_PRIORITY, order_indices(&CAMERA_SOURCE_IDS, order)?),
+        "focalLength" => store(&FOCAL_PRIORITY, order_indices(&FOCAL_SOURCE_IDS, order)?),
         _ => return Err("invalid_kind".to_string()),
     }
     Ok(())
@@ -1465,6 +1503,9 @@ fn apply_parsed_xmp(meta: &mut ExifMetadata, parsed: ParsedXmp) {
     meta.contact = parsed.contact.unwrap_or_default();
     meta.date_sources[..3].clone_from_slice(&parsed.dates);
     meta.lens_sources[..2].clone_from_slice(&parsed.lenses);
+    meta.camera_make_sources[0] = parsed.camera_make;
+    meta.camera_model_sources[0] = parsed.camera_model;
+    meta.focal_sources[0] = parsed.focal_length;
 }
 
 /// Note, couleur, fanion, titre, description et coordonnées GPS retenus : la première source présente dans l'ordre de priorité réglé.
@@ -1498,6 +1539,11 @@ fn resolve_values(meta: &mut ExifMetadata) {
     };
     let lens_priority = *lock_read(&LENS_PRIORITY);
     meta.lens_model = resolve_text(&meta.lens_sources, &lens_priority);
+    let camera_priority = *lock_read(&CAMERA_PRIORITY);
+    meta.manufacturer = resolve_text(&meta.camera_make_sources, &camera_priority);
+    meta.camera_model = resolve_text(&meta.camera_model_sources, &camera_priority);
+    let focal_priority = *lock_read(&FOCAL_PRIORITY);
+    meta.focal_length = resolve_text(&meta.focal_sources, &focal_priority);
 }
 
 fn lock_read<T>(lock: &std::sync::RwLock<T>) -> std::sync::RwLockReadGuard<'_, T> {
@@ -1627,17 +1673,16 @@ pub(crate) fn read_exif_with_mode(path: &Path, include_sidecar: bool, sidecar_on
             }
         }
         if let Some(field) = exif.get_field(Tag::FocalLength, In::PRIMARY) {
-            meta.focal_length = format!("{}", field.display_value().with_unit(&exif));
+            let mm = match &field.value {
+                Value::Rational(parts) => parts.first().filter(|r| r.denom != 0).map(exif::Rational::to_f64),
+                _ => None,
+            }
+            .filter(|v| v.is_finite() && *v > 0.0 && *v <= 100_000.0)
+            .or_else(|| parse_focal_mm(&field.display_value().with_unit(&exif).to_string()));
+            keep(&mut meta.focal_sources[1], mm.map(format_focal_mm));
         }
-        // --- Récupération du Fabricant (Make) ---
-        if let Some(field) = exif.get_field(Tag::Make, In::PRIMARY) {
-            meta.manufacturer = field.display_value().with_unit(&exif).to_string().trim_matches('"').trim().to_string();
-        }
-        if let Some(field) = exif.get_field(Tag::Model, In::PRIMARY) {
-            let raw_model = field.display_value().with_unit(&exif).to_string();
-            // Supprime les guillemets englobants s'il y en a
-            meta.camera_model = raw_model.trim_matches('"').trim().to_string();
-        }
+        keep(&mut meta.camera_make_sources[1], read_exif_ascii(&exif, Tag::Make).and_then(|v| clean_title(&v)));
+        keep(&mut meta.camera_model_sources[1], read_exif_ascii(&exif, Tag::Model).and_then(|v| clean_title(&v)));
         keep(&mut meta.lens_sources[2], read_exif_ascii(&exif, Tag::LensModel).and_then(|v| clean_title(&v)));
         if let Some(field) = exif.get_field(Tag::PixelXDimension, In::PRIMARY) {
             if let Some(value) = field.value.get_uint(0) { meta.width = value as i32; }
@@ -1681,6 +1726,9 @@ pub(crate) fn read_exif_with_mode(path: &Path, include_sidecar: bool, sidecar_on
         let lens_priority = *lock_read(&LENS_PRIORITY);
         let xmp_lens = lens_priority.iter().filter(|&&i| i < 2).find_map(|&i| meta.lens_sources[i].clone());
         meta.lens_model = xmp_lens.or_else(|| meta.lens_sources[2].clone()).unwrap_or_default();
+        meta.manufacturer = meta.camera_make_sources[0].clone().or_else(|| meta.camera_make_sources[1].clone()).unwrap_or_default();
+        meta.camera_model = meta.camera_model_sources[0].clone().or_else(|| meta.camera_model_sources[1].clone()).unwrap_or_default();
+        meta.focal_length = meta.focal_sources[0].clone().or_else(|| meta.focal_sources[1].clone()).unwrap_or_default();
     }
     // Orientation (EXIF tag or XMP tiff:Orientation, see orientation.rs): face areas are in the frame of the stored image and the interface
     // turns them with it; `view_fix` is what the interface adds on top of the webview, which only knows the EXIF tag.
@@ -1954,6 +2002,12 @@ pub struct MetadataUpdate {
     pub date: Option<DateEdit>,
     /// Lens model update (`None` = untouched, `Some("")` = remove).
     pub lens: Option<String>,
+    /// Camera manufacturer (`None` = untouched, `Some("")` = remove).
+    pub camera_make: Option<String>,
+    /// Camera model (`None` = untouched, `Some("")` = remove).
+    pub camera_model: Option<String>,
+    /// Focal length in mm (`None` = untouched, `Some("")` = remove).
+    pub focal_length: Option<String>,
 }
 
 /// Date/time metadata update applied via ExifTool (`date_edit.rs`).
@@ -2008,6 +2062,28 @@ impl MetadataUpdate {
         self.lens.as_deref().map(|text| clean_title(text).unwrap_or_default())
     }
 
+    /// Cleaned single-line camera manufacturer to write; empty string to remove.
+    pub fn clean_camera_make(&self) -> Option<String> {
+        self.camera_make.as_deref().map(|text| clean_title(text).unwrap_or_default())
+    }
+
+    /// Cleaned single-line camera model to write; empty string to remove.
+    pub fn clean_camera_model(&self) -> Option<String> {
+        self.camera_model.as_deref().map(|text| clean_title(text).unwrap_or_default())
+    }
+
+    /// Cleaned focal length for `ExifTool` (`"50"`, `"24.5"`); empty string to remove.
+    pub fn clean_focal_length(&self) -> Option<String> {
+        self.focal_length.as_deref().map(|raw| {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                String::new()
+            } else {
+                parse_focal_mm(trimmed).map(format_focal_exiftool).unwrap_or_default()
+            }
+        })
+    }
+
     /// Vrai si l'écriture ajoute au moins une valeur (sinon elle ne fait que retirer : un sidecar absent n'est pas créé).
     pub fn adds_values(&self) -> bool {
         self.keywords.as_ref().is_some_and(|paths| !paths.is_empty())
@@ -2022,6 +2098,9 @@ impl MetadataUpdate {
                     || matches!(d.modify_override, Some(Some(_)))
             })
             || self.clean_lens().is_some_and(|lens| !lens.is_empty())
+            || self.clean_camera_make().is_some_and(|make| !make.is_empty())
+            || self.clean_camera_model().is_some_and(|model| !model.is_empty())
+            || self.clean_focal_length().is_some_and(|focal| !focal.is_empty())
     }
 
     /// Auteurs à écrire (séparés par « ; » dans la saisie), nettoyés ; liste vide pour les retirer.
@@ -2521,24 +2600,99 @@ fn rights_mismatch_for_mode(
     None
 }
 
-/// Verifies after writing a lens model that all written sources match the requested value.
-pub fn lens_mismatch(path: &Path, update_lens: &str, meta: &ExifMetadata) -> Option<String> {
-    lens_mismatch_for_mode(update_lens, meta, crate::exiftool::writes_in_file(path))
+/// Parses a positive focal length in mm from EXIF/XMP or user input (`"50"`, `"50 mm"`, `"50/1"`, `"245/10"`, `"24,5"`).
+/// Values `<= 0` (such as `"0 mm"` written by cameras with manual lenses) return `None`.
+pub(crate) fn parse_focal_mm(raw: &str) -> Option<f64> {
+    let trimmed = raw.trim().trim_matches(|c| c == '"' || c == '\0').trim();
+    let without_unit = trimmed
+        .strip_suffix("mm")
+        .or_else(|| trimmed.strip_suffix("MM"))
+        .or_else(|| trimmed.strip_suffix("Mm"))
+        .unwrap_or(trimmed)
+        .trim();
+    if without_unit.is_empty() {
+        return None;
+    }
+    let val = if let Some((num_s, den_s)) = without_unit.split_once('/') {
+        let num: f64 = num_s.trim().replace(',', ".").parse().ok()?;
+        let den: f64 = den_s.trim().replace(',', ".").parse().ok()?;
+        if den <= 0.0 {
+            return None;
+        }
+        num / den
+    } else {
+        without_unit.replace(',', ".").parse::<f64>().ok()?
+    };
+    (val.is_finite() && val > 0.0 && val <= 100_000.0).then_some(val)
 }
 
-pub(crate) fn lens_mismatch_for_mode(
-    update_lens: &str,
+fn format_focal_number(mm: f64) -> String {
+    let rounded = (mm * 100.0).round() / 100.0;
+    let s = format!("{rounded:.2}");
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+pub(crate) fn format_focal_mm(mm: f64) -> String {
+    format!("{} mm", format_focal_number(mm))
+}
+
+pub(crate) fn format_focal_exiftool(mm: f64) -> String {
+    format_focal_number(mm)
+}
+
+/// Verifies after writing gear fields (`camera_make`, `camera_model`, `lens`, `focal_length`) that all written sources match.
+pub fn gear_mismatch(path: &Path, update: &MetadataUpdate, meta: &ExifMetadata) -> Option<String> {
+    gear_mismatch_for_mode(update, meta, crate::exiftool::writes_in_file(path))
+}
+
+pub(crate) fn gear_mismatch_for_mode(
+    update: &MetadataUpdate,
     meta: &ExifMetadata,
     writes_in_file: bool,
 ) -> Option<String> {
-    let expected = clean_title(update_lens);
-    let mut indices = vec![0usize, 1];
-    if writes_in_file {
-        indices.push(2);
+    if let Some(lens) = update.clean_lens() {
+        let expected = clean_title(&lens);
+        let mut indices = vec![0usize, 1];
+        if writes_in_file {
+            indices.push(2);
+        }
+        for index in indices {
+            if meta.lens_sources[index] != expected {
+                return Some(format!("Objectif relu différent ({})", LENS_SOURCE_IDS[index]));
+            }
+        }
     }
-    for index in indices {
-        if meta.lens_sources[index] != expected {
-            return Some(format!("Objectif relu différent ({})", LENS_SOURCE_IDS[index]));
+    if let Some(make) = update.clean_camera_make() {
+        let expected = clean_title(&make);
+        let indices: &[usize] = if writes_in_file { &[0, 1] } else { &[0] };
+        for &index in indices {
+            if meta.camera_make_sources[index] != expected {
+                return Some(format!("Fabricant relu différent ({})", CAMERA_SOURCE_IDS[index]));
+            }
+        }
+    }
+    if let Some(model) = update.clean_camera_model() {
+        let expected = clean_title(&model);
+        let indices: &[usize] = if writes_in_file { &[0, 1] } else { &[0] };
+        for &index in indices {
+            if meta.camera_model_sources[index] != expected {
+                return Some(format!("Modèle relu différent ({})", CAMERA_SOURCE_IDS[index]));
+            }
+        }
+    }
+    if let Some(focal) = update.clean_focal_length() {
+        let expected_mm = (!focal.is_empty()).then(|| parse_focal_mm(&focal)).flatten();
+        let indices: &[usize] = if writes_in_file { &[0, 1] } else { &[0] };
+        for &index in indices {
+            let actual_mm = meta.focal_sources[index].as_deref().and_then(parse_focal_mm);
+            let matches = match (expected_mm, actual_mm) {
+                (None, None) => true,
+                (Some(e), Some(a)) => (e - a).abs() < 0.015,
+                _ => false,
+            };
+            if !matches {
+                return Some(format!("Focale relue différente ({})", FOCAL_SOURCE_IDS[index]));
+            }
         }
     }
     None
