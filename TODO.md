@@ -9,7 +9,7 @@
 - [x] *feat* `metadata`: **exif time shift** (to fix bad camera settings afterwards)
 - [x] *fix* `metadata`: xmp sidecars are not synced as image embedded metadata when modified
 - [x] *feat* `search`: search in titles and descriptions with search box
-- [ ] *refactor* `wizard`: add xmp sidecar choice to xmp wizard
+- [x] *refactor* `wizard`: add xmp sidecar choice to xmp wizard
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
