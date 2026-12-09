@@ -3,7 +3,7 @@
 ## 🚀 Next in line / Done
 
 - [x] *feat* `faces`: re-render faces under a user set dimensions in faces review (RAM only, no disk writes)
-- [x] *feat* `metadata`: option to write metadata in xmp sidecars instead of embedded
+- [x] *feat* `metadata`: option to **write metadata in xmp sidecars** instead of embedded
 - [x] *feat* `metadata`: option to choose xmp sidecar naming between photo.xmp and photo.ext.xmp
 - [x] *refactor* `metadata`: sharing the same xmp for two files with same name different extension is now allowed
 - [x] *feat* `metadata`: **exif time shift** (to fix bad camera settings afterwards)
@@ -11,8 +11,8 @@
 - [x] *feat* `search`: search in titles and descriptions with search box
 - [x] *refactor* `wizard`: add xmp sidecar choice to xmp wizard
 - [x] *fix* `context_menu`: key I is still mentioned as exif sheet shortcut
-- [x] *feat* `metadata`: add focal length modifying
-- [x] *feat* `metadata`: add camera modifying
+- [x] *feat* `metadata`: add **focal length metadata edition**
+- [x] *feat* `metadata`: add **camera metadata edition**
 - [x] *feat* `UI`: make filename and file dimensions clickable in info panel to launch rename and resize functions
 - [x] *refactor* `UI`: make info panel fields and their value hold on one line when possible
 - [x] *feat* `metadata`: **lens metadata writing** (for manual / old lenses) with autocompletion
@@ -22,7 +22,7 @@
 
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
 - [ ] *chore* `semantic`: add content search score setting filter to recipes
-- [ ] *feat* `grid`:improve chrnonological view
+- [ ] *feat* `grid`:improve chronological view
 
 ## ⚖️ Undecided
 
