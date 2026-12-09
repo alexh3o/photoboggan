@@ -333,6 +333,7 @@
       <div id="sidebar-resizer" class="panel-resizer" role="separator" aria-orientation="vertical" data-i18n-aria-label="Resize sidebar" tabindex="0"></div>
 
       <!-- Grille -->
+      <div id="grid-stage" class="grid-stage">
       <section id="grid-view" class="grid-section">
         <!-- Bannière du mode « Trouver le RAW » (main.js, section du même nom) : rappel de la recherche et retour à la vue d'avant -->
         <div id="raw-search-banner" class="raw-search-banner" hidden>
@@ -405,6 +406,19 @@
           </div>
         </div>
       </section>
+      <aside id="timeline-scrubber" class="timeline-scrubber" hidden data-i18n-aria-label="Timeline scrollbar">
+        <button type="button" id="timeline-page-prev" class="timeline-page-btn" hidden data-i18n-aria-label="Previous page of photos label">▲</button>
+        <div id="timeline-track" class="timeline-track" role="slider" tabindex="-1" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria-label="Timeline scrollbar">
+          <div id="timeline-marks" class="timeline-marks" aria-hidden="true"></div>
+          <div id="timeline-current" class="timeline-current" aria-hidden="true"></div>
+          <div id="timeline-hover" class="timeline-hover" hidden aria-hidden="true">
+            <span id="timeline-hover-label" class="timeline-hover-label"></span>
+            <span class="timeline-hover-line"></span>
+          </div>
+        </div>
+        <button type="button" id="timeline-page-next" class="timeline-page-btn" hidden data-i18n-aria-label="Next page of photos label">▼</button>
+      </aside>
+      </div>
 
       <!-- Vue Visages (faces-grid.js) : remplace la grille des photos quand elle est ouverte -->
       <section id="faces-view" class="faces-view" data-i18n-aria-label="Faces" hidden>
@@ -1379,6 +1393,7 @@
             </label>
             <label class="settings-row settings-check"><input id="show-geo-badges-toggle" type="checkbox" /><p data-i18n="Badge for geolocated photos"></p></label>
             <label class="settings-row settings-check"><input id="show-raw-badges-toggle" type="checkbox" /><p data-i18n="Badge for RAW photos"></p></label>
+            <label class="settings-row settings-check" data-i18n-title="Timeline scrollbar help"><input id="timeline-scrollbar-toggle" type="checkbox" /><p data-i18n="Timeline scrollbar"></p></label>
             <label class="thumbnail-size-control" for="thumbnail-size"><div data-i18n="Size"></div>
               <input id="thumbnail-size" type="range" min="96" max="1024" step="16" value="160" data-i18n-aria-label="Thumbnail size" />
               <span id="thumbnail-size-value">160 px</span>

@@ -153,6 +153,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `thumbnailQuality` | `"normal"` | main.js |
 | `thumbnailSize` | `512` | main.js |
 | `thumbnailSpacing` | `"none"` | main.js |
+| `timelineScrollbar` | `true` | timeline-scrubber.js |
 | `toolbarAutoHide` | `false` | main.js |
 | `toolbarShowLabels` | `true` | main.js |
 | `trashMigratedSidecar` | `false` | metadata-settings.js |
@@ -160,7 +161,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 
 ## Translations
 
-- Languages: en (2505 keys), es (2503 keys), fr (2505 keys)
+- Languages: en (2514 keys), es (2512 keys), fr (2514 keys)
 - es.json: 2 key(s) of en.json missing (shown in English): `Click to rename`, `Click to resize`
 - es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none

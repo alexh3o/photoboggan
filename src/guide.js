@@ -106,6 +106,7 @@ const GROUPS = [
     { a: 'Immersive mode', d: 'Hides the title bar and the taskbar', k: [['F11']] },
     { a: 'Shortcuts guide', k: [['G']] },
     { a: 'Histogram: off, displayed, with clippings, clippings only', k: [['H']] },
+    { a: 'Toggle timeline scrollbar', d: 'Switches between the chronological timeline scrollbar and the standard scrollbar (when sorted by date)', k: [['B']] },
   ] },
 ];
 

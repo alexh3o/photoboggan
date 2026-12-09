@@ -506,9 +506,13 @@ button.filter-tag.tag-filename:hover { background: var(--tag-filename-hover); }
 .task-item-action { grid-column: 2; grid-row: 1 / span 4; white-space: nowrap; }
 
 /* GRILLE */
-.grid-section { flex: 1 1 0; min-width: 15rem; position: relative; overflow-y: auto; overflow-x: hidden; background: var(--grid-bg); }
-.main-content.split-custom:not(.preview-hidden) .grid-section { flex: 0 0 var(--grid-width); }
-.main-content.preview-hidden .grid-section { flex: 1 1 0; }
+.grid-stage { flex: 1 1 0; min-width: 15rem; min-height: 0; display: flex; position: relative; background: var(--grid-bg); }
+.grid-stage[hidden] { display: none; }
+.main-content.split-custom:not(.preview-hidden) .grid-stage { flex: 0 0 var(--grid-width); }
+.main-content.preview-hidden .grid-stage { flex: 1 1 0; }
+.grid-section { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; overflow-y: auto; overflow-x: hidden; background: var(--grid-bg); }
+.grid-section.timeline-active { scrollbar-width: none; }
+.grid-section.timeline-active::-webkit-scrollbar { display: none; }
 .main-content.preview-hidden .preview-section, .main-content.preview-hidden #preview-resizer { display: none !important; }
 #virtual-scroll-container { position: relative; width: 100%; }
 /* Grille vide : message centré, de la taille des textes de la barre d'outils */

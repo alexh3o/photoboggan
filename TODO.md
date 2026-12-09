@@ -22,11 +22,11 @@
 
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
 - [ ] *chore* `semantic`: add content search score setting filter to recipes
-- [ ] *feat* `grid`:improve chronological view
+- [ ] *feat* `grid`: improve chronological view
 
 ## ⚖️ Undecided
 
-- [ ] *feat* `files`: optionnally prevent deletion of photos with stars
+- [ ] *feat* `files`: optionally prevent deletion of photos with stars
 - [ ] *refactor* `semantic`: allow larger scores
 - [ ] *feat* `collection`: database data dashboard (hash, phash, face scanned, content analyzed, thumbnails)
 - [ ] *feat* `files`: show additional filetypes (whitelist) that are opened with default OS app

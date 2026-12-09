@@ -97,6 +97,10 @@ import {
 } from './preview-zoom.js';
 import { initDragDrop } from './drag-drop.js';
 import {
+  initTimelineScrubber, refreshTimelineScrubber, syncTimelineScrubberScroll,
+  syncTimelineScrubberPager, toggleTimelineScrollbar, isTimelineScrubberVisible,
+} from './timeline-scrubber.js';
+import {
   initFullscreen, isFullscreenOpen, getFullscreenSlot, clearFullscreenImageCache, setFullscreenDirection,
   openFullscreen, closeFullscreen, layoutFullscreenSlot, loadFullscreenPhoto, clearFullscreenImage,
   preloadFullscreenImages, updateFullscreenInfo, toggleFullscreenInfo,
@@ -385,6 +389,7 @@ let separatorLayouts = []; // { group, y, height, label, title } : lignes de sé
 const renderedSeparatorNodes = new Map();
 let layoutContentHeight = 0;
 let maximumPhotoHeight = thumbnailSize;
+const gridStage = document.getElementById('grid-stage');
 const gridContainer = document.getElementById('grid-view');
 const scrollContent = document.getElementById('virtual-scroll-content');
 const gridScrollPosition = document.getElementById('grid-scroll-position');
@@ -924,6 +929,7 @@ function renderPhotoPager() {
   if (!photoPager) return;
   const paged = photoPageCount > 1;
   photoPager.hidden = !paged;
+  syncTimelineScrubberPager();
   if (!paged) return;
   const format = value => value.toLocaleString(getLanguage());
   // Menu rebuilt only when the number of pages (or the language) changed: it can hold a few dozen entries.
@@ -951,7 +957,7 @@ onLanguageChange(() => { photoPagerBuiltCount = 0; renderPhotoPager(); });
 
 // Goes to another page: pending keyword / title / description edits are applied or dropped first (same question as a selection change, Cancel stays
 // on the page), then the selection is cleared, the page read and the grid put back on top.
-async function goToPhotoPage(target) {
+async function goToPhotoPage(target, { scrollTo = 'top' } = {}) {
   const page = Math.max(0, Math.min(photoPageCount - 1, target));
   if (photoPageCount <= 1 || photoPageBusy) return;
   if (page === currentPhotoPage) { renderPhotoPager(); return; }
@@ -967,7 +973,8 @@ async function goToPhotoPage(target) {
     currentPhotoPage = page;
     clearFullscreenImageCache(); // keyed by index in the list, which the new page replaces
     await loadPhotos({ catalogChanged: false }); // reads the page at offset currentPhotoPage × PHOTO_LOAD_LIMIT
-    gridContainer.scrollTop = 0;
+    gridContainer.scrollTop = scrollTo === 'bottom' ? Math.max(0, gridContainer.scrollHeight - gridContainer.clientHeight) : 0;
+    syncTimelineScrubberScroll();
   } finally {
     photoPageBusy = false;
     renderPhotoPager();
@@ -2507,6 +2514,7 @@ function updateVirtualScroller() {
   layoutContentHeight = y;
   scrollContent.style.height = `${Math.max(0, layoutContentHeight)}px`;
   renderVisibleItems();
+  refreshTimelineScrubber();
 }
 
 // Medal of the best copy in the duplicate results.
@@ -2738,6 +2746,11 @@ function formatGridScrollPosition(photo) {
 }
 
 function updateGridScrollPosition() {
+  if (isTimelineScrubberVisible()) {
+    gridScrollPosition.hidden = true;
+    clearTimeout(gridScrollPositionTimeout);
+    return;
+  }
   const scrollTop = gridContainer.scrollTop;
   const viewBottom = scrollTop + gridContainer.clientHeight;
   let low = 0, high = photoLayouts.length;
@@ -2774,6 +2787,7 @@ function updateGridScrollPosition() {
 
 gridContainer.addEventListener('scroll', () => {
   updateGridScrollPosition();
+  syncTimelineScrubberScroll();
   if (scrollRenderPending) return;
   scrollRenderPending = true;
   requestAnimationFrame(() => { scrollRenderPending = false; renderVisibleItems(); });
@@ -3792,6 +3806,7 @@ function refreshRotatedPhotos(turned, quarterTurns, reordered = false, flippedId
 // Alt+0-9 : Rate / color, then next photo (fullscreen or single selection)
 // A      : Select / deselect all in compare mode
 // Ctrl+A : Select/Deselect All
+// B      : Toggle chronological timeline scrollbar
 // C      : Copy to
 // Ctrl+C : copy to clipboard
 // D      : Info display in fullscreen
@@ -3944,6 +3959,12 @@ window.addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.repeat && !document.querySelector('.modal:not(.hidden)')) {
     e.preventDefault();
     cycleHistogramState();
+    return;
+  }
+  // B : toggles between the chronological timeline scrollbar and the standard scrollbar (active on date sorts).
+  if (e.key.toLowerCase() === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.repeat && !isFullscreenOpen() && !document.querySelector('.modal:not(.hidden)')) {
+    e.preventDefault();
+    toggleTimelineScrollbar({ fromShortcut: true });
     return;
   }
   // Informations sur la photo (nom, date, EXIF, rang) en plein écran
@@ -5115,7 +5136,7 @@ previewResizer.addEventListener('pointerdown', event => {
     if (resizeFrame !== null) return;
     resizeFrame = requestAnimationFrame(() => {
       resizeFrame = null;
-      const gridBounds = gridContainer.getBoundingClientRect();
+      const gridBounds = gridStage.getBoundingClientRect();
       const mainWidth = mainContent.clientWidth;
       const fixedWidth = sidebarPanel.getBoundingClientRect().width
         + document.getElementById('exif-panel').getBoundingClientRect().width
@@ -5131,7 +5152,7 @@ previewResizer.addEventListener('pointerdown', event => {
     if (Number.isFinite(event?.clientX)) latestPointerEvent = event;
     if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
     if (Number.isFinite(latestPointerEvent.clientX)) {
-      const gridBounds = gridContainer.getBoundingClientRect();
+      const gridBounds = gridStage.getBoundingClientRect();
       const mainWidth = mainContent.clientWidth;
       const fixedWidth = sidebarPanel.getBoundingClientRect().width
         + document.getElementById('exif-panel').getBoundingClientRect().width
@@ -5161,7 +5182,7 @@ previewResizer.addEventListener('keydown', event => {
         + (sidebarResizer && !sidebarPanel.classList.contains('hidden') ? sidebarResizer.getBoundingClientRect().width : 0);
   const maxGridWidth = Math.max(160, mainContent.clientWidth - fixedWidth - 160);
   const change = event.key === 'ArrowRight' ? 20 : -20;
-  const width = Math.max(160, Math.min(maxGridWidth, gridContainer.clientWidth + change));
+  const width = Math.max(160, Math.min(maxGridWidth, gridStage.clientWidth + change));
   mainContent.style.setProperty('--grid-width', `${width}px`);
   mainContent.classList.add('split-custom');
   updateVirtualScroller();
@@ -6467,6 +6488,7 @@ initHistogram({
 
 // Grille des photos masquée pendant que la vue Personnes ou la vue de gestion des visages l'occupe.
 function setPhotoGridVisible(visible) {
+  if (gridStage) gridStage.hidden = !visible;
   gridContainer.hidden = !visible;
   if (visible) {
     requestAnimationFrame(updateVirtualScroller);
@@ -6738,6 +6760,25 @@ initImportSettings({
   isImportOpen: () => isImportViewOpen(),
   isBusyViewOpen: () => isFullscreenOpen() || isImportViewOpen() || Boolean(document.querySelector('.modal:not(.hidden)')),
 });
+
+initTimelineScrubber({
+  gridContainer,
+  getPhotos: () => photos,
+  getPhotoLayouts: () => photoLayouts,
+  getLayoutContentHeight: () => layoutContentHeight,
+  getSortKey: () => sortKey,
+  photoModifiedTime,
+  isChronologicalSort: () => (sortKey === 'taken' || sortKey === 'modified')
+    && !isListGridSortActive()
+    && !isDuplicateSearchActive()
+    && !isSemanticSearchActive()
+    && keywordGuesses.size === 0,
+  getPagerState: () => ({ page: currentPhotoPage, count: photoPageCount, busy: photoPageBusy }),
+  goToPhotoPage: (target, options) => goToPhotoPage(target, options),
+  requestGridRelayout: () => updateVirtualScroller(),
+  showToast: message => showWriteToast(message),
+});
+syncTimelineScrubberPager();
 
 for (const id of ['btn-toggle-faces', 'btn-toggle-map', 'btn-toggle-list', 'btn-toggle-compare']) {
   document.getElementById(id)?.addEventListener('click', () => {

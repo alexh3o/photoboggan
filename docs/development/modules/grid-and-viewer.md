@@ -1,4 +1,4 @@
-<!-- verified: a8eff4e | sources: src/main.js, src/info-composite.js, src/undo.js, src/undo.css, src/list-view.js, src/list-view.css, src/fullscreen.js, src/preview-zoom.js, src/drag-drop.js, src/slideshow.js, src/toolbar-a11y.js, src/file-dates.js, src/orientation.js, src/file-kinds.js, index.html, src/styles.css -->
+<!-- verified: 43e707b | sources: src/main.js, src/info-composite.js, src/undo.js, src/undo.css, src/list-view.js, src/list-view.css, src/fullscreen.js, src/preview-zoom.js, src/drag-drop.js, src/slideshow.js, src/toolbar-a11y.js, src/file-dates.js, src/orientation.js, src/file-kinds.js, src/timeline-scrubber.js, src/timeline-scrubber.css, index.html, src/styles.css -->
 # Grid and viewer: virtual grid, list panel, thumbnails, selection, sort, full screen, compare, marking, drag-and-drop, slideshow (main.js, part 2 + list-view.js + fullscreen.js + preview-zoom.js + drag-drop.js)
 
 ## Purpose
@@ -19,6 +19,7 @@ What the user looks at and acts on: the virtual thumbnail grid (square, framed, 
 | `src/file-dates.js` | Tooltip of the Info tab's "Date taken" row: creation and modification dates of the active photo's file (`initFileDates`, `renderFileDates`); backend counterpart `get_file_dates` in `main.rs` |
 | `src/orientation.js` | `orientationMatrix`, `swapsSides`: pure helpers that apply `photo.view_fix` (lossless rotation) to a thumbnail canvas or a preview slot |
 | `src/file-kinds.js` | `isRawPath`, `isVideoPath`: pure tests of a path against the RAW / video extension lists of `format-filters.js` (leaf module, also imported by `photo-actions.js`) |
+| `src/timeline-scrubber.js`, `src/timeline-scrubber.css` | Immich-style chronological timeline scrollbar in a dedicated gutter (`#timeline-scrubber`) beside `#grid-view` inside `#grid-stage`; enabled by default (`timelineScrollbar`), toggled in Display Options or with `B` |
 
 ## How it works
 
@@ -79,6 +80,11 @@ A view with more than 50 000 matching photos (prefilter applied) is shown one pa
 - The sidebar counter (`updateFilteredPhotosCount`) reads "shown of total" with the whole view's total on a paged view, not the size of the page; the "list is cut" ⚠ only remains when paging is impossible (Ctrl+click folders).
 - Filters that are not part of the SQL prefilter only narrow the loaded page.
 
+### Timeline scrubber (`src/timeline-scrubber.js`)
+Optional dedicated `4rem` gutter (`#timeline-scrubber`, setting `timelineScrollbar`, default `true`, shortcut `B`) beside `#grid-view` inside `#grid-stage`. Active only when the grid overflows (or has multiple pages), is sorted chronologically (`taken` or `modified`, not overridden by List sort, duplicates, content search, or keyword suggestions), and contains at least one dated photo; hides the native scrollbar (`.grid-section.timeline-active`) and `#grid-scroll-position` while visible.
+- **Adaptive two-level marks**: chooses among 4 granularity pairs (`year/month`, `month/ISO-week`, `ISO-week/day` with short Monday date, `day/hour`) from the p05–p95 span and distinct period counts, then thins Level 1 labels by stride + pixel collision and Level 2 dots by pixel collision to fit the track height.
+- **Interaction & paging**: pointer scrubbing with `setPointerCapture` + rAF throttling, $O(\log N)$ binary search for the hover horizontal line and date label, wheel forwarding to `#grid-view`, and top/bottom page buttons (`▲`/`▼`) shown when `photoPageCount > 1` (previous page lands at the bottom via `goToPhotoPage(page - 1, { scrollTo: 'bottom' })`).
+
 ### Marking, rotation, undo
 1. `setSelectionRating / ColorFlag / PickFlag` pick targets, compute the final value (same value on all targets = clear it; `NO_COLOR_FLAG` `'none'` is prepended to `createMarkingColors()` as a slashed transparent square and always clears; files already at `finalFlag` are skipped; pick buttons use `toggle:false`), then call `writeMarking(targets, fields, {apply, refilter,…})`. `updateRatingAction` shows filled stars up to the selection minimum and `.partial` stars up to the maximum; `updateColorAction` and `updatePickAction` highlight every value present in the selection (including `'none'`).
 2. `writeMarking` chains onto `markingChain` (writes run one after another, in key order), refuses photos of a running move, remembers the previous values, and calls `runLocked('update_photos_marking', …)` (direct under 20 photos, queued task from 20, see `metadata-read-write.md`). Only photos in `result.written` are updated in memory and in the grid (`apply`), `forgetCachedImagePaths` drops stale caches, `refilter()` re-runs the filters if one concerns the changed value. Failures are listed in the toast ("Details"), never reported as written.
@@ -98,7 +104,7 @@ Shares `#preview-panel` vertically with `#preview-stage` (`.main-content.list-mo
 - IPC commands: `get_cached_thumbnail_paths`, `generate_thumbnail`, `save_thumbnail_cache`, `get_raw_preview_path`, `update_photos_marking`, `rotate_photos`, `check_external_modifications`, `open_video_externally`, `remove_missing_photos`, `get_file_dates`, `get_analysed_photo_ids`, `get_phash_states`, `get_exact_hash_states` (`../generated/ipc-commands.md`).
 - Events: none.
 - Database: none directly (`photos` rows come back from the list commands).
-- Settings: `thumbnailLayout`, `thumbnailSpacing`, `thumbnailCorners`, `thumbnailSize`, `fullscreenThumbnailPreload`, `markingPlacement`, `dimUnselectedOnHover`, `slideshow*`, `photoSortKey`/`photoSortOrder`/`photo*Separator`, `listVisibleColumns`, `listColumnOrder`, `listColumnWidths`, `listSort`, `listSyncGridSort`, `infoMultiMode` (`../generated/config.md`).
+- Settings: `thumbnailLayout`, `thumbnailSpacing`, `thumbnailCorners`, `thumbnailSize`, `fullscreenThumbnailPreload`, `markingPlacement`, `dimUnselectedOnHover`, `slideshow*`, `photoSortKey`/`photoSortOrder`/`photo*Separator`, `timelineScrollbar`, `listVisibleColumns`, `listColumnOrder`, `listColumnWidths`, `listSort`, `listSyncGridSort`, `infoMultiMode` (`../generated/config.md`).
 
 ## Dependencies
 - Uses: `undo.js`, `fullscreen.js`, `preview-zoom.js` and `drag-drop.js` (imported by `main.js`); `fullscreen.js` imports `preview-zoom.js`, `slideshow.js`, `histogram.js`, `faces-panel.js`, `date-filter.js`, `file-kinds.js`, `settings-defaults.js`, `i18n.js` and receives host callbacks via `initFullscreen`; `drag-drop.js` imports `albums-panel.js`, `map-mode.js`, `photo-actions.js`, `metadata-writes.js`, `i18n.js` and receives host callbacks (`enqueueTask`, `applyMovedPhotos`, `syncAfterCopy`, `showToast`, selection/thumbnail helpers) via `initDragDrop`; `filters` (via `applyPhotoFilters`), `metadata-writes.js` (`runLocked`), `photo-actions.js` (context menu, delete/move), faces/map/histogram modules refreshed by `updateUIOnSelection` (and calling `layoutPreviewSlots`, `getPreviewSlots`, `previewSlotFromEvent` via `main.js`).
