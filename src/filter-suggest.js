@@ -26,10 +26,12 @@ export function sortSuggestions(items, getLength, getCount, getName) {
  * - getOptions(): offered entries, [{ value, label, count, search }] (`search`: text already passed through normalizeSearch);
  * - onPick(value, exclude, text, shift, ctrl): an entry was validated (value null: Enter with no suggestion, `text` holds what was typed; `shift` / `ctrl`: modifier keys held);
  * - emptyText: i18n key shown when nothing matches;
- * - acceptCtrl: when true, Ctrl/Meta+Enter (and Ctrl/Meta+click) also validates and forwards `ctrl = true`.
+ * - acceptCtrl: when true, Ctrl/Meta+Enter (and Ctrl/Meta+click) also validates and forwards `ctrl = true`;
+ * - showOnEmpty: when true, focusing or pressing ArrowDown on an empty input opens the top options sorted by usage;
+ * - clearOnPick: when false, keeps the picked text in the input instead of clearing it.
  * Returns { refresh, close }: `refresh` recomputes an open list after the offered entries changed.
  */
-export function createFilterSuggest({ input, list, getOptions, onPick, emptyText, acceptCtrl = false }) {
+export function createFilterSuggest({ input, list, getOptions, onPick, emptyText, acceptCtrl = false, showOnEmpty = false, clearOnPick = true }) {
   let matches = [];
   let highlighted = 0;
   input.setAttribute('role', 'combobox');
@@ -81,7 +83,17 @@ export function createFilterSuggest({ input, list, getOptions, onPick, emptyText
 
   function update() {
     const query = normalizeSearch(input.value.trim());
-    if (!query) { close(); return; }
+    if (!query) {
+      if (!showOnEmpty) { close(); return; }
+      matches = [...getOptions()]
+        .sort((a, b) => b.count - a.count || a.search.localeCompare(b.search))
+        .slice(0, MAX_SUGGESTIONS);
+      if (matches.length === 0) { close(); return; }
+      highlighted = 0;
+      render();
+      list.scrollTop = 0;
+      return;
+    }
     matches = sortSuggestions(
       getOptions().filter(option => option.search.includes(query)),
       option => option.search.length, option => option.count, option => option.search,
@@ -96,7 +108,7 @@ export function createFilterSuggest({ input, list, getOptions, onPick, emptyText
     const option = matches[index];
     if (!option && !text.trim()) return;
     close();
-    input.value = '';
+    if (clearOnPick) input.value = '';
     onPick(option ? option.value : null, exclude, text, shift, ctrl);
     input.focus();
   }
@@ -110,6 +122,9 @@ export function createFilterSuggest({ input, list, getOptions, onPick, emptyText
       event.preventDefault();
       highlighted = Math.min(highlighted + 1, matches.length - 1);
       render();
+    } else if (event.key === 'ArrowDown' && !open && showOnEmpty) {
+      event.preventDefault();
+      update();
     } else if (event.key === 'ArrowUp' && open) {
       event.preventDefault();
       highlighted = Math.max(highlighted - 1, 0);

@@ -527,7 +527,7 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 ## src/filter-suggest.js (2)
 
 - `export sortSuggestions(items, getLength, getCount, getName)` · L14
-- `export createFilterSuggest({ input, list, getOptions, onPick, emptyText, acceptCtrl = …)` · L32
+- `export createFilterSuggest({ input, list, getOptions, onPick, emptyText, acceptCtrl = …)` · L34
 
 ## src/filter-tags.js (2)
 
@@ -845,6 +845,17 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `finishDelete(node, photoCount, ids, sourceSnapshot, result, error)` · L1164 — Fin d'une suppression. Les photos écrites ne portent plus le mot-clé ; il ne quitte l'arbre que si plus aucun fichier ne le porte (`result.…
 - `export initKeywordsPanel(hostApi)` · L1197 — Services fournis par main.js : getSelectedPhotos, showToast, findIndicesByPhotoIds, setSelectionIndices (les écritures passent par
 
+## src/lens-edit.js (8)
+
+- `export initLensEdit(options)` · L18
+- `el(tag, className = '', text = '')` · L22
+- `cleanLensText(text)` · L29
+- `buildSnapshotMap(inspected)` · L31
+- `confirmExternalModifications(targets)` · L45
+- `executeLensApply({ items, snapshots, summaryLabel, isRestore = false })` · L67
+- `planLensRows(inspected, targetLens, onlyWithoutLens)` · L140
+- `export openLensEdit(targets)` · L175
+
 ## src/list-view.js (73)
 
 - `rawFilename(photo)` · L82
@@ -943,241 +954,241 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 
 ## src/main.js (235)
 
-- `keywordKey(text)` · L139
-- `photoUrl(photo)` · L152
-- `versionSuffix(path)` · L156 — Same suffix on the cached images (thumbnail, extracted preview): a lossless rotation written in a sidecar regenerates them under the same n…
-- `markFormatPlaceholder(element, path)` · L162 — RAW without embedded JPEG : extension letters are displayed in big on thumbnail and preview (see .format-placeholder in styles.css). Read b…
-- `createVideoPlayBadge()` · L176
-- `needsGeneratedPreview(path)` · L185 — Le webview ne sait pas afficher les RAW, les HEIC / HEIF ni lire les vidéos : le backend fournit une image JPEG (aperçu RAW / HEIC, image f…
-- `getPhotoDisplayUrl(photo)` · L191
-- `resolvedTheme()` · L249
-- `readableTextColor(hex)` · L258 — Texte noir ou blanc, selon celui qui contraste le plus avec la couleur du bouton activé (rapport WCAG ≥ 4,5:1 pour toutes les couleurs
-- `applyAppearance()` · L264
-- `applyDimUnselected()` · L277
-- `snapTextSize(value)` · L298
-- `applyTextSize()` · L304
-- `stepTextSize(delta)` · L316 — « − » / « + » instead of a slider: the settings window is sized in rem, so it resizes with the text and would move
-- `applyAppFont()` · L330
-- `forgetCachedImagePaths(paths)` · L398 — Fichiers dont seules les métadonnées viennent d'être réécrites : côté Rust, leur miniature et leur aperçu en cache ont été renommés pour
-- `scheduleJustifiedRelayout(photo = null)` · L415
-- `lookupCachedThumbnail(sourcePath)` · L433
-- `flushThumbnailLookups()` · L445
-- `takeNextThumbnailGeneration()` · L471
-- `pumpThumbnailGenerationQueue()` · L504
-- `schedulePump()` · L517
-- `enqueueThumbnailGeneration(image, sourcePath, run)` · L525
-- `enqueueStandaloneThumbnailGeneration(isWanted, run, onDrop)` · L532 — Generation requested outside the grid (face crops, people avatars): same queue and same concurrency limit, so that a view showing thousands
-- `learnPhotoAspectRatio(photo, ratio)` · L538 — Apprend le ratio réel de la miniature (dimensions EXIF absentes ou fausses en base) et relance la disposition justifiée.
-- `updatePhotoAspectRatio(image, photo, original = false)` · L549 — `original`: the image is the original file shown by the webview, still to be turned by `photo.view_fix` (cached thumbnails already are).
-- `showCachedThumbnail(image, cachedPath, photo)` · L556 — Affiche une miniature du cache dans l'image et apprend son ratio réel au chargement.
-- `generateThumbnailInWebview(image, sourcePath, photo)` · L571
-- `loadThumbnail(image, sourcePath, photo)` · L595
-- `cacheThumbnail(image, sourcePath, viewFix = 1)` · L635 — `viewFix`: orientation still to apply to the image (see orientationMatrix): the cached thumbnail is stored turned, like the backend ones.
-- `checkPhotoMissing(sourcePath)` · L689 — Résout à true si la photo était bien introuvable sur le disque (elle a alors été retirée du catalogue et de la grille).
-- `flushMissingChecks()` · L698
-- `normalizeFolderPath(path)` · L724
-- `readFolderOrder()` · L726 — Saved order (normalized paths): array of strings, the default when absent or unreadable.
-- `applyFolderOrder(list)` · L740 — `list` (folders returned by the backend) in display order: the saved order first, then the folders unknown to it (added since),
-- `saveFolderOrder()` · L745 — Saves the current order of `folders`; called only after an explicit reorder (adding/removing a folder keeps the saved order as is).
-- `loadFolders()` · L749
-- `queryPhotoPage(folderFilter, prefilter = null, offset = 0)` · L759 — `offset`: first photo of the page (0 for the first page; the grid pages through views larger than PHOTO_LOAD_LIMIT, see "PAGINATION DE LA G…
-- `queryFolderPhotos(folder, prefilter = null, offset = 0)` · L773 — Photos of a folder; for the folder being displayed, the Ctrl+click extra folders are merged in (duplicates removed when one contains anothe…
-- `displayedPhotoFolders()` · L788 — Displayed folders (null = whole catalogue), as queried by `queryFolderPhotos` for the current view.
-- `countDisplayedPhotos(prefilter = null)` · L794 — Photos of the displayed folders in the catalogue (optionally prefiltered), or null if a count failed.
-- `isAsciiText(text)` · L800 — SQLite's lower() only folds ASCII letters: a text with other characters is left to the interface (the prefilter must never miss a photo).
-- `prefilterFromState(state, dateRange = state.date ? parseDateFilter(state.date)` · L804 — Prefilter of a filter state (`captureFilterState` form): the conditions the backend applies before the cut, a superset of
-- `buildSqlPrefilter()` · L844 — Filters the backend can apply before the cut: the sidebar filters, the folder and map area of the open smart album, and the criteria of its
-- `sqlPrefilter()` · L855
-- `prefilterKey(prefilter)` · L857 — Pending positions stay out of the key: a photo placed on the map is already loaded, so placing one must not read the list again.
-- `readDisplayedFolderPhotos(folder)` · L862 — Reads the displayed folders: on a large folder, prefiltered (counted first to know). Returns { list, cap, large, key, page, pageCount }.
-- `adoptListResult(result)` · L890 — Adopts what readDisplayedFolderPhotos (or another source: albums, searches) returned: cap warning, large scope, prefilter, current page.
-- `photoPageOffset(page)` · L916
-- `renderPhotoPager()` · L920
-- `goToPhotoPage(target)` · L951 — Goes to another page: pending keyword / title / description edits are applied or dropped first (same question as a selection change, Cancel…
-- `schedulePrefilterReload()` · L988
-- `loadPhotos({ catalogChanged = true } = {})` · L1004
-- `isRatingFilterActive()` · L1051
-- `matchesRatingFilter(photo, filter = ratingFilter)` · L1056 — Une photo passe si elle est non notée (pastille cochée) ou si sa note correspond aux étoiles choisies (au moins N ou exactement N).
-- `hasActiveFilters()` · L1063
-- `updateGridEmptyState()` · L1077
-- `updateFilteredPhotosCount()` · L1091 — Nombre de photos affichées, dans l'en-tête du bloc Filtres : « 12 480 photos » sans filtre, « 342 sur 12 480 photos » avec (le total donne …
-- `applyPhotoFilters({ keepState = true } = {})` · L1133
-- `renderInfoKeywords(photo)` · L1214 — Mots-clés du panneau d'infos sous forme d'étiquettes cliquables (même aspect que celles du filtre) : un clic remplace les mots-clés filtrés
-- `resetAllFilters()` · L1310 — Remet tous les filtres à zéro (contrôles compris) sans relancer le filtrage : l'appelant le fait. Les filtres hérités d'un album parent res…
-- `clearFilterKindsAndApply(kinds)` · L1317 — Efface les filtres d'un groupe (ou d'un seul type pour un badge) puis relance le filtrage une seule fois.
-- `clearAllFilters()` · L1325
-- `normalizeFilterPath(value)` · L1347
-- `lastPathSegment(path)` · L1348
-- `captureFilterState()` · L1351 — Critères propres affichés par les contrôles de filtrage, plus le dossier et la zone de carte déjà enregistrés dans l'album ouvert.
-- `filterStateSignature()` · L1379
-- `captureCurrentView()` · L1382 — « Vue actuelle » à enregistrer dans un album : hors album, le dossier affiché et la zone visible de la carte en font partie.
-- `matchesFilterState(photo, state)` · L1393 — Une photo satisfait-elle tous les critères d'un état enregistré ? (même sens que les filtres de la barre latérale)
-- `matchesAlbumCriteria(photo)` · L1428 — Critères d'album qui s'ajoutent aux filtres de la barre latérale : ceux des parents et les critères propres sans contrôle (dossier, zone de…
-- `applyFilterState(state)` · L1434 — Charge un état enregistré dans les contrôles (ils ont été remis à zéro avant) sans relancer le filtrage.
-- `syncSmartAlbumWithSelection()` · L1464 — Appelée quand l'album affiché change : entre dans un album intelligent (ses filtres remplacent tout filtre précédent) ou en sort (filtres r…
-- `saveActiveSmartAlbum()` · L1481 — Disquette : enregistre les modifications de l'album ouvert (critères propres seulement). Renvoie vrai si c'est enregistré.
-- `saveCurrentViewInto(albumId)` · L1496 — « Enregistrer la vue actuelle dans cet album » : écrase les critères d'un album intelligent par ceux de la vue affichée.
-- `scheduleAlbumCounts()` · L1524
-- `computeAlbumCounts()` · L1529
-- `describeFilterState(state)` · L1588 — Libellés courts des critères d'un état, pour les étiquettes grisées des filtres hérités.
-- `renderAlbumFilterInfo()` · L1611 — Bloc sous les badges des filtres : critères hérités des parents (grisés, non modifiables) et critères propres sans contrôle (dossier, zone …
-- `activeChildrenKeywords()` · L1661
-- `ensureKeywordDescendantPhotos(keywords, { reapply = false } = {})` · L1670
-- `rebuildKeywordFilterOptions()` · L1694
-- `refreshKeywordFilterTree()` · L1731
-- `renderKeywordFilters({ force = false } = {})` · L1754
-- `hasKeywordFilters()` · L1767
-- `hasKeywordChildFlag(collection, item)` · L1768
-- `matchesSingleKeyword(photo, words, keyword, withChildren)` · L1770
-- `matchesKeywordFilters()` · L1778 — A photo passes if it carries every included keyword (or a descendant when `~` is active) and none of the excluded ones.
-- `matchesKeywordFiltersOrSuggested(photo)` · L1794 — Keyword filter with content-search suggestions (semantic-keywords.js, setting "Include suggestions in keyword filtering"): every included k…
-- `keywordSuggestionViewKey()` · L1810 — Cheap key of "the view" for the suggestions: they are searched again only when the filter or this key changes (never null in a plain view).
-- `keywordSuggestionScope()` · L1816 — Scope of the suggestions = the view (same as the content search); filters are not part of it, they apply to the suggested photos afterwards.
-- `setKeywordFilter(keyword, exclude, includeChildren = null)` · L1823 — Puts a keyword in the included or excluded list (and out of the other one). When `includeChildren` is null, preserves the existing `~` mode.
-- `addKeywordFilter(value, exclude = false, includeChildren = false)` · L1834
-- `toggleKeywordChildren(keyword, excluded)` · L1847
-- `hasFilenameFilters()` · L1860
-- `matchesFilenameFilters(photo, included = filenameFilters, excluded = excludedFilen…)` · L1863 — Every included text in the file name, and none of the excluded ones (case ignored). Excluded texts never reach the backend prefilter.
-- `renderFilenameFilters()` · L1869
-- `setFilenameFilter(text, exclude)` · L1874 — Puts a text in the included or excluded filename list (and out of the other one). Neither re-renders nor filters: the caller does.
-- `addFilenameFilter(value, exclude = false)` · L1882 — `exclude` (Alt+Enter): the file name must not contain the text.
-- `setExpandedFilterGroups(names)` · L1903 — `names` : groupes (data-filter-group) à laisser dépliés ; tous les autres sont repliés.
-- `focusKeywordFilterField()` · L1943 — Shift+K: shows the library panel, the Filters block and the Keywords / Name group (others stay as they are), then the keyword filter field.
-- `removableFilterTag(target)` · L1957 — Middle-click on a filter chip removes it, in an open group as on a folded line or a badge of the folded Filters block. The chip's own × (or,
-- `renderFilterTags()` · L1973 — Keyword (blue) and filename (green) filter chips, shared row: buttons with × when expanded, tags after the group title when collapsed.
-- `fitCollapsedTags()` · L2067 — Lignes repliées (classe fit-lines) : au plus deux lignes. Si les étiquettes ne tiennent pas, les dernières sont masquées et remplacées par …
-- `fitCollapsedLine(line)` · L2071
-- `formatDateFilterBound(key, isEnd)` · L2105 — Bornes du filtre de date au format AAAAMMJJHHmmss -> « 01/05/2024 » ; l'heure n'est ajoutée que si elle diffère de celle par défaut de la b…
-- `renderFilterSummaries()` · L2114 — Résumés affichés sur les lignes repliées : note (badge) et couleurs (pastilles), dates de début et de fin, étiquettes.
-- `updateFilterGroupStates()` · L2189 — Marque chaque groupe de l'accordéon actif ou non (data-active) : seuls les groupes actifs montrent leur × d'effacement.
-- `renderActiveFilterBadges()` · L2204 — Badges du bloc Filtres replié : un par type de filtre actif (note, couleur, mots-clés, nom de fichier, personnes, date, fichiers en échec),
-- `decodeHtmlEntities(text)` · L2233
-- `setIncludeSubfoldersTemporarily(value)` · L2266 — Changes "Include subfolders" without persisting it: temporary setting of a results mode, not a user choice.
-- `restoreViewSnapshot(snapshot, { restoreFilters = false, restoreSubfolders = fal…)` · L2272 — Reopens the view saved before a results mode (folder or album, scroll, selection). The caller has already left the mode.
-- `currentViewScope()` · L2304 — "Show in its folder" (context menu of a photo in a results grid): leaves the search without returning to the previous view, opens the file's
-- `isAllPhotosView()` · L2315
-- `showPhotoInItsFolder(photo, { anyView = false } = {})` · L2317 — `anyView`: also allowed from a folder view with subfolders included (Info panel "Folder" link), where the photo may lie below the open fold…
-- `captureViewSnapshot(album = getSelectedAlbum()` · L2349 — Everything needed to come back to the current view after a results mode (folder or album, filters, scroll, selection).
-- `photoAspectRatio(photo)` · L2368 — ==========================================
-- `layoutPhotoRange(start, end, offsetY, width, gap)` · L2374 — Dispose les photos [start, end[ (indices dans photos) à partir de la hauteur offsetY ; renvoie la hauteur occupée par ce groupe.
-- `separatorHeight()` · L2449
-- `thumbnailGap()` · L2461 — Espace entre deux cases de la grille, en pixels. « Normal » : 6 px entre les cases, auxquels s'ajoute la marge intérieure de 4 px de chaque…
-- `updateVirtualScroller()` · L2467
-- `createBestBadge()` · L2493
-- `renderVisibleItems()` · L2501
-- `renderVisibleSeparators(top, bottom)` · L2673 — Lignes de séparation visibles (dates ou dossiers) : créées à l'arrivée dans la zone affichée, retirées quand elles en sortent, comme les mi…
-- `formatGridScrollPosition(photo)` · L2704
-- `updateGridScrollPosition()` · L2719
-- `navigatePhoto(direction)` · L2766
-- `navigateGridRow(step)` · L2774 — Up / Down arrow in the grid: selects the photo above (step -1) or below (step 1) the current one. Works with every layout (square, justifie…
-- `scrollPhotoIntoView(index)` · L2803 — Scrolls the grid the minimum needed to show the whole thumbnail of photo `index`.
-- `navigateToPhotoIndex(index)` · L2814
-- `handleSelection(index, event)` · L2831 — ==========================================
-- `toggleSelectAllPhotos()` · L2859 — Ctrl+A (hors mode Comparer) : sélectionne toutes les photos affichées dans la grille, ou les désélectionne toutes si elles le sont déjà.
-- `updateUIOnSelection()` · L2877
-- `updateInfoFolder(photo)` · L2925 — Info tab "Folder" row: the folder of the active photo, shown when the folder view does not already tell it ("All photos", subfolders
-- `renderInfoSidecar(photo)` · L2944
-- `refreshInfoRows()` · L2971 — Onglet Info : les lignes sans valeur sont masquées (sauf Fichier, Mots-clés, Titre et Description, toujours présents), et un titre de groupe
-- `formatAperture(value)` · L2983 — Normalise ouverture (« f/4 ») et vitesse (« 1/100 s »), y compris les valeurs déjà en base avec un préfixe ou un suffixe en double.
-- `formatShutterSpeed(value)` · L2990 — Normalize shutter speed ("1/100 s"), stripping duplicate trailing "s" and rounding long fractional denominators
-- `showPhotoDimensions(photo)` · L3005 — Affiche les dimensions ; si la base n'en a pas (0 x 0), on les apprend depuis l'image réelle.
-- `updateRatingAction()` · L3035 — Met à jour les contrôles de marquage (panneau Info et barre flottante) d'après la sélection : nombre de photos, étoiles, couleur, emplaceme…
-- `showWriteToast(message, isWriting = false, action = null, duration = null)` · L3056 — `action` (optional): { label, onClick, title?, link? } or array of actions added to the toast (keeps it visible longer).
-- `createColorSquare(flag)` · L3085 — Carré de couleur cliquable, utilisé par la barre de filtre et par la barre d'écriture.
-- `setColorSquareChecked(button, checked)` · L3099
-- `updateColorAction()` · L3105 — Contrôles de marquage : met en évidence la couleur de la photo de référence de la sélection (une seule couleur possible).
-- `updatePickAction()` · L3117 — Met en évidence le fanion pick de la photo de référence de la sélection (un seul possible) ; le drapeau de la barre flottante en prend la c…
-- `setSelectionColorFlag(flag, explicitTargets = null)` · L3125 — `explicitTargets` (menu contextuel) : photos précises à marquer, à la place de la sélection.
-- `setSelectionPickFlag(flag, { toggle = true, photos: explicitTargets = null } = {})` · L3150 — Fanion pick de la sélection. `toggle` (raccourcis Maj+P / Maj+X) : si toutes les photos visées ont déjà ce fanion, il est retiré ; sans `to…
-- `failureSummary(failures)` · L3172 — Échecs d'écriture de la note, de la couleur ou du fanion : leur nombre et la raison du premier (ex. ExifTool introuvable).
-- `canUndoFileTargets(entries)` · L3178 — Checks whether a queued file task or an active move/rename currently touches any of `entries`,
-- `writeMarking(targets, fields, { startMessage, doneMessage, apply, refilt…)` · L3222
-- `undoMarking(property, entries, refilter, originalMeta)` · L3307 — Gives each photo of an earlier marking write its previous value back (`entries`: { id, path, value }), in one command. The photos are
-- `setSelectionRating(rating, explicitTargets = null)` · L3322 — `explicitTargets` (menu contextuel) : photos précises à noter, à la place de la sélection.
-- `export isRotatablePath(path)` · L3350 — ==========================================
-- `rotatePhotos(quarterTurns, explicitTargets = null, { undo = false, undoM…)` · L3357 — `quarterTurns`: 1 right, -1 left, 2 for 180°. `explicitTargets` (context menu): photos to turn, instead of the selection.
-- `undoRotation(entries, quarterTurns, originalMeta)` · L3463 — Undo of a rotation (see runUndo): the opposite rotation, on its photos wherever the view is now.
-- `refreshRotatedPhotos(turned, quarterTurns, reordered = false, flippedIds = null)` · L3471 — Turned photos: their cached images are regenerated by the backend; the grid, the preview and the fullscreen view load them again.
-- `renderSettingsFolderList()` · L3868 — ==========================================
-- `removeWatchedFolder(f)` · L3926
-- `startFolderDrag(event, item, handle)` · L3938 — Dragging the handle: the row changes place as soon as the pointer passes the middle of a neighbour; the order is saved on release
-- `openAbout()` · L3981
-- `closeAbout()` · L3991
-- `openGuide()` · L4039
-- `closeGuide()` · L4042
-- `addWatchedFolder()` · L4063
-- `toggleTopBar()` · L4091 — ==========================================
-- `setToolbarLabels(show)` · L4104
-- `fitToolbar()` · L4115 — Narrow window: the bar drops every button label and keeps the icons (`.compact`). The decision is "do the buttons, with their labels, fit?",
-- `hideTopBarPeek()` · L4153
-- `syncThumbnailSpacingWithLayout()` · L4291
-- `photoModifiedTime(photo)` · L4333 — Modification date of a photo for the sort, the separators and the position pill: the later of the image file's own date (`modified`) and
-- `applyEffectiveModified(entries)` · L4342 — Reports the effective modification dates returned by a metadata write (`entries`: [photoId, date] pairs, 0 or missing = unknown and ignored…
-- `photoSortValue(photo)` · L4361 — Valeur de tri d'une photo ; null = information absente (ces photos restent en fin de liste, quel que soit l'ordre).
-- `activeSeparator()` · L4368 — Séparateur actif selon le critère de tri : 'none', 'day', 'week', 'month', 'year' (tri par date) ou 'folder' (tri par nom de fichier).
-- `photoFolder(photo)` · L4373 — Dossier d'une photo (chemin sans le nom de fichier) et ses segments, calculés une fois pour le tri et le regroupement.
-- `compareFolders(a, b)` · L4383 — Compare les dossiers segment par segment (le dossier parent passe avant ses sous-dossiers), avec le même ordre naturel que les noms de fich…
-- `photoSortDateParts(photo)` · L4398 — Jour de la photo pour le critère de tri par date (prise de vue ou modification), ou null si la date est absente ou invalide.
-- `isoWeekOf({ year, month, day })` · L4413 — Semaine ISO 8601 (du lundi au dimanche, la semaine 1 contient le 4 janvier) : année ISO et numéro de semaine.
-- `separatorGroupKey(photo, mode)` · L4423 — Identifiant du groupe d'une photo : deux photos voisines (la liste est déjà triée) de même identifiant sont dans le même groupe.
-- `separatorText(photo, mode)` · L4440 — Texte de la ligne de séparation d'un groupe, d'après sa première photo ; title = infobulle (chemin complet pour un dossier).
-- `computePhotoGroups()` · L4466 — Découpe la liste affichée en groupes consécutifs [start, end[ selon le séparateur actif ; liste vide = pas de séparateur.
-- `comparePhotosForSort(a, b, listComparator = null)` · L4485
-- `sortOrderHint(key, order)` · L4533
-- `updateSortUI()` · L4539 — Boutons radio de la modale, aides de l'ordre selon le critère, et infobulle du bouton de la barre du haut (ordre actif au survol).
-- `scrollToPhotoIndex(index)` · L4558 — Amène la photo dans la zone visible si elle n'y est pas : après un changement de tri, la photo sélectionnée a changé de place.
-- `applySortChange()` · L4568
-- `openSortModal()` · L4586
-- `closeSortModal()` · L4593
-- `openDisplayModal()` · L4618
-- `closeDisplayModal()` · L4623
-- `createAccentSwatches(input, className)` · L4644 — Pastilles de la palette, placées avant le sélecteur de couleur personnalisée `input` (noms traduits avec la langue, voir applyTranslations).
-- `syncAppearanceControls()` · L4663
-- `setActiveButtonColor(color)` · L4670
-- `setSelectionColor(color)` · L4676
-- `setExifPanelWidth(requestedWidth)` · L4891 — Applique la largeur demandée, bornée pour laisser de la place à la barre latérale et à la grille ; renvoie la largeur retenue.
-- `updateToastDockOffset()` · L4937
-- `ratingStarLabel(stars)` · L4975 — Texte lisible du filtre courant (infobulle du badge) ; ratingStarLabel décrit l'effet d'un clic sur l'étoile N.
-- `ratingFilterDescription()` · L4978
-- `updateRatingFilterControls()` · L4986 — Reflète l'état du filtre sur les contrôles : étoiles remplies jusqu'à N (« au moins ») ou N seule (« exactement »), libellés accessibles.
-- `createPickSquare(flag)` · L5037 — Carré de fanion pick cliquable (filtre : quatre états ; marquage : retenu et rejeté), même présentation que les carrés de couleur.
-- `createMarkingStars()` · L5091 — Cinq étoiles : un clic sur la note active l'efface (voir setSelectionRating).
-- `createMarkingColors()` · L5114 — Couleurs : une seule possible, un nouveau clic sur la couleur active l'efface (voir setSelectionColorFlag).
-- `fillMarkingPickBar(bar)` · L5137
-- `createMarkingPick()` · L5144 — Choix de fanion pick : un clic pose le fanion choisi sur la sélection (ceux déjà au même état ne sont pas réécrits).
-- `closeMarkingColorPopover()` · L5172
-- `closeMarkingPickPopover()` · L5176
-- `isInfoTabVisible()` · L5211 — Le panneau Info compte comme « ouvert » quand il est affiché avec son onglet Info (le seul qui porte la section Marquage).
-- `updateMarkingPlacement()` · L5215
-- `reloadPhotosAfterRescan()` · L5281 — Reloads photos after a rescan. The folder tree is built from the full collection list: when filtered on a folder, reread it too so newly di…
-- `refreshAfterPausedScan()` · L5290 — After a pause, the photos read so far are added to the grid without the full reload (same in-place refresh as library sync).
-- `applyDeletedFolder(deletedPath, removedPaths)` · L5439 — Met à jour l'interface après la suppression d'un dossier (voir delete_folder) : photos retirées de la vue sans recharger la bibliothèque, d…
-- `deleteFolderToTrash(path, { permanent = false } = {})` · L5454 — Dossier de l'arborescence vers la corbeille, ou supprimé définitivement quand son support n'en a pas (`permanent`, détecté avant la confirm…
-- `renamePhotoOnDisk(photo, newName)` · L5477 — Renommage d'une photo (rename_photo) : même mise à jour de l'interface qu'un déplacement (chemin et nom changent, la sélection est retrouvé…
-- `undoSingleRename(moved, meta)` · L5517 — Reverts a single-file rename pushed onto the common undo stack.
-- `renameFolderOnDisk(path, newName)` · L5534 — Renommage d'un dossier de l'arborescence (rename_folder) : chemins des photos, dossiers créés ou dépliés, et dossier affiché suivent le nou…
-- `applyMovedPhotos(moved)` · L5567 — Met à jour l'interface après un déplacement. Les photos gardent leur objet (le chemin et le nom changent) pour que la sélection soit retrou…
-- `matchesLocationFilter(photo)` · L5598
-- `setLocationFilter(value, { apply = true } = {})` · L5604
-- `matchesAnalysisFilter(photo)` · L5621 — With the feature off the filter is ignored (its controls are hidden and the filter is reset by onSemanticChange).
-- `refreshAnalysedIds()` · L5626
-- `setAnalysisFilter(value, { apply = true } = {})` · L5638
-- `removePhotosFromLibrary(paths, { keepSelection = false } = {})` · L5667 — ==========================================
-- `getSelectedPhotos()` · L5991
-- `setPhotoGridVisible(visible)` · L6077 — Grille des photos masquée pendant que la vue Personnes ou la vue de gestion des visages l'occupe.
-- `thumbnailUrlFor(sourcePath, isWanted = ()` · L6087 — URL d'affichage de la miniature d'une photo (vignettes des personnes et des visages) : cache d'abord, sinon génération côté Rust ;
-- `notifyTempLeftovers(changes)` · L6367
-- `canRunLibrarySync()` · L6384
-- `syncLibraryWithDisk()` · L6386
-- `requestLibrarySync()` · L6408
-- `runRequestedSync()` · L6413
-- `refreshLibraryAfterSync(changes)` · L6421 — Recharge la liste depuis la base sans remonter la grille ni perdre la sélection (retrouvée par chemin).
-- `restorePanelsVisibility()` · L6466
-- `restoreStartupFolder()` · L6497 — Ouverture sur le dernier dossier de l'arbre (Paramètres > Général). Le dossier n'est repris que s'il figure encore dans l'arbre
-- `sendInternetAllowed()` · L6538
-- `setOfflineMode(offline)` · L6541
-- `sendVerifyMoves()` · L6558
-- `refreshStorageLocationUI()` · L6570 — ==========================================
+- `keywordKey(text)` · L140
+- `photoUrl(photo)` · L153
+- `versionSuffix(path)` · L157 — Same suffix on the cached images (thumbnail, extracted preview): a lossless rotation written in a sidecar regenerates them under the same n…
+- `markFormatPlaceholder(element, path)` · L163 — RAW without embedded JPEG : extension letters are displayed in big on thumbnail and preview (see .format-placeholder in styles.css). Read b…
+- `createVideoPlayBadge()` · L177
+- `needsGeneratedPreview(path)` · L186 — Le webview ne sait pas afficher les RAW, les HEIC / HEIF ni lire les vidéos : le backend fournit une image JPEG (aperçu RAW / HEIC, image f…
+- `getPhotoDisplayUrl(photo)` · L192
+- `resolvedTheme()` · L250
+- `readableTextColor(hex)` · L259 — Texte noir ou blanc, selon celui qui contraste le plus avec la couleur du bouton activé (rapport WCAG ≥ 4,5:1 pour toutes les couleurs
+- `applyAppearance()` · L265
+- `applyDimUnselected()` · L278
+- `snapTextSize(value)` · L299
+- `applyTextSize()` · L305
+- `stepTextSize(delta)` · L317 — « − » / « + » instead of a slider: the settings window is sized in rem, so it resizes with the text and would move
+- `applyAppFont()` · L331
+- `forgetCachedImagePaths(paths)` · L399 — Fichiers dont seules les métadonnées viennent d'être réécrites : côté Rust, leur miniature et leur aperçu en cache ont été renommés pour
+- `scheduleJustifiedRelayout(photo = null)` · L416
+- `lookupCachedThumbnail(sourcePath)` · L434
+- `flushThumbnailLookups()` · L446
+- `takeNextThumbnailGeneration()` · L472
+- `pumpThumbnailGenerationQueue()` · L505
+- `schedulePump()` · L518
+- `enqueueThumbnailGeneration(image, sourcePath, run)` · L526
+- `enqueueStandaloneThumbnailGeneration(isWanted, run, onDrop)` · L533 — Generation requested outside the grid (face crops, people avatars): same queue and same concurrency limit, so that a view showing thousands
+- `learnPhotoAspectRatio(photo, ratio)` · L539 — Apprend le ratio réel de la miniature (dimensions EXIF absentes ou fausses en base) et relance la disposition justifiée.
+- `updatePhotoAspectRatio(image, photo, original = false)` · L550 — `original`: the image is the original file shown by the webview, still to be turned by `photo.view_fix` (cached thumbnails already are).
+- `showCachedThumbnail(image, cachedPath, photo)` · L557 — Affiche une miniature du cache dans l'image et apprend son ratio réel au chargement.
+- `generateThumbnailInWebview(image, sourcePath, photo)` · L572
+- `loadThumbnail(image, sourcePath, photo)` · L596
+- `cacheThumbnail(image, sourcePath, viewFix = 1)` · L636 — `viewFix`: orientation still to apply to the image (see orientationMatrix): the cached thumbnail is stored turned, like the backend ones.
+- `checkPhotoMissing(sourcePath)` · L690 — Résout à true si la photo était bien introuvable sur le disque (elle a alors été retirée du catalogue et de la grille).
+- `flushMissingChecks()` · L699
+- `normalizeFolderPath(path)` · L725
+- `readFolderOrder()` · L727 — Saved order (normalized paths): array of strings, the default when absent or unreadable.
+- `applyFolderOrder(list)` · L741 — `list` (folders returned by the backend) in display order: the saved order first, then the folders unknown to it (added since),
+- `saveFolderOrder()` · L746 — Saves the current order of `folders`; called only after an explicit reorder (adding/removing a folder keeps the saved order as is).
+- `loadFolders()` · L750
+- `queryPhotoPage(folderFilter, prefilter = null, offset = 0)` · L760 — `offset`: first photo of the page (0 for the first page; the grid pages through views larger than PHOTO_LOAD_LIMIT, see "PAGINATION DE LA G…
+- `queryFolderPhotos(folder, prefilter = null, offset = 0)` · L774 — Photos of a folder; for the folder being displayed, the Ctrl+click extra folders are merged in (duplicates removed when one contains anothe…
+- `displayedPhotoFolders()` · L789 — Displayed folders (null = whole catalogue), as queried by `queryFolderPhotos` for the current view.
+- `countDisplayedPhotos(prefilter = null)` · L795 — Photos of the displayed folders in the catalogue (optionally prefiltered), or null if a count failed.
+- `isAsciiText(text)` · L801 — SQLite's lower() only folds ASCII letters: a text with other characters is left to the interface (the prefilter must never miss a photo).
+- `prefilterFromState(state, dateRange = state.date ? parseDateFilter(state.date)` · L805 — Prefilter of a filter state (`captureFilterState` form): the conditions the backend applies before the cut, a superset of
+- `buildSqlPrefilter()` · L845 — Filters the backend can apply before the cut: the sidebar filters, the folder and map area of the open smart album, and the criteria of its
+- `sqlPrefilter()` · L856
+- `prefilterKey(prefilter)` · L858 — Pending positions stay out of the key: a photo placed on the map is already loaded, so placing one must not read the list again.
+- `readDisplayedFolderPhotos(folder)` · L863 — Reads the displayed folders: on a large folder, prefiltered (counted first to know). Returns { list, cap, large, key, page, pageCount }.
+- `adoptListResult(result)` · L891 — Adopts what readDisplayedFolderPhotos (or another source: albums, searches) returned: cap warning, large scope, prefilter, current page.
+- `photoPageOffset(page)` · L917
+- `renderPhotoPager()` · L921
+- `goToPhotoPage(target)` · L952 — Goes to another page: pending keyword / title / description edits are applied or dropped first (same question as a selection change, Cancel…
+- `schedulePrefilterReload()` · L989
+- `loadPhotos({ catalogChanged = true } = {})` · L1005
+- `isRatingFilterActive()` · L1052
+- `matchesRatingFilter(photo, filter = ratingFilter)` · L1057 — Une photo passe si elle est non notée (pastille cochée) ou si sa note correspond aux étoiles choisies (au moins N ou exactement N).
+- `hasActiveFilters()` · L1064
+- `updateGridEmptyState()` · L1078
+- `updateFilteredPhotosCount()` · L1092 — Nombre de photos affichées, dans l'en-tête du bloc Filtres : « 12 480 photos » sans filtre, « 342 sur 12 480 photos » avec (le total donne …
+- `applyPhotoFilters({ keepState = true } = {})` · L1134
+- `renderInfoKeywords(photo)` · L1215 — Mots-clés du panneau d'infos sous forme d'étiquettes cliquables (même aspect que celles du filtre) : un clic remplace les mots-clés filtrés
+- `resetAllFilters()` · L1311 — Remet tous les filtres à zéro (contrôles compris) sans relancer le filtrage : l'appelant le fait. Les filtres hérités d'un album parent res…
+- `clearFilterKindsAndApply(kinds)` · L1318 — Efface les filtres d'un groupe (ou d'un seul type pour un badge) puis relance le filtrage une seule fois.
+- `clearAllFilters()` · L1326
+- `normalizeFilterPath(value)` · L1348
+- `lastPathSegment(path)` · L1349
+- `captureFilterState()` · L1352 — Critères propres affichés par les contrôles de filtrage, plus le dossier et la zone de carte déjà enregistrés dans l'album ouvert.
+- `filterStateSignature()` · L1380
+- `captureCurrentView()` · L1383 — « Vue actuelle » à enregistrer dans un album : hors album, le dossier affiché et la zone visible de la carte en font partie.
+- `matchesFilterState(photo, state)` · L1394 — Une photo satisfait-elle tous les critères d'un état enregistré ? (même sens que les filtres de la barre latérale)
+- `matchesAlbumCriteria(photo)` · L1429 — Critères d'album qui s'ajoutent aux filtres de la barre latérale : ceux des parents et les critères propres sans contrôle (dossier, zone de…
+- `applyFilterState(state)` · L1435 — Charge un état enregistré dans les contrôles (ils ont été remis à zéro avant) sans relancer le filtrage.
+- `syncSmartAlbumWithSelection()` · L1465 — Appelée quand l'album affiché change : entre dans un album intelligent (ses filtres remplacent tout filtre précédent) ou en sort (filtres r…
+- `saveActiveSmartAlbum()` · L1482 — Disquette : enregistre les modifications de l'album ouvert (critères propres seulement). Renvoie vrai si c'est enregistré.
+- `saveCurrentViewInto(albumId)` · L1497 — « Enregistrer la vue actuelle dans cet album » : écrase les critères d'un album intelligent par ceux de la vue affichée.
+- `scheduleAlbumCounts()` · L1525
+- `computeAlbumCounts()` · L1530
+- `describeFilterState(state)` · L1589 — Libellés courts des critères d'un état, pour les étiquettes grisées des filtres hérités.
+- `renderAlbumFilterInfo()` · L1612 — Bloc sous les badges des filtres : critères hérités des parents (grisés, non modifiables) et critères propres sans contrôle (dossier, zone …
+- `activeChildrenKeywords()` · L1662
+- `ensureKeywordDescendantPhotos(keywords, { reapply = false } = {})` · L1671
+- `rebuildKeywordFilterOptions()` · L1695
+- `refreshKeywordFilterTree()` · L1732
+- `renderKeywordFilters({ force = false } = {})` · L1755
+- `hasKeywordFilters()` · L1768
+- `hasKeywordChildFlag(collection, item)` · L1769
+- `matchesSingleKeyword(photo, words, keyword, withChildren)` · L1771
+- `matchesKeywordFilters()` · L1779 — A photo passes if it carries every included keyword (or a descendant when `~` is active) and none of the excluded ones.
+- `matchesKeywordFiltersOrSuggested(photo)` · L1795 — Keyword filter with content-search suggestions (semantic-keywords.js, setting "Include suggestions in keyword filtering"): every included k…
+- `keywordSuggestionViewKey()` · L1811 — Cheap key of "the view" for the suggestions: they are searched again only when the filter or this key changes (never null in a plain view).
+- `keywordSuggestionScope()` · L1817 — Scope of the suggestions = the view (same as the content search); filters are not part of it, they apply to the suggested photos afterwards.
+- `setKeywordFilter(keyword, exclude, includeChildren = null)` · L1824 — Puts a keyword in the included or excluded list (and out of the other one). When `includeChildren` is null, preserves the existing `~` mode.
+- `addKeywordFilter(value, exclude = false, includeChildren = false)` · L1835
+- `toggleKeywordChildren(keyword, excluded)` · L1848
+- `hasFilenameFilters()` · L1861
+- `matchesFilenameFilters(photo, included = filenameFilters, excluded = excludedFilen…)` · L1864 — Every included text in the file name, and none of the excluded ones (case ignored). Excluded texts never reach the backend prefilter.
+- `renderFilenameFilters()` · L1870
+- `setFilenameFilter(text, exclude)` · L1875 — Puts a text in the included or excluded filename list (and out of the other one). Neither re-renders nor filters: the caller does.
+- `addFilenameFilter(value, exclude = false)` · L1883 — `exclude` (Alt+Enter): the file name must not contain the text.
+- `setExpandedFilterGroups(names)` · L1904 — `names` : groupes (data-filter-group) à laisser dépliés ; tous les autres sont repliés.
+- `focusKeywordFilterField()` · L1944 — Shift+K: shows the library panel, the Filters block and the Keywords / Name group (others stay as they are), then the keyword filter field.
+- `removableFilterTag(target)` · L1958 — Middle-click on a filter chip removes it, in an open group as on a folded line or a badge of the folded Filters block. The chip's own × (or,
+- `renderFilterTags()` · L1974 — Keyword (blue) and filename (green) filter chips, shared row: buttons with × when expanded, tags after the group title when collapsed.
+- `fitCollapsedTags()` · L2068 — Lignes repliées (classe fit-lines) : au plus deux lignes. Si les étiquettes ne tiennent pas, les dernières sont masquées et remplacées par …
+- `fitCollapsedLine(line)` · L2072
+- `formatDateFilterBound(key, isEnd)` · L2106 — Bornes du filtre de date au format AAAAMMJJHHmmss -> « 01/05/2024 » ; l'heure n'est ajoutée que si elle diffère de celle par défaut de la b…
+- `renderFilterSummaries()` · L2115 — Résumés affichés sur les lignes repliées : note (badge) et couleurs (pastilles), dates de début et de fin, étiquettes.
+- `updateFilterGroupStates()` · L2190 — Marque chaque groupe de l'accordéon actif ou non (data-active) : seuls les groupes actifs montrent leur × d'effacement.
+- `renderActiveFilterBadges()` · L2205 — Badges du bloc Filtres replié : un par type de filtre actif (note, couleur, mots-clés, nom de fichier, personnes, date, fichiers en échec),
+- `decodeHtmlEntities(text)` · L2234
+- `setIncludeSubfoldersTemporarily(value)` · L2267 — Changes "Include subfolders" without persisting it: temporary setting of a results mode, not a user choice.
+- `restoreViewSnapshot(snapshot, { restoreFilters = false, restoreSubfolders = fal…)` · L2273 — Reopens the view saved before a results mode (folder or album, scroll, selection). The caller has already left the mode.
+- `currentViewScope()` · L2305 — "Show in its folder" (context menu of a photo in a results grid): leaves the search without returning to the previous view, opens the file's
+- `isAllPhotosView()` · L2316
+- `showPhotoInItsFolder(photo, { anyView = false } = {})` · L2318 — `anyView`: also allowed from a folder view with subfolders included (Info panel "Folder" link), where the photo may lie below the open fold…
+- `captureViewSnapshot(album = getSelectedAlbum()` · L2350 — Everything needed to come back to the current view after a results mode (folder or album, filters, scroll, selection).
+- `photoAspectRatio(photo)` · L2369 — ==========================================
+- `layoutPhotoRange(start, end, offsetY, width, gap)` · L2375 — Dispose les photos [start, end[ (indices dans photos) à partir de la hauteur offsetY ; renvoie la hauteur occupée par ce groupe.
+- `separatorHeight()` · L2450
+- `thumbnailGap()` · L2462 — Espace entre deux cases de la grille, en pixels. « Normal » : 6 px entre les cases, auxquels s'ajoute la marge intérieure de 4 px de chaque…
+- `updateVirtualScroller()` · L2468
+- `createBestBadge()` · L2494
+- `renderVisibleItems()` · L2502
+- `renderVisibleSeparators(top, bottom)` · L2674 — Lignes de séparation visibles (dates ou dossiers) : créées à l'arrivée dans la zone affichée, retirées quand elles en sortent, comme les mi…
+- `formatGridScrollPosition(photo)` · L2705
+- `updateGridScrollPosition()` · L2720
+- `navigatePhoto(direction)` · L2767
+- `navigateGridRow(step)` · L2775 — Up / Down arrow in the grid: selects the photo above (step -1) or below (step 1) the current one. Works with every layout (square, justifie…
+- `scrollPhotoIntoView(index)` · L2804 — Scrolls the grid the minimum needed to show the whole thumbnail of photo `index`.
+- `navigateToPhotoIndex(index)` · L2815
+- `handleSelection(index, event)` · L2832 — ==========================================
+- `toggleSelectAllPhotos()` · L2860 — Ctrl+A (hors mode Comparer) : sélectionne toutes les photos affichées dans la grille, ou les désélectionne toutes si elles le sont déjà.
+- `updateUIOnSelection()` · L2878
+- `updateInfoFolder(photo)` · L2926 — Info tab "Folder" row: the folder of the active photo, shown when the folder view does not already tell it ("All photos", subfolders
+- `renderInfoSidecar(photo)` · L2945
+- `refreshInfoRows()` · L2972 — Onglet Info : les lignes sans valeur sont masquées (sauf Fichier, Mots-clés, Titre et Description, toujours présents), et un titre de groupe
+- `formatAperture(value)` · L2986 — Normalise ouverture (« f/4 ») et vitesse (« 1/100 s »), y compris les valeurs déjà en base avec un préfixe ou un suffixe en double.
+- `formatShutterSpeed(value)` · L2993 — Normalize shutter speed ("1/100 s"), stripping duplicate trailing "s" and rounding long fractional denominators
+- `showPhotoDimensions(photo)` · L3008 — Affiche les dimensions ; si la base n'en a pas (0 x 0), on les apprend depuis l'image réelle.
+- `updateRatingAction()` · L3038 — Met à jour les contrôles de marquage (panneau Info et barre flottante) d'après la sélection : nombre de photos, étoiles, couleur, emplaceme…
+- `showWriteToast(message, isWriting = false, action = null, duration = null)` · L3059 — `action` (optional): { label, onClick, title?, link? } or array of actions added to the toast (keeps it visible longer).
+- `createColorSquare(flag)` · L3088 — Carré de couleur cliquable, utilisé par la barre de filtre et par la barre d'écriture.
+- `setColorSquareChecked(button, checked)` · L3102
+- `updateColorAction()` · L3108 — Contrôles de marquage : met en évidence la couleur de la photo de référence de la sélection (une seule couleur possible).
+- `updatePickAction()` · L3120 — Met en évidence le fanion pick de la photo de référence de la sélection (un seul possible) ; le drapeau de la barre flottante en prend la c…
+- `setSelectionColorFlag(flag, explicitTargets = null)` · L3128 — `explicitTargets` (menu contextuel) : photos précises à marquer, à la place de la sélection.
+- `setSelectionPickFlag(flag, { toggle = true, photos: explicitTargets = null } = {})` · L3153 — Fanion pick de la sélection. `toggle` (raccourcis Maj+P / Maj+X) : si toutes les photos visées ont déjà ce fanion, il est retiré ; sans `to…
+- `failureSummary(failures)` · L3175 — Échecs d'écriture de la note, de la couleur ou du fanion : leur nombre et la raison du premier (ex. ExifTool introuvable).
+- `canUndoFileTargets(entries)` · L3181 — Checks whether a queued file task or an active move/rename currently touches any of `entries`,
+- `writeMarking(targets, fields, { startMessage, doneMessage, apply, refilt…)` · L3225
+- `undoMarking(property, entries, refilter, originalMeta)` · L3310 — Gives each photo of an earlier marking write its previous value back (`entries`: { id, path, value }), in one command. The photos are
+- `setSelectionRating(rating, explicitTargets = null)` · L3325 — `explicitTargets` (menu contextuel) : photos précises à noter, à la place de la sélection.
+- `export isRotatablePath(path)` · L3353 — ==========================================
+- `rotatePhotos(quarterTurns, explicitTargets = null, { undo = false, undoM…)` · L3360 — `quarterTurns`: 1 right, -1 left, 2 for 180°. `explicitTargets` (context menu): photos to turn, instead of the selection.
+- `undoRotation(entries, quarterTurns, originalMeta)` · L3466 — Undo of a rotation (see runUndo): the opposite rotation, on its photos wherever the view is now.
+- `refreshRotatedPhotos(turned, quarterTurns, reordered = false, flippedIds = null)` · L3474 — Turned photos: their cached images are regenerated by the backend; the grid, the preview and the fullscreen view load them again.
+- `renderSettingsFolderList()` · L3871 — ==========================================
+- `removeWatchedFolder(f)` · L3929
+- `startFolderDrag(event, item, handle)` · L3941 — Dragging the handle: the row changes place as soon as the pointer passes the middle of a neighbour; the order is saved on release
+- `openAbout()` · L3984
+- `closeAbout()` · L3994
+- `openGuide()` · L4042
+- `closeGuide()` · L4045
+- `addWatchedFolder()` · L4066
+- `toggleTopBar()` · L4094 — ==========================================
+- `setToolbarLabels(show)` · L4107
+- `fitToolbar()` · L4118 — Narrow window: the bar drops every button label and keeps the icons (`.compact`). The decision is "do the buttons, with their labels, fit?",
+- `hideTopBarPeek()` · L4156
+- `syncThumbnailSpacingWithLayout()` · L4294
+- `photoModifiedTime(photo)` · L4336 — Modification date of a photo for the sort, the separators and the position pill: the later of the image file's own date (`modified`) and
+- `applyEffectiveModified(entries)` · L4345 — Reports the effective modification dates returned by a metadata write (`entries`: [photoId, date] pairs, 0 or missing = unknown and ignored…
+- `photoSortValue(photo)` · L4364 — Valeur de tri d'une photo ; null = information absente (ces photos restent en fin de liste, quel que soit l'ordre).
+- `activeSeparator()` · L4371 — Séparateur actif selon le critère de tri : 'none', 'day', 'week', 'month', 'year' (tri par date) ou 'folder' (tri par nom de fichier).
+- `photoFolder(photo)` · L4376 — Dossier d'une photo (chemin sans le nom de fichier) et ses segments, calculés une fois pour le tri et le regroupement.
+- `compareFolders(a, b)` · L4386 — Compare les dossiers segment par segment (le dossier parent passe avant ses sous-dossiers), avec le même ordre naturel que les noms de fich…
+- `photoSortDateParts(photo)` · L4401 — Jour de la photo pour le critère de tri par date (prise de vue ou modification), ou null si la date est absente ou invalide.
+- `isoWeekOf({ year, month, day })` · L4416 — Semaine ISO 8601 (du lundi au dimanche, la semaine 1 contient le 4 janvier) : année ISO et numéro de semaine.
+- `separatorGroupKey(photo, mode)` · L4426 — Identifiant du groupe d'une photo : deux photos voisines (la liste est déjà triée) de même identifiant sont dans le même groupe.
+- `separatorText(photo, mode)` · L4443 — Texte de la ligne de séparation d'un groupe, d'après sa première photo ; title = infobulle (chemin complet pour un dossier).
+- `computePhotoGroups()` · L4469 — Découpe la liste affichée en groupes consécutifs [start, end[ selon le séparateur actif ; liste vide = pas de séparateur.
+- `comparePhotosForSort(a, b, listComparator = null)` · L4488
+- `sortOrderHint(key, order)` · L4536
+- `updateSortUI()` · L4542 — Boutons radio de la modale, aides de l'ordre selon le critère, et infobulle du bouton de la barre du haut (ordre actif au survol).
+- `scrollToPhotoIndex(index)` · L4561 — Amène la photo dans la zone visible si elle n'y est pas : après un changement de tri, la photo sélectionnée a changé de place.
+- `applySortChange()` · L4571
+- `openSortModal()` · L4589
+- `closeSortModal()` · L4596
+- `openDisplayModal()` · L4621
+- `closeDisplayModal()` · L4626
+- `createAccentSwatches(input, className)` · L4647 — Pastilles de la palette, placées avant le sélecteur de couleur personnalisée `input` (noms traduits avec la langue, voir applyTranslations).
+- `syncAppearanceControls()` · L4666
+- `setActiveButtonColor(color)` · L4673
+- `setSelectionColor(color)` · L4679
+- `setExifPanelWidth(requestedWidth)` · L4894 — Applique la largeur demandée, bornée pour laisser de la place à la barre latérale et à la grille ; renvoie la largeur retenue.
+- `updateToastDockOffset()` · L4940
+- `ratingStarLabel(stars)` · L4978 — Texte lisible du filtre courant (infobulle du badge) ; ratingStarLabel décrit l'effet d'un clic sur l'étoile N.
+- `ratingFilterDescription()` · L4981
+- `updateRatingFilterControls()` · L4989 — Reflète l'état du filtre sur les contrôles : étoiles remplies jusqu'à N (« au moins ») ou N seule (« exactement »), libellés accessibles.
+- `createPickSquare(flag)` · L5040 — Carré de fanion pick cliquable (filtre : quatre états ; marquage : retenu et rejeté), même présentation que les carrés de couleur.
+- `createMarkingStars()` · L5094 — Cinq étoiles : un clic sur la note active l'efface (voir setSelectionRating).
+- `createMarkingColors()` · L5117 — Couleurs : une seule possible, un nouveau clic sur la couleur active l'efface (voir setSelectionColorFlag).
+- `fillMarkingPickBar(bar)` · L5140
+- `createMarkingPick()` · L5147 — Choix de fanion pick : un clic pose le fanion choisi sur la sélection (ceux déjà au même état ne sont pas réécrits).
+- `closeMarkingColorPopover()` · L5175
+- `closeMarkingPickPopover()` · L5179
+- `isInfoTabVisible()` · L5214 — Le panneau Info compte comme « ouvert » quand il est affiché avec son onglet Info (le seul qui porte la section Marquage).
+- `updateMarkingPlacement()` · L5218
+- `reloadPhotosAfterRescan()` · L5284 — Reloads photos after a rescan. The folder tree is built from the full collection list: when filtered on a folder, reread it too so newly di…
+- `refreshAfterPausedScan()` · L5293 — After a pause, the photos read so far are added to the grid without the full reload (same in-place refresh as library sync).
+- `applyDeletedFolder(deletedPath, removedPaths)` · L5442 — Met à jour l'interface après la suppression d'un dossier (voir delete_folder) : photos retirées de la vue sans recharger la bibliothèque, d…
+- `deleteFolderToTrash(path, { permanent = false } = {})` · L5457 — Dossier de l'arborescence vers la corbeille, ou supprimé définitivement quand son support n'en a pas (`permanent`, détecté avant la confirm…
+- `renamePhotoOnDisk(photo, newName)` · L5480 — Renommage d'une photo (rename_photo) : même mise à jour de l'interface qu'un déplacement (chemin et nom changent, la sélection est retrouvé…
+- `undoSingleRename(moved, meta)` · L5520 — Reverts a single-file rename pushed onto the common undo stack.
+- `renameFolderOnDisk(path, newName)` · L5537 — Renommage d'un dossier de l'arborescence (rename_folder) : chemins des photos, dossiers créés ou dépliés, et dossier affiché suivent le nou…
+- `applyMovedPhotos(moved)` · L5570 — Met à jour l'interface après un déplacement. Les photos gardent leur objet (le chemin et le nom changent) pour que la sélection soit retrou…
+- `matchesLocationFilter(photo)` · L5601
+- `setLocationFilter(value, { apply = true } = {})` · L5607
+- `matchesAnalysisFilter(photo)` · L5624 — With the feature off the filter is ignored (its controls are hidden and the filter is reset by onSemanticChange).
+- `refreshAnalysedIds()` · L5629
+- `setAnalysisFilter(value, { apply = true } = {})` · L5641
+- `removePhotosFromLibrary(paths, { keepSelection = false } = {})` · L5670 — ==========================================
+- `getSelectedPhotos()` · L5995
+- `setPhotoGridVisible(visible)` · L6124 — Grille des photos masquée pendant que la vue Personnes ou la vue de gestion des visages l'occupe.
+- `thumbnailUrlFor(sourcePath, isWanted = ()` · L6134 — URL d'affichage de la miniature d'une photo (vignettes des personnes et des visages) : cache d'abord, sinon génération côté Rust ;
+- `notifyTempLeftovers(changes)` · L6414
+- `canRunLibrarySync()` · L6431
+- `syncLibraryWithDisk()` · L6433
+- `requestLibrarySync()` · L6455
+- `runRequestedSync()` · L6460
+- `refreshLibraryAfterSync(changes)` · L6468 — Recharge la liste depuis la base sans remonter la grille ni perdre la sélection (retrouvée par chemin).
+- `restorePanelsVisibility()` · L6513
+- `restoreStartupFolder()` · L6544 — Ouverture sur le dernier dossier de l'arbre (Paramètres > Général). Le dossier n'est repris que s'il figure encore dans l'arbre
+- `sendInternetAllowed()` · L6585
+- `setOfflineMode(offline)` · L6588
+- `sendVerifyMoves()` · L6605
+- `refreshStorageLocationUI()` · L6617 — ==========================================
 
 ## src/map-config.js (5)
 
@@ -1280,18 +1291,18 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 
 ## src/metadata-settings.js (12)
 
-- `export onPickOrderChange(listener)` · L162
-- `export topPickFormat()` · L165
-- `readSidecarNaming()` · L174
-- `export isMetadataSidecarOnly()` · L179
-- `export setMetadataSidecarOnly(enabled)` · L183
-- `export getSidecarNaming()` · L193
-- `export setSidecarNaming(value)` · L197
-- `sendSettings()` · L205
-- `renderStatus()` · L214
-- `refreshStatus()` · L241 — Nouvelle détection (l'utilisateur a pu installer ou déplacer ExifTool) : à l'ouverture de l'onglet et après un changement de réglage.
-- `changeSettings(update)` · L254
-- `export initMetadataSettings()` · L262
+- `export onPickOrderChange(listener)` · L171
+- `export topPickFormat()` · L174
+- `readSidecarNaming()` · L183
+- `export isMetadataSidecarOnly()` · L188
+- `export setMetadataSidecarOnly(enabled)` · L192
+- `export getSidecarNaming()` · L202
+- `export setSidecarNaming(value)` · L206
+- `sendSettings()` · L214
+- `renderStatus()` · L223
+- `refreshStatus()` · L250 — Nouvelle détection (l'utilisateur a pu installer ou déplacer ExifTool) : à l'ouverture de l'onglet et après un changement de réglage.
+- `changeSettings(update)` · L263
+- `export initMetadataSettings()` · L271
 
 ## src/metadata-writes.js (42)
 
@@ -1437,19 +1448,19 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `buildOpenWithItem(targets, section)` · L1629 — « Ouvrir avec » : programmes de la section du fichier (Paramètres), dans leur ordre, puis toujours « Choisir… » en fin de liste.
 - `onMenuKeydown(event)` · L1655
 - `openThumbnailMenu(event, index, source = 'grid')` · L1690
-- `confirmUnrecognizedFilesDialog(folderName, files)` · L1853 — Seconde alerte à la suppression d'un dossier : liste des fichiers non catalogués qu'il contient. Focus sur « Annuler », par sécurité.
-- `confirmAndDeleteFolder(path)` · L1877 — Supprime un dossier de l'arborescence : première confirmation habituelle,
-- `openFolderMenu(event, folderItem)` · L1913 — Menu de l'arborescence des dossiers (clic droit sur un dossier suivi ou l'un de ses sous-dossiers).
-- `openAllPhotosMenu(event, item)` · L1968 — Menu de « Toutes les photos » (tête de l'arborescence) : la recherche de doublons sur toute la photothèque.
-- `export openContextMenuAt(event, items)` · L1991 — Menu contextuel pour les autres modules (ex. section Personnes, faces-panel.js) : `items` = [{ label, onSelect, danger, title, disabled, sh…
-- `showContextMenu(menu, event)` · L2007 — Affiche le menu au curseur (sans sortir de la fenêtre) et installe les écouteurs qui le ferment.
-- `findTargetPhoto(target)` · L2030 — Détermine l'index et l'origine du clic (grille ou vue directe aperçu/plein écran).
-- `isTextField(field)` · L2066
-- `fieldExtraItems(field)` · L2069 — Lignes propres à certains champs (le menu de base est le même partout) : appel d'un bouton voisin, ou champ vidé.
-- `pasteIntoField(field)` · L2092 — Coller : le texte vient du presse-papiers de l'OS (commande Rust), puis est inséré comme une frappe (annulable avec Annuler).
-- `openTextFieldMenu(event, field)` · L2105 — Menu d'un champ de saisie texte. Le menu prend le focus : chaque action le rend au champ et rétablit la sélection d'avant l'ouverture.
-- `onContextMenu(event)` · L2134 — Remplace le menu contextuel du navigateur
-- `export initPhotoActions(options)` · L2181 — options : getPhotos(), getSelectedIndices(), selectOnly(index), removePhotos(paths), showToast(message, isWriting), rescanFolder(path), che…
+- `confirmUnrecognizedFilesDialog(folderName, files)` · L1856 — Seconde alerte à la suppression d'un dossier : liste des fichiers non catalogués qu'il contient. Focus sur « Annuler », par sécurité.
+- `confirmAndDeleteFolder(path)` · L1880 — Supprime un dossier de l'arborescence : première confirmation habituelle,
+- `openFolderMenu(event, folderItem)` · L1916 — Menu de l'arborescence des dossiers (clic droit sur un dossier suivi ou l'un de ses sous-dossiers).
+- `openAllPhotosMenu(event, item)` · L1971 — Menu de « Toutes les photos » (tête de l'arborescence) : la recherche de doublons sur toute la photothèque.
+- `export openContextMenuAt(event, items)` · L1994 — Menu contextuel pour les autres modules (ex. section Personnes, faces-panel.js) : `items` = [{ label, onSelect, danger, title, disabled, sh…
+- `showContextMenu(menu, event)` · L2010 — Affiche le menu au curseur (sans sortir de la fenêtre) et installe les écouteurs qui le ferment.
+- `findTargetPhoto(target)` · L2033 — Détermine l'index et l'origine du clic (grille ou vue directe aperçu/plein écran).
+- `isTextField(field)` · L2069
+- `fieldExtraItems(field)` · L2072 — Lignes propres à certains champs (le menu de base est le même partout) : appel d'un bouton voisin, ou champ vidé.
+- `pasteIntoField(field)` · L2095 — Coller : le texte vient du presse-papiers de l'OS (commande Rust), puis est inséré comme une frappe (annulable avec Annuler).
+- `openTextFieldMenu(event, field)` · L2108 — Menu d'un champ de saisie texte. Le menu prend le focus : chaque action le rend au champ et rétablit la sélection d'avant l'ouverture.
+- `onContextMenu(event)` · L2137 — Remplace le menu contextuel du navigateur
+- `export initPhotoActions(options)` · L2184 — options : getPhotos(), getSelectedIndices(), selectOnly(index), removePhotos(paths), showToast(message, isWriting), rescanFolder(path), che…
 
 ## src/place-search.js (5)
 
@@ -1894,33 +1905,33 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 
 ## src/undo.js (27)
 
-- `export baseName(path)` · L35
-- `export itemKindForPaths(paths)` · L38 — Returns 'photo' when all paths are photos (raster or RAW), 'video' when all are videos, and 'file' when mixed or unknown.
-- `export formatItemCount(count, itemKind, filename = null)` · L51
-- `export buildFaceBreakdown(faceList)` · L58 — Groups faces by displayed person name/alias, or by their current review state when unnamed, sorted largest group first.
-- `formatFaceBreakdown(breakdown, { maxItems = Infinity } = {})` · L77
-- `pickLabel(value)` · L88
-- `colorLabel(value)` · L93
-- `capitalizeFirst(text)` · L97
-- `formatFaceAction(meta, { forToast })` · L101
-- `formatActionDescription(meta, { forToast = false, count = null, paths = null } = {})` · L190
-- `export formatUndoToast(meta, overrides = {})` · L248
-- `export activeUndoStack()` · L253
-- `export pushUndo(stackName, { meta, run, canRun = null })` · L257
-- `export hasUndo(stackName)` · L266
-- `export clearUndo(stackName)` · L270
-- `export dropFaceUndoFromCommon()` · L276 — Drops face-overlay undo entries from the common stack when pending face writes are discarded or erased.
-- `export runUndo(stackName, targetEntry = null)` · L282 — Undoes `targetEntry` (default: the most recent entry on `stackName`) once. Keeps the entry in the stack if `canRun()` refuses.
-- `export historyToastAction()` · L314
-- `export undoToastActions(stackName, entry)` · L318
-- `buildEntryIcon(meta)` · L325
-- `formatEntryTime(timestamp)` · L358
-- `export isUndoModalOpen()` · L366
-- `export openUndoModal()` · L371
-- `export closeUndoModal()` · L388
-- `renderUndoModal()` · L399
-- `isTextEntry(target)` · L456
-- `export initUndo(hostApi)` · L461
+- `export baseName(path)` · L36
+- `export itemKindForPaths(paths)` · L39 — Returns 'photo' when all paths are photos (raster or RAW), 'video' when all are videos, and 'file' when mixed or unknown.
+- `export formatItemCount(count, itemKind, filename = null)` · L52
+- `export buildFaceBreakdown(faceList)` · L59 — Groups faces by displayed person name/alias, or by their current review state when unnamed, sorted largest group first.
+- `formatFaceBreakdown(breakdown, { maxItems = Infinity } = {})` · L78
+- `pickLabel(value)` · L89
+- `colorLabel(value)` · L94
+- `capitalizeFirst(text)` · L98
+- `formatFaceAction(meta, { forToast })` · L102
+- `formatActionDescription(meta, { forToast = false, count = null, paths = null } = {})` · L191
+- `export formatUndoToast(meta, overrides = {})` · L255
+- `export activeUndoStack()` · L260
+- `export pushUndo(stackName, { meta, run, canRun = null })` · L264
+- `export hasUndo(stackName)` · L273
+- `export clearUndo(stackName)` · L277
+- `export dropFaceUndoFromCommon()` · L283 — Drops face-overlay undo entries from the common stack when pending face writes are discarded or erased.
+- `export runUndo(stackName, targetEntry = null)` · L289 — Undoes `targetEntry` (default: the most recent entry on `stackName`) once. Keeps the entry in the stack if `canRun()` refuses.
+- `export historyToastAction()` · L321
+- `export undoToastActions(stackName, entry)` · L325
+- `buildEntryIcon(meta)` · L332
+- `formatEntryTime(timestamp)` · L369
+- `export isUndoModalOpen()` · L377
+- `export openUndoModal()` · L382
+- `export closeUndoModal()` · L399
+- `renderUndoModal()` · L410
+- `isTextEntry(target)` · L467
+- `export initUndo(hostApi)` · L472
 
 ## src/update-check.js (26)
 

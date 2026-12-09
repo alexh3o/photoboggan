@@ -280,9 +280,9 @@ export function initShootingFilters({ getPhotos, onChange }) {
   const hasShot = () => RANGE_KEYS.some(key => applied[key]) || shot.flash !== 'all';
 
   // --- Listes déroulantes, classées par fréquence décroissante ---
-  function refreshOptions() {
+  function refreshOptions({ force = false } = {}) {
     const photos = getPhotos();
-    if (optionsSource && optionsSource.photos === photos && optionsSource.length === photos.length) return;
+    if (!force && optionsSource && optionsSource.photos === photos && optionsSource.length === photos.length) return;
     optionsSource = { photos, length: photos.length };
     for (const [key, field] of Object.entries(GEAR_FIELDS)) {
       const counts = new Map();

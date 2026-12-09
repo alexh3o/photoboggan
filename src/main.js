@@ -45,6 +45,7 @@ import { initListView, closeListView, refreshListView, onFacesDataChanged, isLis
 import { initPrivateZonesModal } from './private-zones-modal.js';
 import { initGeoTools, eraseGeolocation, restoreGeolocation, hasErasedLocation, hasGps } from './geo-tools.js';
 import { initDateEdit, openDateEdit } from './date-edit.js';
+import { initLensEdit, openLensEdit } from './lens-edit.js';
 import { createFilterTag, addIncludeExcludeMenu } from './filter-tags.js';
 import { createFilterSuggest } from './filter-suggest.js';
 import { initFacesPanel, refreshFaces, hasPersonFilters, personFilterMatches, clearPersonFilters, setPersonFilterIds, photoMatchesPersonIds, getPersonFilterIds, getExcludedPersonFilterIds, layoutPreviewFaces, toggleFaceRegions, getFaceDisplay, setFaceDisplayMode, setFaceDisplayExtra, armFaceDrawing, isFaceDetectionEnabled, openFaceScanDialog, getPersonRoot, eraseFaceData, proposeDeletePersons, clearPersonSelection, onOfflineModeChanged } from './faces-panel.js';
@@ -2970,9 +2971,11 @@ document.getElementById('exif-sidecar')?.addEventListener('click', () => {
 // (Appareil photo, Exposition, Métadonnées) disparaît quand aucune de ses lignes n'est affichée.
 function refreshInfoRows() {
   const rows = [...document.querySelectorAll('#exif-data li:not(.exif-group-title)')];
+  const hasCamera = Boolean(document.getElementById('exif-camera')?.textContent.trim().replace(/^-$/, ''));
   for (const row of rows) {
     const value = row.querySelector('span')?.textContent.trim();
-    row.hidden = !row.hasAttribute('data-always') && (!value || value === '-');
+    const keepEmptyLens = hasCamera && Boolean(row.querySelector('#exif-lens'));
+    row.hidden = !row.hasAttribute('data-always') && !keepEmptyLens && (!value || value === '-');
   }
   for (const heading of document.querySelectorAll('#exif-data .exif-group-title')) {
     heading.hidden = !rows.some(row => !row.hidden && row.dataset.group === heading.dataset.groupTitle);
@@ -5794,6 +5797,7 @@ initPhotoActions({
   renamePhoto: renamePhotoOnDisk,
   batchRename: targets => openBatchRename(targets),
   editDateTaken: targets => openDateEdit(targets),
+  editLens: targets => openLensEdit(targets),
   renameFolder: renameFolderOnDisk,
   // Sous-menu « Visages » (voir faces-panel.js) : affiché quand la détection est activée, il ouvre la fenêtre de lancement d'un scan.
   faceDetectionEnabled: isFaceDetectionEnabled,
@@ -6027,6 +6031,49 @@ initDateEdit({
     }
     forgetCachedImagePaths(updatedPaths);
     if (dateFilter || photoSortKey === 'taken' || reordered) applyPhotoFilters({ keepState: true });
+    else { updateUIOnSelection(); refreshListView({ dataChanged: true }); }
+  },
+});
+// Info tab "Lens" row: clickable to edit the lens model for the current selection.
+(() => {
+  const lensRow = document.getElementById('exif-lens')?.closest('li');
+  if (!lensRow) return;
+  const updateTitle = () => { lensRow.title = t('Click to edit lens'); };
+  lensRow.classList.add('exif-editable');
+  lensRow.tabIndex = 0;
+  lensRow.setAttribute('role', 'button');
+  updateTitle();
+  onLanguageChange(updateTitle);
+  lensRow.addEventListener('click', () => {
+    const selected = getSelectedPhotos();
+    if (selected.length) openLensEdit(selected);
+  });
+  lensRow.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      const selected = getSelectedPhotos();
+      if (selected.length) { event.preventDefault(); openLensEdit(selected); }
+    }
+  });
+})();
+initLensEdit({
+  showToast: (message, action) => showWriteToast(message, false, action),
+  isBusy: () => photoMoveRunning || foregroundTaskCount() > 0,
+  onLensesUpdated: updates => {
+    const byId = new Map(updates.map(u => [u.photo_id, u]));
+    const reordered = applyEffectiveModified(updates.map(u => [u.photo_id, u.effective_modified]));
+    const updatedPaths = [];
+    for (const list of new Set([loadedPhotos, folderTreePhotos, photos])) {
+      for (const photo of list) {
+        const u = byId.get(photo.id);
+        if (!u) continue;
+        photo.lens_model = u.lens_model;
+        if (u.modified > 0) photo.modified = u.modified;
+        updatedPaths.push(photo.path);
+      }
+    }
+    forgetCachedImagePaths(updatedPaths);
+    shootingFilters.refreshOptions({ force: true });
+    if (shootingFilters.hasGear() || reordered) applyPhotoFilters({ keepState: true });
     else { updateUIOnSelection(); refreshListView({ dataChanged: true }); }
   },
 });

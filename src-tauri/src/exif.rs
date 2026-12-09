@@ -17,6 +17,8 @@ pub struct ExifMetadata {
     pub manufacturer: String,
     pub camera_model: String,
     pub lens_model: String,
+    /// Lens model from each source, in `LENS_SOURCE_IDS` order (`xmp-exifex`, `xmp-aux`, `exif`).
+    pub lens_sources: [Option<String>; 3],
     pub width: i32,
     pub height: i32,
     pub rating: i32,
@@ -346,6 +348,8 @@ struct ParsedXmp {
     contact: Option<ContactInfo>,
     /// XMP date sources in `DATE_SOURCE_IDS` order (first three: `exif:DateTimeOriginal`, `photoshop:DateCreated`, `xmp:CreateDate`).
     dates: [Option<(String, Option<String>)>; 3],
+    /// XMP lens sources in `LENS_SOURCE_IDS` order (`exifEX:LensModel`, `aux:Lens`).
+    lenses: [Option<String>; 2],
 }
 
 fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> ParsedXmp {
@@ -362,6 +366,7 @@ fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> Parse
     let mut rights = RightsSources::default();
     let mut contact: Option<ContactInfo> = None;
     let mut dates: [Option<(String, Option<String>)>; 3] = Default::default();
+    let mut lenses: [Option<String>; 2] = Default::default();
     // Zones de visage : celles du paquet intégré, sinon celles du sidecar (pas de mélange des deux).
     let read_faces = crate::faces::reading_enabled();
     let mut face_regions: Vec<crate::faces::FaceRegion> = Vec::new();
@@ -400,6 +405,14 @@ fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> Parse
                 *slot = xmp_value(xml, &[name]).and_then(|raw| parse_metadata_date(&xml_unescape(&raw)));
             }
         }
+        if lenses[0].is_none() {
+            lenses[0] = xmp_value(xml, &["exifEX:LensModel", "exifex:LensModel"])
+                .and_then(|raw| clean_title(&decode_xml_entities(&raw)));
+        }
+        if lenses[1].is_none() {
+            lenses[1] = xmp_value(xml, &["aux:Lens"])
+                .and_then(|raw| clean_title(&decode_xml_entities(&raw)));
+        }
     };
     // The embedded packet takes precedence when present; the sidecar fills in missing fields.
     if let Some(embedded) = embedded {
@@ -429,6 +442,7 @@ fn parse_xmp_sources(embedded: Option<String>, sidecar: Option<String>) -> Parse
         rights,
         contact,
         dates,
+        lenses,
     }
 }
 
@@ -528,7 +542,10 @@ pub const GPS_SOURCE_IDS: [&str; 2] = ["exif", "xmp"];
 /// Date-taken sources in default priority order: XMP before EXIF so sidecars override embedded EXIF on RAW/PNG/sidecar-only files.
 pub const DATE_SOURCE_IDS: [&str; 6] = ["xmp-exif", "xmp-photoshop", "xmp-xmp", "exif-original", "exif-digitized", "iptc"];
 const XMP_DATE_PROPERTIES: [&str; 3] = ["exif:DateTimeOriginal", "photoshop:DateCreated", "xmp:CreateDate"];
+/// Lens model sources in default priority order: XMP before EXIF so sidecars override embedded EXIF on RAW/PNG/sidecar-only files.
+pub const LENS_SOURCE_IDS: [&str; 3] = ["xmp-exifex", "xmp-aux", "exif"];
 static DATE_PRIORITY: std::sync::RwLock<[usize; 6]> = std::sync::RwLock::new([0, 1, 2, 3, 4, 5]);
+static LENS_PRIORITY: std::sync::RwLock<[usize; 3]> = std::sync::RwLock::new([0, 1, 2]);
 static GPS_PRIORITY: std::sync::RwLock<[usize; 2]> = std::sync::RwLock::new([1, 0]);
 static RATING_PRIORITY: std::sync::RwLock<[usize; 5]> = std::sync::RwLock::new([0, 1, 2, 3, 4]);
 static COLOR_PRIORITY: std::sync::RwLock<[usize; 3]> = std::sync::RwLock::new([0, 1, 2]);
@@ -736,6 +753,7 @@ pub fn set_read_priority(kind: &str, order: &[String]) -> Result<(), String> {
         "usageTerms" => store(&USAGE_TERMS_PRIORITY, order_indices(&USAGE_TERMS_SOURCE_IDS, order)?),
         "authorEmail" => store(&AUTHOR_EMAIL_PRIORITY, order_indices(&AUTHOR_EMAIL_SOURCE_IDS, order)?),
         "dateTaken" => store(&DATE_PRIORITY, order_indices(&DATE_SOURCE_IDS, order)?),
+        "lens" => store(&LENS_PRIORITY, order_indices(&LENS_SOURCE_IDS, order)?),
         _ => return Err("invalid_kind".to_string()),
     }
     Ok(())
@@ -1446,6 +1464,7 @@ fn apply_parsed_xmp(meta: &mut ExifMetadata, parsed: ParsedXmp) {
     meta.rights_sources.author_email[0] = parsed.contact.as_ref().map(|contact| contact.email.clone()).filter(|email| !email.is_empty());
     meta.contact = parsed.contact.unwrap_or_default();
     meta.date_sources[..3].clone_from_slice(&parsed.dates);
+    meta.lens_sources[..2].clone_from_slice(&parsed.lenses);
 }
 
 /// Note, couleur, fanion, titre, description et coordonnées GPS retenus : la première source présente dans l'ordre de priorité réglé.
@@ -1477,6 +1496,8 @@ fn resolve_values(meta: &mut ExifMetadata) {
         usage_terms: resolve_text(&meta.rights_sources.usage_terms, &lock_read(&USAGE_TERMS_PRIORITY)),
         author_email: resolve_text(&meta.rights_sources.author_email, &lock_read(&AUTHOR_EMAIL_PRIORITY)),
     };
+    let lens_priority = *lock_read(&LENS_PRIORITY);
+    meta.lens_model = resolve_text(&meta.lens_sources, &lens_priority);
 }
 
 fn lock_read<T>(lock: &std::sync::RwLock<T>) -> std::sync::RwLockReadGuard<'_, T> {
@@ -1617,9 +1638,7 @@ pub(crate) fn read_exif_with_mode(path: &Path, include_sidecar: bool, sidecar_on
             // Supprime les guillemets englobants s'il y en a
             meta.camera_model = raw_model.trim_matches('"').trim().to_string();
         }
-        if let Some(field) = exif.get_field(Tag::LensModel, In::PRIMARY) {
-            meta.lens_model = field.display_value().with_unit(&exif).to_string().trim_matches('"').trim().to_string();
-        }
+        keep(&mut meta.lens_sources[2], read_exif_ascii(&exif, Tag::LensModel).and_then(|v| clean_title(&v)));
         if let Some(field) = exif.get_field(Tag::PixelXDimension, In::PRIMARY) {
             if let Some(value) = field.value.get_uint(0) { meta.width = value as i32; }
         }
@@ -1659,6 +1678,9 @@ pub(crate) fn read_exif_with_mode(path: &Path, include_sidecar: bool, sidecar_on
             meta.date_taken = dt;
             meta.date_offset = offset;
         }
+        let lens_priority = *lock_read(&LENS_PRIORITY);
+        let xmp_lens = lens_priority.iter().filter(|&&i| i < 2).find_map(|&i| meta.lens_sources[i].clone());
+        meta.lens_model = xmp_lens.or_else(|| meta.lens_sources[2].clone()).unwrap_or_default();
     }
     // Orientation (EXIF tag or XMP tiff:Orientation, see orientation.rs): face areas are in the frame of the stored image and the interface
     // turns them with it; `view_fix` is what the interface adds on top of the webview, which only knows the EXIF tag.
@@ -1930,6 +1952,8 @@ pub struct MetadataUpdate {
     pub author_email: Option<String>,
     /// Shooting / digitization / modification date update (date_edit.rs).
     pub date: Option<DateEdit>,
+    /// Lens model update (`None` = untouched, `Some("")` = remove).
+    pub lens: Option<String>,
 }
 
 /// Date/time metadata update applied via ExifTool (`date_edit.rs`).
@@ -1979,6 +2003,11 @@ impl MetadataUpdate {
         self.description.as_deref().map(|description| clean_text(description).unwrap_or_default())
     }
 
+    /// Cleaned single-line lens model to write; empty string to remove.
+    pub fn clean_lens(&self) -> Option<String> {
+        self.lens.as_deref().map(|text| clean_title(text).unwrap_or_default())
+    }
+
     /// Vrai si l'écriture ajoute au moins une valeur (sinon elle ne fait que retirer : un sidecar absent n'est pas créé).
     pub fn adds_values(&self) -> bool {
         self.keywords.as_ref().is_some_and(|paths| !paths.is_empty())
@@ -1992,6 +2021,7 @@ impl MetadataUpdate {
                     || matches!(d.digitized_override, Some(Some(_)))
                     || matches!(d.modify_override, Some(Some(_)))
             })
+            || self.clean_lens().is_some_and(|lens| !lens.is_empty())
     }
 
     /// Auteurs à écrire (séparés par « ; » dans la saisie), nettoyés ; liste vide pour les retirer.
@@ -2487,6 +2517,29 @@ fn rights_mismatch_for_mode(
     }
     if let Some(email) = update.clean_author_email() {
         if differs(&sources.author_email[0], &email) { return Some(format!("E-mail de l'auteur relu différent ({})", AUTHOR_EMAIL_SOURCE_IDS[0])); }
+    }
+    None
+}
+
+/// Verifies after writing a lens model that all written sources match the requested value.
+pub fn lens_mismatch(path: &Path, update_lens: &str, meta: &ExifMetadata) -> Option<String> {
+    lens_mismatch_for_mode(update_lens, meta, crate::exiftool::writes_in_file(path))
+}
+
+pub(crate) fn lens_mismatch_for_mode(
+    update_lens: &str,
+    meta: &ExifMetadata,
+    writes_in_file: bool,
+) -> Option<String> {
+    let expected = clean_title(update_lens);
+    let mut indices = vec![0usize, 1];
+    if writes_in_file {
+        indices.push(2);
+    }
+    for index in indices {
+        if meta.lens_sources[index] != expected {
+            return Some(format!("Objectif relu différent ({})", LENS_SOURCE_IDS[index]));
+        }
     }
     None
 }

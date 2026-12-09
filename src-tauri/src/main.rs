@@ -31,6 +31,7 @@ mod import;
 mod import_platform;
 mod integrity;
 mod keywords;
+mod lens_edit;
 mod library_sync;
 mod orientation;
 mod resize;
@@ -3789,6 +3790,9 @@ fn main() {
             keywords::delete_keyword,
             keywords::rename_keyword,
             keywords::set_metadata_read_order,
+            lens_edit::get_lenses,
+            lens_edit::inspect_photo_lenses,
+            lens_edit::apply_lens_changes,
             rights::get_photo_rights,
             rights::get_authors,
             rights::list_author_presets,

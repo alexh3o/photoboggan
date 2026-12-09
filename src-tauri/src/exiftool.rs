@@ -1709,6 +1709,13 @@ fn metadata_args(image_path: &Path, update: &crate::exif::MetadataUpdate) -> Vec
         // Champ de la structure CreatorContactInfo : ExifTool fusionne avec la structure existante, les autres champs sont conservés.
         args.push(assign("XMP-iptcCore:CreatorWorkEmail", &email));
     }
+    if let Some(lens) = update.clean_lens() {
+        args.push(assign("XMP-exifEX:LensModel", &lens));
+        args.push(assign("XMP-aux:Lens", &lens));
+        if !matches!(target_of(image_path), Target::Sidecar) {
+            args.push(assign("ExifIFD:LensModel", &lens));
+        }
+    }
     if iptc_values.iter().any(|value| !value.is_ascii()) { args.push("-IPTC:CodedCharacterSet=UTF8".to_string()); }
     if let Some(date) = &update.date {
         let in_file = !matches!(target_of(image_path), Target::Sidecar);

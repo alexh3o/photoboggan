@@ -1405,3 +1405,36 @@ fn compatible_sidecar_naming_shares_photo_xmp_and_migrates_from_appended() {
     assert_eq!(read_exif(&pair_cr2).color_flag, "green");
     assert!(leftovers(dir.path()).is_empty(), "{:?}", leftovers(dir.path()));
 }
+
+#[test]
+#[ignore = "intégration : lance ExifTool"]
+fn lens_is_written_and_cleared_on_jpeg_and_sidecar() {
+    if !exiftool_available() { return; }
+    let dir = tempfile::tempdir().unwrap();
+    let jpg = dir.path().join("lens.jpg");
+    std::fs::write(&jpg, jpeg_bytes(16, 16)).unwrap();
+
+    write_metadata(&jpg, &MetadataUpdate { lens: Some("Voigtländer 40mm f/1.2".to_string()), ..Default::default() }).unwrap();
+    let meta = read_exif(&jpg);
+    assert_eq!(meta.lens_model, "Voigtländer 40mm f/1.2");
+    assert_eq!(meta.lens_sources[0].as_deref(), Some("Voigtländer 40mm f/1.2"));
+    assert_eq!(meta.lens_sources[1].as_deref(), Some("Voigtländer 40mm f/1.2"));
+    assert_eq!(meta.lens_sources[2].as_deref(), Some("Voigtländer 40mm f/1.2"));
+
+    write_metadata(&jpg, &MetadataUpdate { lens: Some(String::new()), ..Default::default() }).unwrap();
+    let cleared = read_exif(&jpg);
+    assert_eq!(cleared.lens_model, "");
+    assert_eq!(cleared.lens_sources, [None, None, None]);
+
+    // RAW sidecar: writing creates .xmp, clearing removes XMP tags without touching the RAW.
+    let raw = dir.path().join("lens.cr2");
+    let raw_bytes = b"II*\0 faux raw".to_vec();
+    std::fs::write(&raw, &raw_bytes).unwrap();
+    write_metadata(&raw, &MetadataUpdate { lens: Some("Helios 44-2 58mm f/2".to_string()), ..Default::default() }).unwrap();
+    assert!(dir.path().join("lens.cr2.xmp").is_file());
+    assert_eq!(read_exif(&raw).lens_model, "Helios 44-2 58mm f/2");
+    write_metadata(&raw, &MetadataUpdate { lens: Some(String::new()), ..Default::default() }).unwrap();
+    assert_eq!(read_exif(&raw).lens_model, "");
+    assert_eq!(std::fs::read(&raw).unwrap(), raw_bytes);
+    assert!(leftovers(dir.path()).is_empty(), "{:?}", leftovers(dir.path()));
+}

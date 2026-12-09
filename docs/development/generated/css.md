@@ -120,7 +120,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--raw-badge-radius` | styles.css · `:root` · `3px` | 1 | — |
 | `--raw-badge-size` | styles.css · `:root` · `18px` | 3 | — |
 | `--resizer-bg` | styles.css · `:root` · `#292929`<br>styles.css · (light) `:root[data-theme="light"]` · `#cfcfcf` | 1 | — |
-| `--row-bg` | styles.css · `:root` · `#181818`<br>styles.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 28 | — |
+| `--row-bg` | styles.css · `:root` · `#181818`<br>styles.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 29 | — |
 | `--selected-border` | styles.css · `:root` · `#15932a` | 15 | main.js |
 | `--selected-contrast` | — | 1 | main.js |
 | `--separator` | styles.css · `:root` · `#383838`<br>styles.css · (light) `:root[data-theme="light"]` · `#dcdcdc` | 51 | — |
@@ -173,7 +173,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--text-dim` | styles.css · `:root` · `#8a8a8a`<br>styles.css · (light) `:root[data-theme="light"]` · `#666` | 39 | — |
 | `--text-faint` | styles.css · `:root` · `#929292`<br>styles.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 45 | — |
 | `--text-light` | styles.css · `:root` · `#e0e0e0`<br>styles.css · (light) `:root[data-theme="light"]` · `#222` | 6 | — |
-| `--text-muted` | styles.css · `:root` · `#bbb`<br>styles.css · (light) `:root[data-theme="light"]` · `#555` | 106 | — |
+| `--text-muted` | styles.css · `:root` · `#bbb`<br>styles.css · (light) `:root[data-theme="light"]` · `#555` | 108 | — |
 | `--text-size-base` | styles.css · `:root` · `0.80rem` | 19 | — |
 | `--text-size-control` | styles.css · `:root` · `0.77rem` | 11 | — |
 | `--text-size-meta` | styles.css · `:root` · `0.75rem` | 20 | — |
@@ -250,6 +250,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | 60 | privacy.css | `.privacy-menu.keyword-suggestions` |
 | 20 | histogram.css | `.histogram-widget` |
 | 20 | keywords.css | `.keyword-suggestions` |
+| 20 | lens-edit.css | `.lens-edit-input-wrap .keyword-suggestions.below` |
 | 20 | styles.css | `.grid-scroll-position` |
 | 10 | faces.css | `.faces-group-avatar:hover` |
 | 10 | faces.css | `.faces-separator:has(.faces-group-avatar:hover)` |
@@ -477,6 +478,10 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L138 Three parts per format: source pill, schema, technical field. Pill and schema share one size; the field is a bit larger than befo…
 - L147 Flat keyword fields: same rows without handle or arrows.
 - L150 Flèches discrètes, sans cadre ni fond : elles ne s'accentuent qu'au survol.
+
+### src/lens-edit.css (13 lines)
+
+- L1 LENS EDIT DIALOG (lens-edit.js): autocomplete input, optional mixed-selection filter, paginated before -> after preview.
 
 ### src/list-view.css (64 lines)
 

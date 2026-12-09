@@ -561,6 +561,7 @@ fn run_write_locked(
                     regions: plan.map(|plan| plan.regions.clone()),
                     gps: item.gps.map(Some),
                     date: None,
+                    lens: None,
                 };
                 let outcome = {
                     let path_obj = Path::new(&item.path);

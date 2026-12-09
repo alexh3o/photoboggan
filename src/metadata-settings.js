@@ -154,6 +154,15 @@ const READ_ORDERS = {
       { id: 'iptc', source: 'IPTC', schema: 'Application', field: 'DateCreated / TimeCreated' },
     ],
   },
+  // Lens model (see exif::LENS_SOURCE_IDS): XMP before EXIF by default so sidecars override embedded EXIF on RAW/PNG/sidecar-only files.
+  lens: {
+    storageKey: 'lensFormatOrder',
+    formats: [
+      { id: 'xmp-exifex', source: 'XMP', schema: 'EXIF (exifEX)', field: 'exifEX:LensModel' },
+      { id: 'xmp-aux', source: 'XMP', schema: 'Adobe Aux', field: 'aux:Lens' },
+      { id: 'exif', source: 'EXIF', schema: 'Exif IFD', field: 'LensModel' },
+    ],
+  },
 };
 
 // Format de fanion pick placé en tête de l'ordre de lecture : il décide des fanions proposés dans les boutons de marquage (main.js). `listener()` est

@@ -13,10 +13,10 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `app_log` | — | db |
 | `batch_rename` | exif, exiftool, main, runtime | — |
 | `date_edit` | db, exif, exiftool, keywords, library_sync, main, thumbnails, video | — |
-| `db` | app_log, keywords, privacy | albums, date_edit, duplicates, face_detect, faces, geolocation, hash_tasks, import, integrity, keywords, library_sync, private_maps, scan, semantic, semantic_search, similar, stats, test_support |
+| `db` | app_log, keywords, privacy | albums, date_edit, duplicates, face_detect, faces, geolocation, hash_tasks, import, integrity, keywords, lens_edit, library_sync, private_maps, scan, semantic, semantic_search, similar, stats, test_support |
 | `duplicates` | db, privacy, runtime, semantic, thumbnails, video | hash_tasks, import, integrity, semantic, similar, stats |
-| `exif` | exiftool, face_detect, faces, heif, orientation, thumbnails, video | batch_rename, date_edit, exiftool, faces, geolocation, keywords, library_sync, orientation, place_search, resize, rights, thumbnails |
-| `exiftool` | exif, faces, heif, main | batch_rename, date_edit, exif, geolocation, keywords, library_sync, orientation, resize |
+| `exif` | exiftool, face_detect, faces, heif, orientation, thumbnails, video | batch_rename, date_edit, exiftool, faces, geolocation, keywords, lens_edit, library_sync, orientation, place_search, resize, rights, thumbnails |
+| `exiftool` | exif, faces, heif, main | batch_rename, date_edit, exif, geolocation, keywords, lens_edit, library_sync, orientation, resize |
 | `face_detect` | db, face_models, face_recognize, faces, heif, keywords, main, onnx_runtime, runtime, thumbnails, video | exif, faces |
 | `face_models` | main, model_files, runtime | face_detect, semantic, semantic_keywords, semantic_models, semantic_search |
 | `face_recognize` | faces, keywords, semantic_search | face_detect, faces |
@@ -27,9 +27,10 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `import` | db, duplicates, import_platform | — |
 | `import_platform` | — | import |
 | `integrity` | db, duplicates, heif, main, phash, similar | semantic |
-| `keywords` | db, exif, exiftool, faces, geolocation, library_sync, main, privacy, runtime, semantic_keywords | date_edit, db, face_detect, face_recognize, faces, geolocation, library_sync, privacy, semantic, semantic_keywords, semantic_search, similar |
-| `library_sync` | db, exif, exiftool, faces, keywords, main, semantic_keywords, thumbnails, video | date_edit, geolocation, hash_tasks, keywords, orientation |
-| `main` | — | albums, batch_rename, date_edit, exiftool, face_detect, face_models, faces, geolocation, hash_tasks, integrity, keywords, library_sync, phash, privacy, private_maps, resize, rights, scan, semantic, semantic_keywords, semantic_models, semantic_search, similar, stats, test_support, update_check |
+| `keywords` | db, exif, exiftool, faces, geolocation, library_sync, main, privacy, runtime, semantic_keywords | date_edit, db, face_detect, face_recognize, faces, geolocation, lens_edit, library_sync, privacy, semantic, semantic_keywords, semantic_search, similar |
+| `lens_edit` | db, exif, exiftool, keywords, library_sync, main, runtime | — |
+| `library_sync` | db, exif, exiftool, faces, keywords, main, semantic_keywords, thumbnails, video | date_edit, geolocation, hash_tasks, keywords, lens_edit, orientation |
+| `main` | — | albums, batch_rename, date_edit, exiftool, face_detect, face_models, faces, geolocation, hash_tasks, integrity, keywords, lens_edit, library_sync, phash, privacy, private_maps, resize, rights, scan, semantic, semantic_keywords, semantic_models, semantic_search, similar, stats, test_support, update_check |
 | `model_files` | — | face_models, semantic_models, update_check |
 | `onnx_runtime` | — | face_detect, semantic, semantic_search |
 | `orientation` | exif, exiftool, heif, library_sync, thumbnails, video | exif, faces, thumbnails |
@@ -39,7 +40,7 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `private_maps` | db, main, runtime | — |
 | `resize` | exif, exiftool, heif, main, thumbnails | — |
 | `rights` | exif, main, privacy | — |
-| `runtime` | — | batch_rename, duplicates, face_detect, face_models, faces, hash_tasks, keywords, place_search, private_maps, semantic, semantic_models, similar, update_check |
+| `runtime` | — | batch_rename, duplicates, face_detect, face_models, faces, hash_tasks, keywords, lens_edit, place_search, private_maps, semantic, semantic_models, similar, update_check |
 | `scan` | db, main | — |
 | `semantic` | db, duplicates, face_models, integrity, keywords, main, onnx_runtime, phash, runtime, semantic_models, semantic_search, similar, thumbnails | duplicates, hash_tasks, semantic_models, semantic_search, similar |
 | `semantic_keywords` | face_models, keywords, main, semantic_models, semantic_search | keywords, library_sync, semantic_search |
@@ -75,7 +76,7 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `faces-panel` | filter-suggest, filter-tags, i18n, metadata-writes, photo-actions, settings-defaults, sidebar-search, undo | faces-grid, fullscreen, import-view, list-view, main, persons-view, setup-wizard, stats |
 | `file-dates` | i18n | main |
 | `file-kinds` | format-filters | fullscreen, list-view, main, photo-actions, preview-zoom, undo |
-| `filter-suggest` | i18n | author-filters, faces-panel, format-filters, import-view, keywords-panel, main, privacy, rights-presets, semantic-exclusions, shooting-filters, stats |
+| `filter-suggest` | i18n | author-filters, faces-panel, format-filters, import-view, keywords-panel, lens-edit, main, privacy, rights-presets, semantic-exclusions, shooting-filters, stats |
 | `filter-tags` | i18n, photo-actions | author-filters, faces-panel, format-filters, main, privacy, shooting-filters, stats |
 | `find-raw` | raw-settings, shooting-filters | find-raw-mode, main |
 | `find-raw-mode` | albums-panel, date-filter, find-raw, i18n, raw-settings | main |
@@ -85,14 +86,15 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `geo-tools` | i18n, metadata-writes, photo-actions | main |
 | `guide` | i18n | main |
 | `histogram` | i18n, settings-defaults | fullscreen, main |
-| `i18n` | settings-defaults | albums-panel, author-filters, batch-rename, date-edit, date-filter, description-panel, drag-drop, duplicates, duplicates-modal, duplicates-settings, duplicates-view, faces-grid, faces-panel, file-dates, filter-suggest, filter-tags, find-raw-mode, folder-tree, format-filters, fullscreen, geo-tools, guide, histogram, import-settings, import-view, info-author, keywords-panel, list-view, location-panel, main, map-mode, map-view, maps-settings, metadata-settings, metadata-writes, order-list, persons-view, photo-actions, place-search, preview-zoom, privacy, private-zones-modal, raw-settings, rights-presets, semantic, semantic-exclusions, semantic-keywords, semantic-results, semantic-settings, semantic-tagging, setup-wizard, shooting-filters, sidebar-search, slideshow, stats, task-queue, titlebar, undo, update-check |
+| `i18n` | settings-defaults | albums-panel, author-filters, batch-rename, date-edit, date-filter, description-panel, drag-drop, duplicates, duplicates-modal, duplicates-settings, duplicates-view, faces-grid, faces-panel, file-dates, filter-suggest, filter-tags, find-raw-mode, folder-tree, format-filters, fullscreen, geo-tools, guide, histogram, import-settings, import-view, info-author, keywords-panel, lens-edit, list-view, location-panel, main, map-mode, map-view, maps-settings, metadata-settings, metadata-writes, order-list, persons-view, photo-actions, place-search, preview-zoom, privacy, private-zones-modal, raw-settings, rights-presets, semantic, semantic-exclusions, semantic-keywords, semantic-results, semantic-settings, semantic-tagging, setup-wizard, shooting-filters, sidebar-search, slideshow, stats, task-queue, titlebar, undo, update-check |
 | `import-settings` | i18n, photo-actions, settings-defaults | import-view, main |
 | `import-view` | batch-rename-engine, date-filter, duplicates-settings, duplicates-view, faces-panel, filter-suggest, i18n, import-settings, list-view, photo-actions, semantic-settings, settings-defaults, task-queue | main |
 | `info-author` | i18n, settings-defaults | main |
 | `keywords-panel` | filter-suggest, i18n, metadata-writes, photo-actions, semantic-settings, semantic-tagging | main, semantic-results |
+| `lens-edit` | filter-suggest, i18n, metadata-writes, photo-actions, undo | main |
 | `list-view` | date-filter, duplicates-settings, duplicates-view, faces-panel, file-kinds, format-filters, i18n, marking-settings, orientation, semantic-settings, settings-defaults, shooting-filters | import-view, main |
 | `location-panel` | i18n, map-config, map-view, maps-settings, private-zones, private-zones-modal, settings-defaults | main, map-mode, setup-wizard |
-| `main` | albums-panel, app-fonts, author-filters, batch-rename, batch-rename-engine, date-edit, date-filter, description-panel, drag-drop, duplicates, duplicates-modal, duplicates-settings, duplicates-view, faces-grid, faces-panel, file-dates, file-kinds, filter-suggest, filter-tags, find-raw, find-raw-mode, folder-tree, format-filters, fullscreen, geo-tools, guide, histogram, i18n, import-settings, import-view, info-author, keywords-panel, list-view, location-panel, map-mode, map-view, maps-settings, marking-settings, metadata-settings, metadata-writes, orientation, persons-view, photo-actions, preview-zoom, privacy, private-zones-modal, raw-settings, semantic-keywords, semantic-results, semantic-settings, settings-defaults, setup-wizard, shooting-filters, slideshow, stats, task-queue, titlebar, toolbar-a11y, tooltip, undo, update-check | — |
+| `main` | albums-panel, app-fonts, author-filters, batch-rename, batch-rename-engine, date-edit, date-filter, description-panel, drag-drop, duplicates, duplicates-modal, duplicates-settings, duplicates-view, faces-grid, faces-panel, file-dates, file-kinds, filter-suggest, filter-tags, find-raw, find-raw-mode, folder-tree, format-filters, fullscreen, geo-tools, guide, histogram, i18n, import-settings, import-view, info-author, keywords-panel, lens-edit, list-view, location-panel, map-mode, map-view, maps-settings, marking-settings, metadata-settings, metadata-writes, orientation, persons-view, photo-actions, preview-zoom, privacy, private-zones-modal, raw-settings, semantic-keywords, semantic-results, semantic-settings, settings-defaults, setup-wizard, shooting-filters, slideshow, stats, task-queue, titlebar, toolbar-a11y, tooltip, undo, update-check | — |
 | `map-config` | settings-defaults | location-panel, map-tile-protocol, map-view, private-zones-modal |
 | `map-mode` | i18n, location-panel, map-view, maps-settings, metadata-writes, place-search, private-zones, private-zones-modal, settings-defaults | drag-drop, main |
 | `map-tile-protocol` | map-config, settings-defaults | map-view |
@@ -100,11 +102,11 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `maps-settings` | i18n, map-view, settings-defaults | location-panel, main, map-mode, private-zones-modal |
 | `marking-settings` | settings-defaults | list-view, main, setup-wizard, stats |
 | `metadata-settings` | i18n, order-list, settings-defaults | main, setup-wizard |
-| `metadata-writes` | i18n, settings-defaults | albums-panel, batch-rename, date-edit, description-panel, drag-drop, duplicates-settings, duplicates-view, faces-grid, faces-panel, folder-tree, geo-tools, keywords-panel, main, map-mode, photo-actions, rights-presets, semantic-settings, task-queue |
+| `metadata-writes` | i18n, settings-defaults | albums-panel, batch-rename, date-edit, description-panel, drag-drop, duplicates-settings, duplicates-view, faces-grid, faces-panel, folder-tree, geo-tools, keywords-panel, lens-edit, main, map-mode, photo-actions, rights-presets, semantic-settings, task-queue |
 | `order-list` | i18n | metadata-settings |
 | `orientation` | — | list-view, main, preview-zoom |
 | `persons-view` | faces-panel, i18n | main |
-| `photo-actions` | duplicates, file-kinds, i18n, metadata-writes, settings-defaults, slideshow | albums-panel, batch-rename, date-edit, drag-drop, duplicates-settings, faces-panel, filter-tags, folder-tree, geo-tools, import-settings, import-view, keywords-panel, main, privacy, private-zones-modal, semantic-results, semantic-settings, setup-wizard |
+| `photo-actions` | duplicates, file-kinds, i18n, metadata-writes, settings-defaults, slideshow | albums-panel, batch-rename, date-edit, drag-drop, duplicates-settings, faces-panel, filter-tags, folder-tree, geo-tools, import-settings, import-view, keywords-panel, lens-edit, main, privacy, private-zones-modal, semantic-results, semantic-settings, setup-wizard |
 | `place-search` | i18n, settings-defaults | map-mode |
 | `preview-zoom` | file-kinds, i18n, orientation | fullscreen, main |
 | `privacy` | filter-suggest, filter-tags, i18n, photo-actions, settings-defaults | main |
@@ -129,6 +131,6 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `titlebar` | i18n | main |
 | `toolbar-a11y` | — | main |
 | `tooltip` | — | main |
-| `undo` | file-kinds, i18n | batch-rename, date-edit, faces-grid, faces-panel, main |
+| `undo` | file-kinds, i18n | batch-rename, date-edit, faces-grid, faces-panel, lens-edit, main |
 | `update-check` | i18n, settings-defaults | main, setup-wizard |
 | `zone-drawing` | private-zones | private-zones-modal |
