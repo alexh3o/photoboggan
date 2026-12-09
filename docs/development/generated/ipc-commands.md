@@ -150,7 +150,7 @@ Every `#[tauri::command]` of the backend, with its frontend callers. "Runs on": 
 | `get_folder_unrecognized_files` | `main.rs` | `path: String` | `Vec<String>` | async pool | photo-actions.js |
 | `delete_folder` | `main.rs` | `path: String` | `Vec<String>` | async pool | main.js |
 | `remove_missing_photos` | `main.rs` | `paths: Vec<String>` | `Vec<String>` | async pool | main.js |
-| `check_external_modifications` | `main.rs` | `targets: Vec<library_sync::ExternalModificationTarget>` | `Vec<String>` | async pool | lens-edit.js, date-edit.js, main.js |
+| `check_external_modifications` | `main.rs` | `targets: Vec<library_sync::ExternalModificationTarget>` | `Vec<String>` | async pool | date-edit.js, lens-edit.js, main.js |
 | `sync_library` | `main.rs` | `excluded: Option<Vec<String>>` | `library_sync::SyncChanges` | async pool | main.js ×2 |
 | `set_verify_cross_drive_moves` | `main.rs` | `enabled: bool` | `()` | main thread | main.js |
 | `move_photos` | `main.rs` | `paths: Vec<String>, destination: String, task_id: Option<String>` | `MoveResult` | async pool | drag-drop.js |
