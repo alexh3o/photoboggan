@@ -13,7 +13,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `index.html` | 1895 |  |
 | `package.json` | 29 |  |
 | `README.md` | 237 |  |
-| `TODO.md` | 67 |  |
+| `TODO.md` | 70 |  |
 | `vite.config.js` | 15 |  |
 
 ## .github/workflows
@@ -34,8 +34,10 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `FEATURES.md` | 220 |  |
-| `USER_GUIDE.md` | 671 |  |
+| `FEATURES.md` | 221 |  |
+| `SHORTCUTS.html` | 474 |  |
+| `SHORTCUTS.md` | 88 |  |
+| `USER_GUIDE.md` | 673 |  |
 
 ## docs/development
 

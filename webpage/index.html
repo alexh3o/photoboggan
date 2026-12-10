@@ -1503,6 +1503,7 @@
             <p>Scroll massive collections with mouse wheel, drag-and-slide or keyboard navigation, then switch seamlessly to full screen without losing focus.</p>
             <ul class="check-list">
               <li>Justified (uncropped), masonry, square, and framed layouts</li>
+              <li>Adaptive <strong>chronological timeline scrollbar</strong> (<code>B</code>): two period levels scaled to the date span</li>
               <li>Instant <strong>1:1 zoom &amp; pan</strong> by holding <code>Z</code> under the cursor</li>
               <li>Stars (0–5), color labels, and pick/reject flags with auto-advance</li>
               <li>Live histogram, highlight/shadow clipping alerts, and 20-step Undo (<code>Ctrl+Z</code>)</li>
@@ -1525,6 +1526,7 @@
               <li>Sub-select winners or rejects right inside Compare mode</li>
               <li>Batch keyword editing preserves existing untouched keywords on each photo</li>
               <li>Author &amp; copyright presets (<code>dc:creator</code>, <code>dc:rights</code>, credit, usage terms)</li>
+              <li>Batch <strong>date taken &amp; timezone</strong> and <strong>camera / lens / focal</strong> editors</li>
               <li>Chain multiple <code>Ctrl</code> / <code>Shift</code> clicks to build multi-group selections</li>
             </ul>
           </div>
@@ -1631,7 +1633,7 @@
               Interoperable XMP, IPTC &amp; Sidecars
             </h3>
             <p>
-              <strong>ExifTool</strong> is bundled to write metadata. JPEG and HEIC/HEIF are updated in-container; RAW, PNG, and video metadata live in standard sidecars without overwriting shared <code>photo.xmp</code> pairs. Configure your own read-priority order across digiKam, Lightroom, Media Pro, Microsoft, and ACDSee—while thumbnails, hashes, and embeddings stay valid after metadata-only edits.
+              <strong>ExifTool</strong> is bundled to write metadata. JPEG and HEIC/HEIF are updated in-container; RAW, PNG, and video metadata live in standard sidecars without overwriting shared <code>photo.xmp</code> pairs. An optional <strong>XMP sidecar-only mode</strong> leaves every original image untouched, and sidecar naming is configurable (<code>photo.ext.xmp</code> or shared <code>photo.xmp</code> for Capture One / Lightroom, with automatic migration). Configure your own read-priority order across digiKam, Lightroom, Capture One, Media Pro, Microsoft, and ACDSee—while thumbnails, hashes, and embeddings stay valid after metadata-only edits.
             </p>
           </article>
 
@@ -1736,7 +1738,25 @@
               <span class="feat-cat">Workflow &amp; UI</span>
             </div>
             <h3>Virtual Grid, 4 Layouts &amp; Sticky Tree</h3>
-            <p>Justified (uncropped), masonry, square, and framed views with 50k pagination, date/folder separators, sticky parent folders, and <code>Ctrl+Click</code> multi-folder browsing.</p>
+            <p>Justified (uncropped), masonry, square, and framed views with 50k pagination, date/folder separators, sticky parent folders, <code>Ctrl+Click</code> multi-folder browsing.</p>
+          </article>
+
+          <article class="feat-card" data-category="workflow">
+            <div class="feat-top">
+              <span class="pill-icon pill-green" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/><circle cx="8" cy="5" r="1.8" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="11" cy="19" r="1.8" fill="currentColor" stroke="none"/></svg></span>
+              <span class="feat-cat">Workflow &amp; UI</span>
+            </div>
+            <h3>Chronological Timeline Scrollbar</h3>
+            <p>On views sorted by date, a dedicated gutter replaces the scrollbar with two adaptive period levels (years/months down to days/hours), a live hover date guide, click-or-drag scrubbing, and top/bottom page buttons above 50k photos. Toggle with <code>B</code>.</p>
+          </article>
+
+          <article class="feat-card" data-category="workflow">
+            <div class="feat-top">
+              <span class="pill-icon pill-green" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+              <span class="feat-cat">Workflow &amp; UI</span>
+            </div>
+            <h3>Actionable Info Panel &amp; Selection Summary</h3>
+            <p>Click the file name to rename, the dimensions to resize, camera / lens / focal rows to edit them, the sidecar name to reveal it. With several photos selected, a composite summary (date range, sizes, exposure, shared keywords) replaces the active photo — <code>Ctrl+I</code> toggles between both.</p>
           </article>
 
           <article class="feat-card" data-category="workflow">
@@ -1804,11 +1824,20 @@
 
           <article class="feat-card" data-category="metadata">
             <div class="feat-top">
+              <span class="pill-icon pill-amber" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="m12 14 1 1 2-2"/></svg></span>
+              <span class="feat-cat">Metadata &amp; Safety</span>
+            </div>
+            <h3>Batch Date, Timezone &amp; Gear Editors</h3>
+            <p>Set or shift the date taken (manually or from a reference photo, init from file dates, adjust UTC offsets) and edit camera, lens &amp; focal length with autocompletion — paginated before → after preview, shared-sidecar conflict detection, and Undo.</p>
+          </article>
+
+          <article class="feat-card" data-category="metadata">
+            <div class="feat-top">
               <span class="pill-icon pill-amber" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span>
               <span class="feat-cat">Metadata &amp; Safety</span>
             </div>
             <h3>ExifTool Writer &amp; Read Priority</h3>
-            <p>Use bundled ExifTool to write metadata into files or standard sidecars. Customize source priority per field across EXIF, IPTC, and XMP (digiKam, Lightroom, ACDSee, MS).</p>
+            <p>Use bundled ExifTool to write metadata into files or standard sidecars — or switch to <strong>XMP sidecar-only mode</strong> and never modify an original image. Customize source priority per field across EXIF, IPTC, and XMP (digiKam, Lightroom, Capture One, ACDSee, MS).</p>
           </article>
 
           <article class="feat-card" data-category="metadata">
@@ -1817,7 +1846,7 @@
               <span class="feat-cat">Metadata &amp; Safety</span>
             </div>
             <h3>Safe Sidecars, RAW &amp; Video</h3>
-            <p>RAW uses embedded JPEG previews (zero demosaicing); video opens in your OS player. Sidecar logic protects shared <code>photo.xmp</code> pairs from collisions.</p>
+            <p>RAW uses embedded JPEG previews (zero demosaicing); video opens in your OS player. Choose <code>photo.ext.xmp</code> or shared <code>photo.xmp</code> naming (Capture One / Lightroom) with automatic migration, and rotation or GPS-erase is safely refused on sidecar pairs that would conflict.</p>
           </article>
 
           <article class="feat-card" data-category="metadata">
@@ -1840,11 +1869,20 @@
 
           <article class="feat-card" data-category="ai">
             <div class="feat-top">
+              <span class="pill-icon pill-purple" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
+              <span class="feat-cat">AI, Maps &amp; Search</span>
+            </div>
+            <h3>Instant Search in Names, Keywords &amp; Text</h3>
+            <p>The search box matches <strong>keywords, titles, descriptions and , optionally, content that is AI analyzed</strong>.</p>
+          </article>
+
+          <article class="feat-card" data-category="ai">
+            <div class="feat-top">
               <span class="pill-icon pill-purple" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v4m18 0V5a2 2 0 0 0-2-2h-4M3 15v4a2 2 0 0 0 2 2h4m6 0h4a2 2 0 0 0 2-2v-4"/><circle cx="12" cy="10" r="3"/><path d="M7 21v-1a5 5 0 0 1 10 0v1"/></svg></span>
               <span class="feat-cat">AI, Maps &amp; Search</span>
             </div>
             <h3>Face Regions &amp; Optional Local AI</h3>
-            <p>Reads existing MWG/Microsoft/ACDSee regions even with AI off. Optional YuNet + SFace detection with People &amp; Faces views, unknown clustering, undoable merges, and non-face region preservation.</p>
+            <p>Reads existing MWG/Microsoft/ACDSee regions even with AI off. Optional YuNet + SFace detection with People &amp; Faces views, unknown clustering, undoable merges, non-face region preservation.</p>
           </article>
 
           <article class="feat-card" data-category="ai">
@@ -2059,7 +2097,7 @@
           </p>
           <ul class="check-list" style="margin-top: 1.1rem;">
             <li>Available in <strong>English</strong>, <strong>French</strong> and <strong>Spanish</strong>, and easily extendable (help appreciated)</li>
-            <li>Compatible with digiKam, Lightroom, ACDSee, and Windows Photos</li>
+            <li>Compatible with digiKam, Lightroom, Capture One, ACDSee, and Windows Photos</li>
             <li>Zero telemetry—check updates only if you opt in</li>
           </ul>
           <div class="disclaimer">
@@ -2267,6 +2305,26 @@
               <span>Rename pictures in batches and automatically insert author, date and time taken, counters, make replacements…</span>
             </figcaption>
           </figure>
+          
+          <figure class="gallery-card" data-lightbox="screenshots/shift_date_metadata_edition.jpg" data-title="Batch update shooting date" data-desc="Update the date taken of a selection of photos with a flexible bulk editor: for instance, shift existing datetimes if you forgot to set your camera's clock properly.">
+            <div class="gallery-thumb">
+              <img src="screenshots/shift_date_metadata_edition.jpg" alt="Batch update shooting date" loading="lazy">
+            </div>
+            <figcaption>
+              <strong>Batch update shooting date</strong>
+              <span>Update the date taken of a selection of photos with a flexible bulk editor: for instance, shift existing datetimes if you forgot to set your camera's clock properly.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="gallery-card" data-lightbox="screenshots/modify_shooting_metadata.jpg" data-title="Modify shooting metadata" data-desc="Also set or modify camera, lens, focal length so you can classify film, scanned photos or photos taken with manual non electronic lenses.">
+            <div class="gallery-thumb">
+              <img src="screenshots/modify_shooting_metadata.jpg" alt="Modify shooting metadata" loading="lazy">
+            </div>
+            <figcaption>
+              <strong>Modify shooting metadata</strong>
+              <span>Also set or modify camera, lens, focal length so you can classify film, scanned photos or photos taken with manual non electronic lenses.</span>
+            </figcaption>
+          </figure>
 
         </div>
       </div>
@@ -2313,7 +2371,14 @@
           <details class="faq-item">
             <summary>What file formats are supported?</summary>
             <div class="faq-body">
-              All common raster formats (JPEG, PNG, WebP, HEIC/HEIF…), RAW files from major manufacturers via their embedded previews, and videos (thumbnail + open in your OS player). Metadata is written inside JPEG/HEIC files, and into standard <code>.xmp</code> sidecars for RAW, PNG, and videos—compatible with other tools.
+              All common raster formats (JPEG, PNG, WebP, HEIC/HEIF…), RAW files from major manufacturers via their embedded previews, and videos (thumbnail + open in your OS player). Metadata is written inside JPEG/HEIC files, and into standard <code>.xmp</code> sidecars for RAW, PNG, and videos—compatible with other tools. Prefer not to touch the image files at all? The optional <strong>XMP sidecar-only mode</strong> writes exclusively to <code>.xmp</code> sidecars.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>My ratings don't show up in Capture One for RAW files — why?</summary>
+            <div class="faq-body">
+              By default photoboggan names sidecars <code>photo.ext.xmp</code> (e.g. <code>.ARW.xmp</code>) to avoid collisions between formats of the same photo, while Capture One expects <code>photo.xmp</code>. Switch <strong>Sidecar naming</strong> to <code>photo.xmp</code> in <strong>Settings → Metadata → XMP Sidecar</strong> — existing sidecars are migrated automatically on the next write.
             </div>
           </details>
 
