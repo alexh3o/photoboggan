@@ -225,8 +225,8 @@ function toggleFolderFold(key, expanded) {
   renderFolderTree({ fromCounts: true });
 }
 
-// Entries of the Folders menu (right-click on the "Folders" title, also appended to the "All photos" menu): fold every folder, or unfold the
-// ancestors of the folders holding the selected photos. Built each time a menu opens, since the selection changes.
+// Entries of the Folders menu (right-click on the "Folders" title, also appended to the "All photos" menu): fold every folder, unfold the
+// ancestors of the selected photos, toggle subfolder inclusion and empty-folder visibility, or import photos. Built each time a menu opens.
 export function foldersMenuItems() {
   const photos = host.getPhotos();
   const selectedIndices = host.getSelectedIndices();
@@ -254,6 +254,16 @@ export function foldersMenuItems() {
         renderFolderTree({ fromCounts: true });
       },
     },
+    {
+      label: t(host.getIncludeSubfolders() ? 'Do not include subfolders' : 'Include subfolders'),
+      onSelect: () => host.toggleIncludeSubfolders?.(),
+    },
+    {
+      label: t(showEmptyFolders ? 'Hide empty folders' : 'Show empty folders item'),
+      onSelect: () => setShowEmptyFolders(!showEmptyFolders),
+    },
+    { separator: true },
+    { label: t('Import photos…'), title: t('Import photos from a memory card or folder'), onSelect: () => host.openImport?.() },
   ];
 }
 
@@ -535,6 +545,14 @@ export function updateActiveFolderRows() {
   }
 }
 
+function setShowEmptyFolders(wanted) {
+  showEmptyFolders = wanted;
+  const emptyFoldersToggle = document.getElementById('show-empty-folders-toggle');
+  if (emptyFoldersToggle) emptyFoldersToggle.checked = showEmptyFolders;
+  localStorage.setItem('showEmptyFolders', String(showEmptyFolders));
+  refreshDiskFolders();
+}
+
 // ==========================================
 // INITIALIZATION
 // ==========================================
@@ -546,11 +564,7 @@ export function initFolderTree(hostCallbacks) {
 
   const emptyFoldersToggle = document.getElementById('show-empty-folders-toggle');
   emptyFoldersToggle.checked = showEmptyFolders;
-  emptyFoldersToggle.addEventListener('change', event => {
-    showEmptyFolders = event.target.checked;
-    localStorage.setItem('showEmptyFolders', String(showEmptyFolders));
-    refreshDiskFolders();
-  });
+  emptyFoldersToggle.addEventListener('change', event => setShowEmptyFolders(event.target.checked));
   if (showEmptyFolders) refreshDiskFolders();
 
   const folderCountsToggle = document.getElementById('show-folder-counts-toggle');

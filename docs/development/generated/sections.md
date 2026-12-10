@@ -91,13 +91,13 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L13–L113 | 101 | FIND THE RAW |
 | L114–L127 | 14 | INITIALIZATION |
 
-## src/folder-tree.js (614 lines)
+## src/folder-tree.js (628 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L18–L409 | 392 | FOLDER TREE & COUNTS |
-| L410–L537 | 128 | STICKY FOLDERS (pinned ancestors of the first visible row) |
-| L538–L614 | 77 | INITIALIZATION |
+| L18–L419 | 402 | FOLDER TREE & COUNTS |
+| L420–L555 | 136 | STICKY FOLDERS (pinned ancestors of the first visible row) |
+| L556–L628 | 73 | INITIALIZATION |
 
 ## src/format-filters.js (275 lines)
 
@@ -152,7 +152,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1357–L1630 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1631–L1802 | 172 | Open, close, and refresh API |
 
-## src/main.js (7073 lines)
+## src/main.js (7074 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -173,17 +173,17 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L4403–L4522 | 120 | BOUTONS VUES & SIDEBAR |
 | L4523–L4638 | 116 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
 | L4639–L5394 | 756 | TRI DES MINIATURES |
-| L5395–L5752 | 358 | MARQUAGE (note et couleur de la sélection) |
-| L5753–L5912 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
-| L5913–L5932 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
-| L5933–L5976 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
-| L5977–L5982 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
-| L5983–L6561 | 579 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
-| L6562–L6588 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
-| L6589–L6614 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L6615–L6803 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L6804–L7014 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L7015–L7073 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L5395–L5756 | 362 | MARQUAGE (note et couleur de la sélection) |
+| L5757–L5916 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
+| L5917–L5936 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
+| L5937–L5980 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
+| L5981–L5986 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
+| L5987–L6562 | 576 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
+| L6563–L6589 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
+| L6590–L6615 | 26 | FIND THE RAW (find-raw-mode.js) |
+| L6616–L6804 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L6805–L7015 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L7016–L7074 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 
@@ -204,7 +204,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L242–L728 | 487 | Écriture dans les fichiers |
 | L729–L897 | 169 | Changement de sélection et fermeture de l'application |
 
-## src/photo-actions.js (2211 lines)
+## src/photo-actions.js (2219 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -214,8 +214,8 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L536–L724 | 189 | SUPPRIMER, COPIER VERS, OUVRIR AVEC |
 | L725–L1226 | 502 | REDIMENSIONNER PAR LOT |
 | L1227–L1361 | 135 | VÉRIFICATION D'INTÉGRITÉ (rapport final) |
-| L1362–L2072 | 711 | MENUS CONTEXTUELS (miniatures, aperçu, plein écran et arborescence des dossiers) |
-| L2073–L2211 | 139 | MENU DES CHAMPS DE SAISIE |
+| L1362–L2080 | 719 | MENUS CONTEXTUELS (miniatures, aperçu, plein écran et arborescence des dossiers) |
+| L2081–L2219 | 139 | MENU DES CHAMPS DE SAISIE |
 
 ## src/preview-zoom.js (729 lines)
 

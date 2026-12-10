@@ -1986,10 +1986,18 @@ function openAllPhotosMenu(event, item) {
     menuHeader(t('All photos')),
     buildDuplicatesItem({ scope: { kind: 'all' }, label: t('All photos'), compareWithLibrary: false }),
   );
-  // Same entries as the right-click menu of the "Folders" title (built by main.js), below a separator.
+  // Same entries as the right-click menu of the "Folders" title (folder-tree.js), under a greyed "Folders" section header.
   const foldersItems = api.foldersMenuItems?.() ?? [];
   if (foldersItems.length) {
-    menu.append(menuSeparator(), ...foldersItems.map(entry => menuButton(entry.label, entry.onSelect, { title: entry.title, disabled: Boolean(entry.disabled) })));
+    menu.append(
+      menuSeparator(),
+      menuHeader(t('Folders')),
+      ...foldersItems.map(entry => (entry.separator
+        ? menuSeparator()
+        : entry.header
+          ? menuHeader(entry.header, entry.title)
+          : menuButton(entry.label, entry.onSelect, { title: entry.title, disabled: Boolean(entry.disabled) }))),
+    );
   }
   contextTarget = item;
   item.classList.add('context-target');

@@ -562,7 +562,7 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `export buildRawSearchState(photo, settings, timeKey)` · L40
 - `export rawNameMatches(photo, nameStem)` · L64 — Comparaison tolérante des noms (sans extension, casse ignorée) : l'un contient l'autre. Un nom de moins de 3 caractères ne compare rien.
 
-## src/folder-tree.js (27)
+## src/folder-tree.js (28)
 
 - `normalizeFolderKey(value)` · L16
 - `readFolderTreeExpanded()` · L36 — Saved list of unfolded folders, or null when nothing valid is saved (first launch): the roots then start unfolded, see `folderTreeInitializ…
@@ -580,17 +580,18 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `export selectFolder(path)` · L171
 - `toggleFolderInSelection(path)` · L189 — Ctrl+click on a folder: adds it to the selection, or removes it if already selected. Without a current folder, behaves like a plain click.
 - `toggleFolderFold(key, expanded)` · L218 — Folds / unfolds a folder row (its arrow, a double-click). `expanded`: whether the row is unfolded now. While the quick search filters the t…
-- `export foldersMenuItems()` · L230 — Entries of the Folders menu (right-click on the "Folders" title, also appended to the "All photos" menu): fold every folder, or unfold the
-- `export renderFolderTree({ fromCounts = false } = {})` · L261 — `fromCounts`: redraw that must not ask for the folder counts again (new counts have just arrived, or the text of the quick search changed).
-- `stickyFolderMetrics(row)` · L432 — Size of the rows of the tree: `height` of a row, `pitch` = distance between two rows (height + margin), `maxSlots` = pinned rows the panel …
-- `makeStickyFolderCopy(row)` · L440 — Copy of a real row for the layer. Its buttons leave the tab order (the real row is the one to reach by keyboard).
-- `updateStickyFolders()` · L449 — Draws the pinned rows for the current scroll position. Cheap enough to run on every scroll frame: a few binary searches, copies are reused.
-- `scheduleStickyFolders()` · L481
-- `indexStickyFolders()` · L490 — Called by every render of the tree: reads the structure of the new rows (depths, parent and end of each subtree), then draws the layer.
-- `revealFolderRow(row)` · L508 — Scrolls a row into view below the pinned rows that would otherwise hide it (`scroll-padding-top` is honoured by scrollIntoView).
-- `export revealActiveFolderRow()` · L516
-- `export updateActiveFolderRows()` · L521 — Updates `.active` in place on the existing tree rows and sticky copies during navigation without rebuilding the DOM or re-fetching counts.
-- `export initFolderTree(hostCallbacks)` · L541 — ==========================================
+- `export foldersMenuItems()` · L230 — Entries of the Folders menu (right-click on the "Folders" title, also appended to the "All photos" menu): fold every folder, unfold the
+- `export renderFolderTree({ fromCounts = false } = {})` · L271 — `fromCounts`: redraw that must not ask for the folder counts again (new counts have just arrived, or the text of the quick search changed).
+- `stickyFolderMetrics(row)` · L442 — Size of the rows of the tree: `height` of a row, `pitch` = distance between two rows (height + margin), `maxSlots` = pinned rows the panel …
+- `makeStickyFolderCopy(row)` · L450 — Copy of a real row for the layer. Its buttons leave the tab order (the real row is the one to reach by keyboard).
+- `updateStickyFolders()` · L459 — Draws the pinned rows for the current scroll position. Cheap enough to run on every scroll frame: a few binary searches, copies are reused.
+- `scheduleStickyFolders()` · L491
+- `indexStickyFolders()` · L500 — Called by every render of the tree: reads the structure of the new rows (depths, parent and end of each subtree), then draws the layer.
+- `revealFolderRow(row)` · L518 — Scrolls a row into view below the pinned rows that would otherwise hide it (`scroll-padding-top` is honoured by scrollIntoView).
+- `export revealActiveFolderRow()` · L526
+- `export updateActiveFolderRows()` · L531 — Updates `.active` in place on the existing tree rows and sticky copies during navigation without rebuilding the DOM or re-fetching counts.
+- `setShowEmptyFolders(wanted)` · L548
+- `export initFolderTree(hostCallbacks)` · L559 — ==========================================
 
 ## src/format-filters.js (9)
 
@@ -971,7 +972,7 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `export onMapAccessChanged()` · L184 — Mode hors ligne ou option « Afficher une carte » changés : effet immédiat, sans redémarrage.
 - `export initLocationPanel(options = {})` · L192 — `showToast` vient de main.js (message après la copie des coordonnées).
 
-## src/main.js (246)
+## src/main.js (247)
 
 - `keywordKey(text)` · L146
 - `photoUrl(photo)` · L159
@@ -1190,35 +1191,36 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `closeMarkingPickPopover()` · L5495
 - `isInfoTabVisible()` · L5530 — Le panneau Info compte comme « ouvert » quand il est affiché avec son onglet Info (le seul qui porte la section Marquage).
 - `updateMarkingPlacement()` · L5534
-- `reloadPhotosAfterRescan()` · L5600 — Reloads photos after a rescan. The folder tree is built from the full collection list: when filtered on a folder, reread it too so newly di…
-- `refreshAfterPausedScan()` · L5609 — After a pause, the photos read so far are added to the grid without the full reload (same in-place refresh as library sync).
-- `applyDeletedFolder(deletedPath, removedPaths)` · L5760 — Met à jour l'interface après la suppression d'un dossier (voir delete_folder) : photos retirées de la vue sans recharger la bibliothèque, d…
-- `deleteFolderToTrash(path, { permanent = false } = {})` · L5775 — Dossier de l'arborescence vers la corbeille, ou supprimé définitivement quand son support n'en a pas (`permanent`, détecté avant la confirm…
-- `renamePhotoOnDisk(photo, newName)` · L5798 — Renommage d'une photo (rename_photo) : même mise à jour de l'interface qu'un déplacement (chemin et nom changent, la sélection est retrouvé…
-- `undoSingleRename(moved, meta)` · L5838 — Reverts a single-file rename pushed onto the common undo stack.
-- `renameFolderOnDisk(path, newName)` · L5855 — Renommage d'un dossier de l'arborescence (rename_folder) : chemins des photos, dossiers créés ou dépliés, et dossier affiché suivent le nou…
-- `applyMovedPhotos(moved)` · L5888 — Met à jour l'interface après un déplacement. Les photos gardent leur objet (le chemin et le nom changent) pour que la sélection soit retrou…
-- `matchesLocationFilter(photo)` · L5919
-- `setLocationFilter(value, { apply = true } = {})` · L5925
-- `matchesAnalysisFilter(photo)` · L5942 — With the feature off the filter is ignored (its controls are hidden and the filter is reset by onSemanticChange).
-- `refreshAnalysedIds()` · L5947
-- `setAnalysisFilter(value, { apply = true } = {})` · L5959
-- `removePhotosFromLibrary(paths, { keepSelection = false } = {})` · L5988 — ==========================================
-- `getSelectedPhotos()` · L6315
-- `setPhotoGridVisible(visible)` · L6496 — Grille des photos masquée pendant que la vue Personnes ou la vue de gestion des visages l'occupe.
-- `thumbnailUrlFor(sourcePath, isWanted = ()` · L6507 — URL d'affichage de la miniature d'une photo (vignettes des personnes et des visages) : cache d'abord, sinon génération côté Rust ;
-- `notifyTempLeftovers(changes)` · L6815
-- `canRunLibrarySync()` · L6832
-- `syncLibraryWithDisk()` · L6834
-- `requestLibrarySync()` · L6856
-- `runRequestedSync()` · L6861
-- `refreshLibraryAfterSync(changes)` · L6869 — Recharge la liste depuis la base sans remonter la grille ni perdre la sélection (retrouvée par chemin).
-- `restorePanelsVisibility()` · L6914
-- `restoreStartupFolder()` · L6945 — Ouverture sur le dernier dossier de l'arbre (Paramètres > Général). Le dossier n'est repris que s'il figure encore dans l'arbre
-- `sendInternetAllowed()` · L6986
-- `setOfflineMode(offline)` · L6989
-- `sendVerifyMoves()` · L7006
-- `refreshStorageLocationUI()` · L7018 — ==========================================
+- `setIncludeSubfolders(wanted)` · L5583
+- `reloadPhotosAfterRescan()` · L5602 — Reloads photos after a rescan. The folder tree is built from the full collection list: when filtered on a folder, reread it too so newly di…
+- `refreshAfterPausedScan()` · L5611 — After a pause, the photos read so far are added to the grid without the full reload (same in-place refresh as library sync).
+- `applyDeletedFolder(deletedPath, removedPaths)` · L5764 — Met à jour l'interface après la suppression d'un dossier (voir delete_folder) : photos retirées de la vue sans recharger la bibliothèque, d…
+- `deleteFolderToTrash(path, { permanent = false } = {})` · L5779 — Dossier de l'arborescence vers la corbeille, ou supprimé définitivement quand son support n'en a pas (`permanent`, détecté avant la confirm…
+- `renamePhotoOnDisk(photo, newName)` · L5802 — Renommage d'une photo (rename_photo) : même mise à jour de l'interface qu'un déplacement (chemin et nom changent, la sélection est retrouvé…
+- `undoSingleRename(moved, meta)` · L5842 — Reverts a single-file rename pushed onto the common undo stack.
+- `renameFolderOnDisk(path, newName)` · L5859 — Renommage d'un dossier de l'arborescence (rename_folder) : chemins des photos, dossiers créés ou dépliés, et dossier affiché suivent le nou…
+- `applyMovedPhotos(moved)` · L5892 — Met à jour l'interface après un déplacement. Les photos gardent leur objet (le chemin et le nom changent) pour que la sélection soit retrou…
+- `matchesLocationFilter(photo)` · L5923
+- `setLocationFilter(value, { apply = true } = {})` · L5929
+- `matchesAnalysisFilter(photo)` · L5946 — With the feature off the filter is ignored (its controls are hidden and the filter is reset by onSemanticChange).
+- `refreshAnalysedIds()` · L5951
+- `setAnalysisFilter(value, { apply = true } = {})` · L5963
+- `removePhotosFromLibrary(paths, { keepSelection = false } = {})` · L5992 — ==========================================
+- `getSelectedPhotos()` · L6316
+- `setPhotoGridVisible(visible)` · L6497 — Grille des photos masquée pendant que la vue Personnes ou la vue de gestion des visages l'occupe.
+- `thumbnailUrlFor(sourcePath, isWanted = ()` · L6508 — URL d'affichage de la miniature d'une photo (vignettes des personnes et des visages) : cache d'abord, sinon génération côté Rust ;
+- `notifyTempLeftovers(changes)` · L6816
+- `canRunLibrarySync()` · L6833
+- `syncLibraryWithDisk()` · L6835
+- `requestLibrarySync()` · L6857
+- `runRequestedSync()` · L6862
+- `refreshLibraryAfterSync(changes)` · L6870 — Recharge la liste depuis la base sans remonter la grille ni perdre la sélection (retrouvée par chemin).
+- `restorePanelsVisibility()` · L6915
+- `restoreStartupFolder()` · L6946 — Ouverture sur le dernier dossier de l'arbre (Paramètres > Général). Le dossier n'est repris que s'il figure encore dans l'arbre
+- `sendInternetAllowed()` · L6987
+- `setOfflineMode(offline)` · L6990
+- `sendVerifyMoves()` · L7007
+- `refreshStorageLocationUI()` · L7019 — ==========================================
 
 ## src/map-config.js (5)
 
@@ -1485,15 +1487,15 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `confirmAndDeleteFolder(path)` · L1888 — Supprime un dossier de l'arborescence : première confirmation habituelle,
 - `openFolderMenu(event, folderItem)` · L1924 — Menu de l'arborescence des dossiers (clic droit sur un dossier suivi ou l'un de ses sous-dossiers).
 - `openAllPhotosMenu(event, item)` · L1979 — Menu de « Toutes les photos » (tête de l'arborescence) : la recherche de doublons sur toute la photothèque.
-- `export openContextMenuAt(event, items)` · L2002 — Menu contextuel pour les autres modules (ex. section Personnes, faces-panel.js) : `items` = [{ label, onSelect, danger, title, disabled, sh…
-- `showContextMenu(menu, event)` · L2018 — Affiche le menu au curseur (sans sortir de la fenêtre) et installe les écouteurs qui le ferment.
-- `findTargetPhoto(target)` · L2041 — Détermine l'index et l'origine du clic (grille ou vue directe aperçu/plein écran).
-- `isTextField(field)` · L2077
-- `fieldExtraItems(field)` · L2080 — Lignes propres à certains champs (le menu de base est le même partout) : appel d'un bouton voisin, ou champ vidé.
-- `pasteIntoField(field)` · L2103 — Coller : le texte vient du presse-papiers de l'OS (commande Rust), puis est inséré comme une frappe (annulable avec Annuler).
-- `openTextFieldMenu(event, field)` · L2116 — Menu d'un champ de saisie texte. Le menu prend le focus : chaque action le rend au champ et rétablit la sélection d'avant l'ouverture.
-- `onContextMenu(event)` · L2145 — Remplace le menu contextuel du navigateur
-- `export initPhotoActions(options)` · L2192 — options : getPhotos(), getSelectedIndices(), selectOnly(index), removePhotos(paths), showToast(message, isWriting), rescanFolder(path), che…
+- `export openContextMenuAt(event, items)` · L2010 — Menu contextuel pour les autres modules (ex. section Personnes, faces-panel.js) : `items` = [{ label, onSelect, danger, title, disabled, sh…
+- `showContextMenu(menu, event)` · L2026 — Affiche le menu au curseur (sans sortir de la fenêtre) et installe les écouteurs qui le ferment.
+- `findTargetPhoto(target)` · L2049 — Détermine l'index et l'origine du clic (grille ou vue directe aperçu/plein écran).
+- `isTextField(field)` · L2085
+- `fieldExtraItems(field)` · L2088 — Lignes propres à certains champs (le menu de base est le même partout) : appel d'un bouton voisin, ou champ vidé.
+- `pasteIntoField(field)` · L2111 — Coller : le texte vient du presse-papiers de l'OS (commande Rust), puis est inséré comme une frappe (annulable avec Annuler).
+- `openTextFieldMenu(event, field)` · L2124 — Menu d'un champ de saisie texte. Le menu prend le focus : chaque action le rend au champ et rétablit la sélection d'avant l'ouverture.
+- `onContextMenu(event)` · L2153 — Remplace le menu contextuel du navigateur
+- `export initPhotoActions(options)` · L2200 — options : getPhotos(), getSelectedIndices(), selectOnly(index), removePhotos(paths), showToast(message, isWriting), rescanFolder(path), che…
 
 ## src/place-search.js (5)
 

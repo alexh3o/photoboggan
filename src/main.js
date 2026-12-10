@@ -5580,22 +5580,24 @@ keywordFilterSuggest = createFilterSuggest({
 document.getElementById('filename-filter-input').addEventListener('keydown', event => {
   if (event.key === 'Enter') { event.preventDefault(); addFilenameFilter(event.target.value, event.altKey); }
 });
-document.getElementById('recursive-folder-toggle').checked = includeSubfolders;
-document.getElementById('recursive-folder-toggle').addEventListener('change', async event => {
-  const wanted = event.target.checked;
+async function setIncludeSubfolders(wanted) {
+  const toggle = document.getElementById('recursive-folder-toggle');
   if (hasSelectionEdits() && (await resolvePendingSelection([])) === 'cancel') {
-    event.target.checked = includeSubfolders;
+    if (toggle) toggle.checked = includeSubfolders;
     return;
   }
   abandonRawSearch(); // la recherche du RAW impose les sous-dossiers : changer l'option la termine
   abandonSemanticSearch(); // the scope of a "view" search would no longer match what is shown
   includeSubfolders = wanted;
   currentPhotoPage = 0; // the scope changed: first page
-  event.target.checked = wanted;
+  if (toggle) toggle.checked = wanted;
   localStorage.setItem('includeSubfolders', String(includeSubfolders));
   renderFolderTree({ fromCounts: true });
   loadPhotos({ catalogChanged: false });
-});
+}
+const recursiveFolderToggle = document.getElementById('recursive-folder-toggle');
+recursiveFolderToggle.checked = includeSubfolders;
+recursiveFolderToggle.addEventListener('change', event => setIncludeSubfolders(event.target.checked));
 // Reloads photos after a rescan. The folder tree is built from the full collection list: when filtered on a folder, reread it too so newly discovered subfolders appear.
 async function reloadPhotosAfterRescan() {
   if (currentFolderFilter !== null) {
@@ -5619,6 +5621,8 @@ initFolderTree({
   getExtraFolderFilters: () => extraFolderFilters,
   setExtraFolderFilters: list => { extraFolderFilters = list; },
   getIncludeSubfolders: () => includeSubfolders,
+  toggleIncludeSubfolders: () => setIncludeSubfolders(!includeSubfolders),
+  openImport: () => openImportView(),
   setCurrentPhotoPage: page => { currentPhotoPage = page; },
   getFolderTreePhotos: () => folderTreePhotos,
   getLoadedPhotos: () => loadedPhotos,
@@ -6061,11 +6065,8 @@ initBatchRename({
 });
 
 initPhotoActions({
-  // "Collapse all" / "Expand to the selected photo" entries, shared by the Folders title menu and the "All photos" menu (photo-actions.js).
-  foldersMenuItems: () => [
-    ...foldersMenuItems(),
-    { label: t('Import photos…'), title: t('Import photos from a memory card or folder'), onSelect: () => openImportView() },
-  ],
+  // Entries shared by the Folders title menu and the "All photos" menu (folder-tree.js / photo-actions.js).
+  foldersMenuItems,
   openImport: options => openImportView(options),
   // "Turn" submenu (lossless rotation, see rotatePhotos): only the HEIC / HEIF and videos of the targets are left out.
   isRotatablePath,

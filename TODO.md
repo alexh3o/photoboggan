@@ -19,7 +19,7 @@
 - [x] *feat* `UI`: specific info panel display when multiple photos are selected
 - [x] *feat* `grid`: add chronological scrollbar
 - [ ] *feat* `shortcuts`: add a shortcut to toggle 'include subfolders'
-- [ ] *refactor* `faces`: immediately write faces to file when they're added outside of faces review
+- [x] *refactor* `faces`: immediately write faces to file when they're added outside of faces review
 - [x] *chore* `dev`: shortcut dashboard document with exhaustive list, editing and import export
 
 ## 💡 Ideas / Longer term / On hold / Secondary
