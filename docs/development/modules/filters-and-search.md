@@ -1,4 +1,4 @@
-<!-- verified: 3b02dca | sources: src/shooting-filters.js, src/format-filters.js, src/author-filters.js, src/filter-suggest.js, src/filter-tags.js, src/find-raw.js, src/find-raw-mode.js, src/raw-settings.js, src/histogram.js, src/date-filter.js, src/main.js, src-tauri/src/db.rs -->
+<!-- verified: f6de12b | sources: src/shooting-filters.js, src/format-filters.js, src/author-filters.js, src/filter-suggest.js, src/filter-tags.js, src/find-raw.js, src/find-raw-mode.js, src/raw-settings.js, src/histogram.js, src/date-filter.js, src/main.js, src-tauri/src/db.rs -->
 
 # Filters and search (sidebar filters, SQL prefilter, "Find the RAW", histogram)
 
