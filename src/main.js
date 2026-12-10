@@ -6767,6 +6767,7 @@ initTimelineScrubber({
   getPhotoLayouts: () => photoLayouts,
   getLayoutContentHeight: () => layoutContentHeight,
   getSortKey: () => sortKey,
+  getSortOrder: () => sortOrder,
   photoModifiedTime,
   isChronologicalSort: () => (sortKey === 'taken' || sortKey === 'modified')
     && !isListGridSortActive()

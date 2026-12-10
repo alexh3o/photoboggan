@@ -30,6 +30,7 @@ let toggleInput = null;
 
 let activeTier = 'year-month';
 let activeSortKey = 'taken';
+let activeSortOrder = 'desc';
 let cachedContentHeight = 0;
 let cachedTrackHeight = 0;
 let cachedUsableHeight = 1;
@@ -173,7 +174,7 @@ function formatL1Label(sample, tier, multiYear, prevYear) {
   return fmtDayMonthShort.format(new Date(sample.epochDay * MS_PER_DAY));
 }
 
-function buildTransitions(samples, tier, multiYear, unknownStartY) {
+function buildTransitions(samples, tier, multiYear, unknownStartY, isDesc) {
   const l1 = [];
   const l2 = [];
   let lastL1Key = null;
@@ -202,10 +203,15 @@ function buildTransitions(samples, tier, multiYear, unknownStartY) {
       l1.push({ key: l1Key, y: s.y, label: formatL1Label(s, tier, multiYear, prevL1Year), unknown: false });
       lastL1Key = l1Key;
       prevL1Year = s.year;
+    } else if (isDesc) {
+      // In descending order, the chronological start of a period is its last (oldest) row.
+      l1[l1.length - 1].y = s.y;
     }
     if (l2Key !== lastL2Key) {
       l2.push({ key: l2Key, y: s.y });
       lastL2Key = l2Key;
+    } else if (isDesc) {
+      l2[l2.length - 1].y = s.y;
     }
   }
 
@@ -369,6 +375,7 @@ export function refreshTimelineScrubber() {
 
   const hasOverflow = contentHeight > grid.clientHeight + 2 || pager.count > 1;
   activeSortKey = host.getSortKey();
+  activeSortOrder = host.getSortOrder ? host.getSortOrder() : 'desc';
   const { samples, unknownStartY } = hasOverflow
     ? collectSamples(photos, layouts, activeSortKey)
     : { samples: [], unknownStartY: null };
@@ -393,7 +400,7 @@ export function refreshTimelineScrubber() {
   cachedUnknownStartY = unknownStartY;
   const { tier, multiYear } = chooseTier(samples);
   activeTier = tier;
-  const { l1, l2 } = buildTransitions(samples, tier, multiYear, unknownStartY);
+  const { l1, l2 } = buildTransitions(samples, tier, multiYear, unknownStartY, activeSortOrder === 'desc');
   cachedL1 = l1;
   cachedL2 = l2;
   renderMarks();
@@ -632,7 +639,7 @@ export function initTimelineScrubber(deps) {
     if (visible) {
       const { tier, multiYear } = chooseTier(cachedSamples);
       activeTier = tier;
-      const { l1, l2 } = buildTransitions(cachedSamples, tier, multiYear, cachedUnknownStartY);
+      const { l1, l2 } = buildTransitions(cachedSamples, tier, multiYear, cachedUnknownStartY, activeSortOrder === 'desc');
       cachedL1 = l1;
       cachedL2 = l2;
       renderMarks();

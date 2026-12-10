@@ -1198,18 +1198,18 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `getSelectedPhotos()` · L6309
 - `setPhotoGridVisible(visible)` · L6490 — Grille des photos masquée pendant que la vue Personnes ou la vue de gestion des visages l'occupe.
 - `thumbnailUrlFor(sourcePath, isWanted = ()` · L6501 — URL d'affichage de la miniature d'une photo (vignettes des personnes et des visages) : cache d'abord, sinon génération côté Rust ;
-- `notifyTempLeftovers(changes)` · L6800
-- `canRunLibrarySync()` · L6817
-- `syncLibraryWithDisk()` · L6819
-- `requestLibrarySync()` · L6841
-- `runRequestedSync()` · L6846
-- `refreshLibraryAfterSync(changes)` · L6854 — Recharge la liste depuis la base sans remonter la grille ni perdre la sélection (retrouvée par chemin).
-- `restorePanelsVisibility()` · L6899
-- `restoreStartupFolder()` · L6930 — Ouverture sur le dernier dossier de l'arbre (Paramètres > Général). Le dossier n'est repris que s'il figure encore dans l'arbre
-- `sendInternetAllowed()` · L6971
-- `setOfflineMode(offline)` · L6974
-- `sendVerifyMoves()` · L6991
-- `refreshStorageLocationUI()` · L7003 — ==========================================
+- `notifyTempLeftovers(changes)` · L6801
+- `canRunLibrarySync()` · L6818
+- `syncLibraryWithDisk()` · L6820
+- `requestLibrarySync()` · L6842
+- `runRequestedSync()` · L6847
+- `refreshLibraryAfterSync(changes)` · L6855 — Recharge la liste depuis la base sans remonter la grille ni perdre la sélection (retrouvée par chemin).
+- `restorePanelsVisibility()` · L6900
+- `restoreStartupFolder()` · L6931 — Ouverture sur le dernier dossier de l'arbre (Paramètres > Général). Le dossier n'est repris que s'il figure encore dans l'arbre
+- `sendInternetAllowed()` · L6972
+- `setOfflineMode(offline)` · L6975
+- `sendVerifyMoves()` · L6992
+- `refreshStorageLocationUI()` · L7004 — ==========================================
 
 ## src/map-config.js (5)
 
@@ -1904,31 +1904,31 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 
 ## src/timeline-scrubber.js (25)
 
-- `ensureFormatters()` · L56
-- `capitalize(text)` · L67
-- `isoMondayEpochDay(epochDay)` · L72
-- `createDayCache()` · L78 — Fast date extraction without creating Date objects in tight loops for 'taken'.
-- `extractPhotoDate(photo, sortKey, toEpochDay)` · L90
-- `collectSamples(photos, layouts, sortKey)` · L114
-- `chooseTier(samples)` · L138
-- `formatL1Label(sample, tier, multiYear, prevYear)` · L160
-- `buildTransitions(samples, tier, multiYear, unknownStartY)` · L176
-- `measureTrack()` · L218
-- `toTrackY(gridY)` · L224
-- `renderMarks()` · L230
-- `setVisibility(nextVisible)` · L328
-- `export isTimelineScrubberVisible()` · L344
-- `export refreshTimelineScrubber()` · L348
-- `export syncTimelineScrubberScroll()` · L404
-- `export syncTimelineScrubberPager()` · L415
-- `photoAtY(targetY)` · L429
-- `formatHoverLabel(photo, tier, sortKey)` · L443
-- `ratioFromClientY(clientY)` · L464
-- `updateHoverAt(clientY)` · L473
-- `hideHover()` · L493
-- `scheduleScrollToRatio(ratio)` · L500
-- `export toggleTimelineScrollbar({ fromShortcut = false } = {})` · L513
-- `export initTimelineScrubber(deps)` · L525
+- `ensureFormatters()` · L57
+- `capitalize(text)` · L68
+- `isoMondayEpochDay(epochDay)` · L73
+- `createDayCache()` · L79 — Fast date extraction without creating Date objects in tight loops for 'taken'.
+- `extractPhotoDate(photo, sortKey, toEpochDay)` · L91
+- `collectSamples(photos, layouts, sortKey)` · L115
+- `chooseTier(samples)` · L139
+- `formatL1Label(sample, tier, multiYear, prevYear)` · L161
+- `buildTransitions(samples, tier, multiYear, unknownStartY, isDesc)` · L177
+- `measureTrack()` · L224
+- `toTrackY(gridY)` · L230
+- `renderMarks()` · L236
+- `setVisibility(nextVisible)` · L334
+- `export isTimelineScrubberVisible()` · L350
+- `export refreshTimelineScrubber()` · L354
+- `export syncTimelineScrubberScroll()` · L411
+- `export syncTimelineScrubberPager()` · L422
+- `photoAtY(targetY)` · L436
+- `formatHoverLabel(photo, tier, sortKey)` · L450
+- `ratioFromClientY(clientY)` · L471
+- `updateHoverAt(clientY)` · L480
+- `hideHover()` · L500
+- `scheduleScrollToRatio(ratio)` · L507
+- `export toggleTimelineScrollbar({ fromShortcut = false } = {})` · L520
+- `export initTimelineScrubber(deps)` · L532
 
 ## src/titlebar.js (1)
 
