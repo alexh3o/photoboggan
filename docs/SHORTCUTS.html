@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photoboggan — Keyboard &amp; mouse shortcuts</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --fg: #1c1e21;
+    --muted: #6b7280;
+    --border: #d8dce1;
+    --head: #e8ebf0;
+    --accent: #2563eb;
+    --row-alt: #eef1f5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 1.5rem 2rem 3rem;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.45;
+  }
+  header h1 { margin: 0 0 .25rem; font-size: 1.5rem; }
+  header p { margin: .15rem 0; color: var(--muted); }
+  header .meta { font-weight: 600; color: var(--fg); }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: center;
+    margin: 1rem 0 .75rem;
+  }
+  .toolbar input[type="search"] {
+    flex: 1 1 16rem;
+    padding: .45rem .6rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: .95rem;
+    background: #fff;
+    color: var(--fg);
+  }
+  .toolbar .count { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+  .toolbar .status { color: var(--accent); font-size: .85rem; }
+  .toolbar button {
+    padding: .45rem .7rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font-size: .9rem;
+  }
+  .toolbar button:hover { background: var(--head); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border: 1px solid var(--border);
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: .45rem .6rem;
+    text-align: left;
+    vertical-align: top;
+    font-size: .92rem;
+  }
+  thead th {
+    background: var(--head);
+    position: sticky;
+    top: 0;
+    user-select: none;
+  }
+  thead th.sortable { cursor: pointer; }
+  thead th.sortable:hover { background: #dde3ec; }
+  thead th .arrow { color: var(--accent); font-size: .8rem; }
+  thead th.filters input {
+    width: 100%;
+    padding: .3rem .45rem;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: .85rem;
+    background: #fff;
+    color: var(--fg);
+  }
+  tbody tr:nth-child(even) { background: var(--row-alt); }
+  tbody tr.hidden { display: none; }
+  td.key { white-space: nowrap; font-family: Consolas, "Courier New", monospace; font-weight: 600; }
+  td.domain { white-space: nowrap; }
+  .badge {
+    display: inline-block;
+    padding: .1rem .5rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+  }
+  .badge.keyboard { background: #dbeafe; color: #1d4ed8; }
+  .badge.mouse { background: #fef3c7; color: #92400e; }
+  td.details { color: var(--muted); }
+  .empty { padding: 1rem; text-align: center; color: var(--muted); }
+  kbd {
+    display: inline-block;
+    padding: .05rem .4rem;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: #fff;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: .85rem;
+  }
+  footer { margin-top: 1rem; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Photoboggan — Keyboard &amp; mouse shortcuts</h1>
+  <p class="meta">Generated on December 10, 2026 — Photoboggan version 0.9.1</p>
+  <p>Complete list of keyboard shortcuts and mouse actions (with Alt / Ctrl / Shift modifiers), as shown by the in-app shortcuts guide (key <kbd>G</kbd>). Source: <code>src/guide.js</code> and <code>src/locales/en.json</code>.</p>
+  <p>Editable companion file: <code>docs/SHORTCUTS.md</code> (same table in Markdown). Use <strong>Export .md</strong> to download it, edit it in any text editor, then <strong>Load .md…</strong> to load it back into this table.</p>
+</header>
+
+<div class="toolbar">
+  <input type="search" id="global-search" placeholder="Search in all columns… (e.g. “rate”, “fullscreen”, “ctrl click”)" aria-label="Search in all columns">
+  <span class="count" id="row-count"></span>
+  <button type="button" id="export-md" title="Download the table as an editable Markdown file">Export .md</button>
+  <button type="button" id="load-md" title="Load a Markdown table file (same format as the export)">Load .md…</button>
+  <input type="file" id="md-file" accept=".md,.markdown,.txt,text/markdown" hidden>
+  <button type="button" id="reset">Reset filters &amp; sort</button>
+  <span class="status" id="io-status"></span>
+</div>
+
+<table id="shortcuts-table">
+  <thead>
+    <tr id="header-row">
+      <th class="sortable" data-col="0">Domain <span class="arrow"></span></th>
+      <th class="sortable" data-col="1">Key / modifier + click <span class="arrow"></span></th>
+      <th class="sortable" data-col="2">Context <span class="arrow"></span></th>
+      <th class="sortable" data-col="3">Action <span class="arrow"></span></th>
+      <th class="sortable" data-col="4">Details <span class="arrow"></span></th>
+    </tr>
+    <tr class="filters">
+      <th><input type="search" data-col="0" placeholder="Filter…" aria-label="Filter domain"></th>
+      <th><input type="search" data-col="1" placeholder="Whole key: “i”, “ctrl”, “ctrl c”…" aria-label="Filter key (whole keys only)"></th>
+      <th><input type="search" data-col="2" placeholder="Filter…" aria-label="Filter context"></th>
+      <th><input type="search" data-col="3" placeholder="Filter…" aria-label="Filter action"></th>
+      <th><input type="search" data-col="4" placeholder="Filter…" aria-label="Filter details"></th>
+    </tr>
+  </thead>
+  <tbody id="shortcuts-body"></tbody>
+</table>
+<p class="empty" id="empty-message" hidden>No shortcut matches the current filters.</p>
+
+<footer>
+  <p>Click a column header to sort by it (click again to reverse). The filter boxes under the headers and the global search box combine: a row is shown only if it matches every active filter. Search is case- and accent-insensitive and supports several words (all must match). In the <strong>Key</strong> column, matching is by <em>whole key</em>: “i” matches only the standalone <kbd>I</kbd> key, not “Alt + Click”; “ctrl c” or “ctrl+c” matches “Ctrl + C”. The other columns and the global search use substring matching.</p>
+  <p>To update the list, edit <code>docs/SHORTCUTS.md</code> (or download it with <strong>Export .md</strong>), then load it back with <strong>Load .md…</strong> — the table is rebuilt from the file.</p>
+</footer>
+
+<script>
+"use strict";
+
+// Photoboggan 0.9.1 — generated 2026-12-10 from src/guide.js (src/locales/en.json).
+// Row: [domain, key, context, action, details]
+// Editable source: docs/SHORTCUTS.md — "Export .md" downloads it, "Load .md…" loads it back.
+let ROWS = [
+  // Photos and selection
+  ["Mouse",    "Ctrl + Click",          "Photos and selection",  "Add a photo to the selection", ""],
+  ["Mouse",    "Shift + Click",         "Photos and selection",  "Select from the last click", ""],
+  ["Keyboard", "Ctrl + A",              "Photos and selection",  "Select all / none", "Not in compare mode"],
+  ["Keyboard", "Alt + PageUp / Alt + PageDown", "Photos and selection", "Previous / next page of photos", "Only when the view holds more photos than the loading limit"],
+  ["Keyboard", "0 – 5",                 "Photos and selection",  "Rate", "0 removes the rating"],
+  ["Keyboard", "6 7 8 9",               "Photos and selection",  "Color label", "Red, yellow, green, blue. Same key again: remove the color"],
+  ["Keyboard", "Shift + P  Shift + X",  "Photos and selection",  "Pick or reject", "Same key again: remove the flag. Enable it in Settings > Metadata"],
+  ["Keyboard", "Alt + 0 – 9",           "Photos and selection",  "Rate or color, then next photo", "Fullscreen or a single selected photo"],
+  ["Keyboard", "DEL",                   "Photos and selection",  "Delete", ""],
+  ["Keyboard", "F2",                    "Photos and selection",  "Rename…", "One photo: its new name. Several photos: batch rename"],
+  ["Keyboard", "C",                     "Photos and selection",  "Copy to…", ""],
+  ["Keyboard", "Ctrl + C",              "Photos and selection",  "Copy to clipboard", ""],
+  ["Keyboard", "S",                     "Photos and selection",  "Resize…", ""],
+  ["Keyboard", "Ctrl + R / Shift + R",  "Photos and selection",  "Turn right / left", "Lossless: only the orientation tag changes (not for HEIC, HEIF and videos)"],
+  ["Keyboard", "Ctrl + Z",              "Grid and fullscreen",   "Undo the last change", "Rating, color, pick flag, rotation, rename or face region; up to 20 changes back. The Faces view has its own undo"],
+  ["Keyboard", "Ctrl + U",              "Photos and selection",  "Undo history", "Lists the last changes (up to 20) and lets you undo them step by step. Shows the Faces history in the Faces view"],
+  ["Keyboard", "E",                     "Photos and selection",  "Show in file explorer", ""],
+  ["Keyboard", "O",                     "Photos and selection",  "Open with the first program", "Settings > Open with"],
+  ["Keyboard", "J",                     "Photos and selection",  "Information Sheet", ""],
+  // Mouse
+  ["Mouse",    "Right-click",           "Grid",                  "Context menu", "Info, delete, copy and more"],
+  ["Mouse",    "Double-click",          "Grid",                  "Open in fullscreen", ""],
+  ["Mouse",    "Shift + Drag",          "Library tree",          "Move to a folder of the tree", ""],
+  ["Mouse",    "Ctrl + Drag",           "Library tree",          "Copy to a folder of the tree", ""],
+  ["Mouse",    "Ctrl + Wheel",          "Fullscreen",            "Zoom around the cursor", ""],
+  ["Mouse",    "Shift + Click",         "Filters",               "Open a filter group, keeping the others open", "Without Shift, a click opens the group and closes the others"],
+  // Filters
+  ["Keyboard", "Shift + K",             "Filters",               "Go to the keyword filter", "Opens the library panel and the Keywords / Name group"],
+  ["Keyboard", "Alt + Enter",           "Filters",               "Exclude the chosen value instead of including it", "Keywords, people, camera, lens, format: in the suggestion list. File name: Alt+Enter"],
+  ["Mouse",    "Alt + Click",           "Filters",               "Exclude the chosen value instead of including it", "Keywords, people, camera, lens, format: in the suggestion list. File name: Alt+Enter"],
+  ["Keyboard", "Shift + Enter",         "Filters",               "Include a keyword and its children", "In the keyword filter list (adds \"~\"). Alt+Shift: exclude the keyword and its children. Right-click a chip to toggle"],
+  ["Mouse",    "Shift + Click",         "Filters",               "Include a keyword and its children", "In the keyword filter list (adds \"~\"). Alt+Shift: exclude the keyword and its children. Right-click a chip to toggle"],
+  ["Keyboard", "Ctrl + Enter",          "Filters",               "Filter on a keyword alone (without its children)", "Keyword filter: ignores the Settings > Metadata children option. Ctrl+Alt: exclude the keyword alone"],
+  ["Mouse",    "Ctrl + Click",          "Filters",               "Filter on a keyword alone (without its children)", "Keyword filter: ignores the Settings > Metadata children option. Ctrl+Alt: exclude the keyword alone"],
+  ["Mouse",    "Right-click",           "Filters",               "Include / exclude a filter chip", "An excluded chip starts with \"-\" and has faded colors"],
+  ["Mouse",    "Middle-click",          "Filters",               "Remove a filter chip", "Open group or folded line"],
+  ["Mouse",    "Click / Ctrl + Click / Alt + Click", "Info panel", "Filter on a keyword of the photo", "Ctrl+click: add it to the filter; Alt+click: exclude it"],
+  // Preview and comparison
+  ["Keyboard", "← / →",                 "Preview and fullscreen", "Previous / next photo", ""],
+  ["Keyboard", "+ / -",                 "Preview and comparison", "Zoom in / out", ""],
+  ["Keyboard", "*",                     "Preview and comparison", "Actual size (1:1) / fit to window", ""],
+  ["Keyboard", "Z",                     "Preview and fullscreen", "Actual size (1:1) while the key is held", "Move the mouse to pan, wheel to change the zoom. Releasing the key brings back the previous zoom"],
+  ["Keyboard", "X",                     "Preview and comparison", "Compare mode: on/off", ""],
+  ["Mouse",    "Click",                 "Preview and comparison", "Compare: select a photo", "To rate, color or delete it"],
+  ["Keyboard", "A",                     "Preview and comparison", "Compare: select all photos", "Press again to clear"],
+  // Panels (show / hide)
+  ["Keyboard", "N",                     "Panels (show / hide)",  "Library panel", ""],
+  ["Keyboard", "P",                     "Panels (show / hide)",  "Preview", ""],
+  ["Keyboard", "M",                     "Panels (show / hide)",  "Map panel", ""],
+  ["Keyboard", "L",                     "Panels (show / hide)",  "List panel", ""],
+  ["Keyboard", "I",                     "Panels (show / hide)",  "Info panel", ""],
+  ["Keyboard", "K",                     "Panels (show / hide)",  "Keywords panel", ""],
+  ["Keyboard", "D",                     "Normal view",           "Description panel", ""],
+  ["Keyboard", "T",                     "Panels (show / hide)",  "Toolbar", ""],
+  // Metadata
+  ["Keyboard", "Alt + K",               "Metadata",              "Type a keyword for the selection", "Opens the Keywords tab and its input"],
+  ["Keyboard", "Alt + D",               "Metadata",              "Edit the title of the selection", "Opens the Description tab, cursor in the title"],
+  ["Keyboard", "Ctrl + K",              "Metadata",              "Keywords: all or assigned to the selection", ""],
+  ["Keyboard", "Ctrl + I",              "Info panel",            "Info: selection summary or active photo", "When several photos are selected"],
+  ["Keyboard", "Ctrl + Enter",          "Metadata",              "Write the pending changes to the files", "Keywords, title and description"],
+  // Fullscreen
+  ["Keyboard", "F",                     "Fullscreen",            "Enter / leave fullscreen", ""],
+  ["Keyboard", "D",                     "Fullscreen",            "Photo information", ""],
+  ["Keyboard", "R",                     "Fullscreen",            "Rating bar", ""],
+  ["Keyboard", "F10",                   "Fullscreen",            "Start or stop the slideshow", "Fullscreen or grid; on the selection if it holds several photos"],
+  ["Keyboard", "Space",                 "Fullscreen",            "Pause / resume the slideshow", ""],
+  // Faces
+  ["Keyboard", "V",                     "Preview and fullscreen", "Face regions: hover, always, hidden", ""],
+  ["Mouse",    "Shift + Drag",          "Preview and fullscreen", "Draw a face region", "Right-click a region to name or delete it"],
+  ["Keyboard", "Alt + V",               "Preview and fullscreen", "Add a face region", "Then draw it with the mouse, without holding Shift"],
+  ["Keyboard", "Enter",                 "Faces view",            "Confirm the selected faces", ""],
+  ["Keyboard", "A letter",              "Faces view",            "Name the selected faces", "Type the first letter of the name"],
+  ["Keyboard", "-",                     "Faces view",            "Set the selected faces as unknown", ""],
+  ["Keyboard", "/",                     "Faces view",            "Ignore the selected faces", ""],
+  ["Keyboard", "DEL",                   "Faces view",            "Mark the selected faces as not faces", ""],
+  ["Keyboard", "Ctrl + A",              "Faces view",            "Select all faces", ""],
+  ["Keyboard", "Esc",                   "Faces view",            "Clear the face selection", ""],
+  ["Keyboard", "← / →",                 "Faces view",            "Previous / next face", ""],
+  ["Keyboard", "↑ / ↓",                 "Faces view",            "Previous / next row", ""],
+  ["Keyboard", "Ctrl + Z",              "Faces view",            "Undo the last review action", ""],
+  ["Keyboard", "Ctrl + U",              "Faces view",            "Undo history", ""],
+  ["Mouse",    "Shift + Click",         "Faces view",            "Show only one status", "Click a status button (To confirm, Auto…) while holding Shift: the others are hidden"],
+  ["Keyboard", "Ctrl + Enter",          "Faces view",            "Write the faces to the files", ""],
+  // Window
+  ["Keyboard", "Esc",                   "Window",                "Close fullscreen or the open window", ""],
+  ["Keyboard", "F11",                   "Window",                "Immersive mode (title bar and taskbar hidden)", "Hides the title bar and the taskbar"],
+  ["Keyboard", "G",                     "Window",                "Shortcuts guide", ""],
+  ["Keyboard", "H",                     "Window",                "Histogram: off, displayed, with clippings, clippings only", ""],
+  ["Keyboard", "B",                     "Window",                "Toggle timeline scrollbar", "Switches between the chronological timeline scrollbar and the standard scrollbar (when sorted by date)"]
+];
+
+// --- rendering -----------------------------------------------------------
+const tbody = document.getElementById("shortcuts-body");
+const countEl = document.getElementById("row-count");
+const emptyEl = document.getElementById("empty-message");
+const globalSearch = document.getElementById("global-search");
+const columnFilters = Array.from(document.querySelectorAll("thead .filters input"));
+const headerCells = Array.from(document.querySelectorAll("#header-row th.sortable"));
+
+const normalize = s => (s || "")
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "");
+
+// Words of a query: every word must appear (AND over several words).
+const matches = (text, query) => {
+  const words = normalize(query).split(/\s+/).filter(Boolean);
+  const hay = normalize(text);
+  return words.every(w => hay.includes(w));
+};
+
+// Whole-token matching, used for the Key column: "i" matches only a standalone "I"
+// key, not "Alt + Click"; "ctrl c" or "ctrl+c" matches "Ctrl + C". Tokens are split
+// on spaces and on the separators of a key combo (+ / - – —).
+const TOKEN_SPLIT = /[\s+/\-–—]+/;
+const tokensOf = text => normalize(text).split(TOKEN_SPLIT).filter(Boolean);
+const matchesTokens = (text, query) => {
+  const words = normalize(query).split(TOKEN_SPLIT).filter(Boolean);
+  if (!words.length) return true;
+  const tokens = tokensOf(text);
+  return words.every(w => tokens.includes(w));
+};
+
+function keyCellHtml(key) {
+  // Render "Ctrl + Click" with each part in a <kbd>, alternatives kept as text.
+  return key.split(" + ").map(part => `<kbd>${part}</kbd>`).join(" + ");
+}
+
+function renderRow(row) {
+  const tr = document.createElement("tr");
+  const domain = document.createElement("td");
+  domain.className = "domain";
+  const badge = document.createElement("span");
+  badge.className = "badge " + row[0].toLowerCase();
+  badge.textContent = row[0];
+  domain.append(badge);
+
+  const key = document.createElement("td");
+  key.className = "key";
+  // Alternatives (" / ") stay outside the kbd styling for readability.
+  key.innerHTML = row[1].split(" / ").map(alt => keyCellHtml(alt)).join(" / ");
+
+  const context = document.createElement("td");
+  context.textContent = row[2];
+  const action = document.createElement("td");
+  action.textContent = row[3];
+  const details = document.createElement("td");
+  details.className = "details";
+  details.textContent = row[4];
+
+  tr.append(domain, key, context, action, details);
+  // Searchable text: raw values of every column.
+  tr.dataset.search = row.join(" ");
+  return tr;
+}
+
+// --- state: filters + sort ------------------------------------------------
+const state = {
+  global: "",
+  columns: ["", "", "", "", ""],
+  sortCol: 1,      // Key column, alphabetical by default
+  sortAsc: true
+};
+
+function rowMatches(tr) {
+  if (!matches(tr.dataset.search, state.global)) return false;
+  return state.columns.every((q, col) => {
+    if (!q) return true;
+    const text = tr.children[col].textContent;
+    // Key column: whole keys only; other columns: substring.
+    return col === 1 ? matchesTokens(text, q) : matches(text, q);
+  });
+}
+
+function apply() {
+  // Sort a copy of the rows, then re-append in order.
+  const rows = Array.from(tbody.children);
+  const col = state.sortCol;
+  const dir = state.sortAsc ? 1 : -1;
+  rows.sort((a, b) => {
+    const av = a.children[col].textContent;
+    const bv = b.children[col].textContent;
+    return dir * av.localeCompare(bv, "en", { sensitivity: "base", numeric: true });
+  });
+  rows.forEach(tr => tbody.append(tr));
+
+  let shown = 0;
+  rows.forEach(tr => {
+    const ok = rowMatches(tr);
+    tr.classList.toggle("hidden", !ok);
+    if (ok) shown++;
+  });
+  countEl.textContent = shown + " / " + rows.length + " shortcuts";
+  emptyEl.hidden = shown > 0;
+
+  headerCells.forEach(th => {
+    const arrow = th.querySelector(".arrow");
+    const c = Number(th.dataset.col);
+    arrow.textContent = c === state.sortCol ? (state.sortAsc ? "▲" : "▼") : "";
+  });
+}
+
+// --- events ---------------------------------------------------------------
+globalSearch.addEventListener("input", () => { state.global = globalSearch.value; apply(); });
+columnFilters.forEach(input => {
+  input.addEventListener("input", () => {
+    state.columns[Number(input.dataset.col)] = input.value;
+    apply();
+  });
+});
+headerCells.forEach(th => {
+  th.addEventListener("click", () => {
+    const c = Number(th.dataset.col);
+    if (state.sortCol === c) state.sortAsc = !state.sortAsc;
+    else { state.sortCol = c; state.sortAsc = true; }
+    apply();
+  });
+});
+document.getElementById("reset").addEventListener("click", () => {
+  state.global = "";
+  state.columns = ["", "", "", "", ""];
+  state.sortCol = 1;
+  state.sortAsc = true;
+  globalSearch.value = "";
+  columnFilters.forEach(i => { i.value = ""; });
+  apply();
+});
+
+// --- Markdown export / import ----------------------------------------------
+const statusEl = document.getElementById("io-status");
+const mdFile = document.getElementById("md-file");
+const setStatus = msg => { statusEl.textContent = msg; };
+
+function renderAll() {
+  tbody.replaceChildren(...ROWS.map(renderRow));
+  apply();
+}
+
+// Same format as docs/SHORTCUTS.md: a title, an info line, then a 5-column table.
+function toMarkdown() {
+  const esc = s => String(s).replace(/\|/g, "\\|");
+  const lines = [
+    "# Photoboggan — Keyboard & mouse shortcuts",
+    "",
+    "Version 0.9.1 — generated 2026-12-10. Edit this file and load it back in SHORTCUTS.html with “Load .md…”.",
+    "",
+    "| Domain | Key / modifier + click | Context | Action | Details |",
+    "| --- | --- | --- | --- | --- |"
+  ];
+  for (const row of ROWS) lines.push("| " + row.map(esc).join(" | ") + " |");
+  return lines.join("\n") + "\n";
+}
+
+function exportMarkdown() {
+  const blob = new Blob([toMarkdown()], { type: "text/markdown;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "SHORTCUTS.md";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  setStatus(`Exported ${ROWS.length} shortcuts to SHORTCUTS.md`);
+}
+
+// Parse a Markdown table: lines starting with "|", skipping the header and the
+// separator row; "\|" is an escaped pipe inside a cell.
+function parseMarkdown(text) {
+  const rows = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line.startsWith("|")) continue;
+    let body = line.slice(1);
+    if (body.endsWith("|")) body = body.slice(0, -1);
+    const cells = body.replace(/\\\|/g, "\u0000").split("|").map(c => c.replace(/\u0000/g, "|").trim());
+    if (cells.length < 5) continue;
+    if (cells.every(c => /^:?-{2,}:?$/.test(c))) continue; // | --- | separator
+    if (rows.length === 0 && /^domain$/i.test(cells[0]) && /key/i.test(cells[1])) continue; // header row
+    rows.push(cells.slice(0, 5));
+  }
+  return rows;
+}
+
+function loadMarkdownText(text, name) {
+  const rows = parseMarkdown(text);
+  if (!rows.length) {
+    setStatus(`No shortcut table found in ${name}`);
+    return false;
+  }
+  ROWS.length = 0;
+  ROWS.push(...rows);
+  renderAll();
+  setStatus(`Loaded ${rows.length} shortcuts from ${name}`);
+  return true;
+}
+
+document.getElementById("export-md").addEventListener("click", exportMarkdown);
+document.getElementById("load-md").addEventListener("click", () => mdFile.click());
+mdFile.addEventListener("change", async () => {
+  const file = mdFile.files[0];
+  if (file) await loadMarkdownText(await file.text(), file.name);
+  mdFile.value = "";
+});
+
+// --- init -----------------------------------------------------------------
+renderAll(); // default: sorted by Key, alphabetical
+</script>
+</body>
+</html>
