@@ -38,6 +38,7 @@ This listing is meant to be an exhaustive list of features for reference, it is 
   - Rust backend & pure vanilla JS frontend
 - **Multiple formats**: standard raster images, **HEIC/HEIF**, **RAW** (embedded JPEGs only, never demosaiced), and **videos** (OS/ffmpeg thumbnail only, no in-app fullscreen playback)
 - **Fast mouse scrolling** (mousewheel or hold and release) with scroll position indicator
+- **Adaptive chronological timeline scrollbar** (enabled by default on date-sorted views, toggleable in Display options or with `B`): dedicated gutter with two adaptive period levels (years/months, months/ISO weeks, ISO weeks/days, or days/hours) scaled to the window height, live hover date guide, click-and-drag scrubbing, and top/bottom page buttons on 50k+ paged views
 - **Preview & fullscreen views** with **hold-`Z` instant 1:1 zoom & hover pan**, gradual zoom, off-screen neighbour decoding & optional cached-thumbnail preload for instant zapping on large files, optional face boxes, **histogram**, **highlight/shadow clippings**, and optional info overlay
 - **List** panel to display files
   - with editable columns:

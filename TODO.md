@@ -18,6 +18,7 @@
 - [x] *feat* `metadata`: **lens metadata writing** (for manual / old lenses) with autocompletion
 - [x] *feat* `UI`: specific info panel display when multiple photos are selected
 - [x] *feat* `grid`: add chronological scrollbar
+- [ ] *feat* `shortcuts`: add a shortcut to toggle 'include subfolders'
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 

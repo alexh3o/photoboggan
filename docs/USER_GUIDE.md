@@ -130,6 +130,7 @@ Every long operation (folder scan, integrity check, copy / move / resize, import
 - **Info tab details:** rows are actionable: **File** opens rename (batch rename when several photos are selected), **Dimensions** opens resize, **Camera**, **Lens** and **Focal length** open their metadata editor, **Date taken** opens the date editor, **Folder** jumps to the folder in the tree, the **XMP sidecar** name reveals the sidecar in the file manager when one is active, and **Title**, **Description** and the author/rights rows open the Description tab. Hovering **Date taken** also shows the file's creation and modification dates on disk. **Photo info** (`J`, context menu) opens a full metadata inspector (EXIF, XMP, IPTC) read live from the file.
 - **Multi-selection summary:** with several photos selected, the Info tab shows a composite summary instead of the active photo: number of photos/videos, folder or *Multiple folders*, date range (with how many photos have no date), total size, dimensions (an MP range when they differ), camera and lens when shared (otherwise *Multiple values*), exposure ranges, common keywords and partial keywords with counts, and shared author/rights. The switch at the top of the tab (or `Ctrl`+`I`) toggles between **Selection (N)** and **Active photo**, the latter showing the active photo's full details.
 - Scrolling the grid with the mouse wheel is fast and fluid, and a scroll position indicator helps you find your way in long lists (it shows the date or filename of the first visible photo, following the active sort). You can also **grab the grid and drag** to scroll, with inertia when you release.
+- **Chronological timeline scrollbar:** on views sorted by date taken or date modified, an adaptive timeline replaces the vertical scrollbar in a dedicated right gutter (enabled by default; toggle in **Display** or press `B`, with automatic fallback to the standard scrollbar on non-date sorts). It shows two period levels adapted to the date span and window height (years/months, months/ISO weeks, ISO weeks/days, or days/hours), displays a horizontal date guide on hover, lets you click or drag to scrub, and adds top/bottom page buttons on views above 50,000 photos.
 - **Very large views:** a folder view with more than 50,000 matching photos is shown **one page of 50,000 at a time**, with a page bar at the top of the grid (`Alt`+`PageUp` / `Alt`+`PageDown` to change page). Filters are applied before the cut, so every matching photo is reachable; on paged views, exclusion filters, the face filters and the analysis filter only narrow the current page.
 
 ### Selecting
@@ -146,6 +147,7 @@ Every long operation (folder scan, integrity check, copy / move / resize, import
 - Thumbnails **rounded corners**: no (perfect square angles), light / medium / strong or max (makes square thumbnails round). Rounded corners need a gap: choosing one sets the spacing to at least *small*.
 - **Badges for geolocation / RAW format**: display a small badge on thumbnails to indicate geolocation data / RAW format
 - **Thumbnail spacing** and **Size** (96 to 1024 px).
+- **Chronological timeline scrollbar** (`B`): switches between the adaptive timeline gutter (on date-sorted views) and the standard vertical scrollbar.
 - **Theme** (*Dark* / *Light*), **Text size**, **Selection color**, **Active Buttons color**, and **Dim unselected photos on hover**.
 - **Interface font**: choose the font used by the interface.
 - **Folders** section: *Include subfolders*, *Show folders without photos* (empty disk folders) and *Show folder's photo counts*.
@@ -623,7 +625,7 @@ Display & appearance options (theme, text size, font, layout) are in **Display**
 Many shortcuts are available to quickly adjust the interface and to rate/sort photos.
 Press `G` for the full searchable in-app guide. Notable ones:
 
-- UI toggles: `N`: Library/Navigation panel; `P`: preview panel; `M`: Map mode; `L` list panel;  `I`, `D`, `K`: Info,  Description, keywords panels; `T`: toolbar auto-hide; `F11` toggles immersive mode.
+- UI toggles: `N`: Library/Navigation panel; `P`: preview panel; `M`: Map mode; `L` list panel;  `I`, `D`, `K`: Info,  Description, keywords panels; `B`: chronological timeline scrollbar; `T`: toolbar auto-hide; `F11` toggles immersive mode.
 - `X` compare mode, `V` face frames, `D` info overlay (when in fullscreen) and `R` rating bar in fullscreen.
 - `Alt`+`PageUp` / `Alt`+`PageDown` change page in very large views; hold `Z` for instant 1:1 zoom under the cursor.
 - `F10` slideshow; `F2` rename; `S` resize; `C` copy to…; `E` show in file explorer; `O` open with.
