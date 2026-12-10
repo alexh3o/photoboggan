@@ -1,4 +1,4 @@
-<!-- verified: 3637046 | sources: src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/rights.rs, src-tauri/src/date_edit.rs, src-tauri/src/gear_edit.rs, src/metadata-writes.js, src/metadata-settings.js, src/marking-settings.js, src/order-list.js, src/description-panel.js, src/rights-presets.js, src/info-author.js, src/date-edit.js, src/date-edit-engine.js, src/date-edit.css, src/gear-edit.js, src/gear-edit.css -->
+<!-- verified: 3b02dca | sources: src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/rights.rs, src-tauri/src/date_edit.rs, src-tauri/src/gear_edit.rs, src/metadata-writes.js, src/metadata-settings.js, src/marking-settings.js, src/order-list.js, src/description-panel.js, src/rights-presets.js, src/info-author.js, src/date-edit.js, src/date-edit-engine.js, src/date-edit.css, src/gear-edit.js, src/gear-edit.css -->
 # Metadata reading and writing (EXIF / IPTC / XMP, ExifTool, sidecars)
 
 ## Purpose
