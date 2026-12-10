@@ -27,7 +27,7 @@ Every `#[tauri::command]` of the backend, with its frontend callers. "Runs on": 
 | `apply_date_changes` | `date_edit.rs` | `items: Vec<DateChangeItem>, task_id: Option<String>` | `DateWriteResult` | async pool | date-edit.js |
 | `set_metadata_writer` | `exiftool.rs` | `custom_path: Option<String>, sidecar_only: Option<bool>, sidecar_naming: Option<String>, trash_migrated_sidecar: Option<bool>` | `()` | main thread | metadata-settings.js |
 | `get_exiftool_status` | `exiftool.rs` | — | `ExifToolStatus` | async pool | metadata-settings.js |
-| `exiftool_prewarm` | `exiftool.rs` | — | `()` | main thread | description-panel.js, keywords-panel.js |
+| `exiftool_prewarm` | `exiftool.rs` | — | `()` | main thread | description-panel.js, faces-panel.js, keywords-panel.js |
 | `set_face_settings` | `face_detect.rs` | `settings: FaceSettings` | `()` | main thread | faces-panel.js |
 | `apply_face_thresholds` | `face_detect.rs` | — | `usize` | async pool | faces-panel.js |
 | `count_face_scan_targets` | `face_detect.rs` | `photo_ids: Option<Vec<i64>>, folder: Option<String>, recursive: bool` | `ScanTargetCount` | async pool | faces-panel.js |
@@ -56,7 +56,7 @@ Every `#[tauri::command]` of the backend, with its frontend callers. "Runs on": 
 | `restore_deleted_faces` | `faces.rs` | `snapshots: Vec<DeletedFaceSnapshot>` | `usize` | async pool | faces-panel.js |
 | `undo_manual_face` | `faces.rs` | `face_id: i64` | `bool` | async pool | faces-panel.js |
 | `recognize_faces` | `faces.rs` | `photo_ids: Option<Vec<i64>>` | `crate::face_recognize::AttributionSummary` | async pool | faces-grid.js, faces-panel.js ×2 |
-| `get_pending_face_writes` | `faces.rs` | — | `Vec<(i64, String)>` | async pool | faces-panel.js |
+| `get_pending_face_writes` | `faces.rs` | — | `Vec<(i64, String)>` | async pool | faces-panel.js ×2 |
 | `discard_pending_face_writes` | `faces.rs` | — | `usize` | async pool | faces-grid.js, metadata-writes.js |
 | `face_keyword_conflicts` | `faces.rs` | `changes: Vec<KeywordChange>` | `Vec<FaceKeywordConflict>` | async pool | metadata-writes.js |
 | `erase_face_data` | `faces.rs` | `photo_ids: Vec<i64>` | `Vec<(i64, String)>` | async pool | faces-panel.js |

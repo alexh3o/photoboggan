@@ -49,7 +49,7 @@ import { initDateEdit, openDateEdit } from './date-edit.js';
 import { initGearEdit, openGearEdit } from './gear-edit.js';
 import { createFilterTag, addIncludeExcludeMenu } from './filter-tags.js';
 import { createFilterSuggest } from './filter-suggest.js';
-import { initFacesPanel, refreshFaces, hasPersonFilters, personFilterMatches, clearPersonFilters, setPersonFilterIds, photoMatchesPersonIds, getPersonFilterIds, getExcludedPersonFilterIds, layoutPreviewFaces, toggleFaceRegions, getFaceDisplay, setFaceDisplayMode, setFaceDisplayExtra, armFaceDrawing, isFaceDetectionEnabled, openFaceScanDialog, getPersonRoot, eraseFaceData, proposeDeletePersons, clearPersonSelection, onOfflineModeChanged } from './faces-panel.js';
+import { initFacesPanel, refreshFaces, hasPersonFilters, personFilterMatches, clearPersonFilters, setPersonFilterIds, photoMatchesPersonIds, getPersonFilterIds, getExcludedPersonFilterIds, layoutPreviewFaces, toggleFaceRegions, getFaceDisplay, setFaceDisplayMode, setFaceDisplayExtra, armFaceDrawing, isFaceDetectionEnabled, openFaceScanDialog, getPersonRoot, eraseFaceData, proposeDeletePersons, clearPersonSelection, onOfflineModeChanged, flushAutoFaceWrites, flushAutoFaceWritesOnClose } from './faces-panel.js';
 import { fillSortButton, initFacesGrid, isFacesViewOpen, hasFaceSelection, openFacesView, closeFacesView, requestCloseFacesView, reloadFacesView, restoreFaceSelection } from './faces-grid.js';
 import { initAlbumsPanel, clearAlbumSelection, getSelectedAlbum, getAlbumContext, removePhotosFromSelectedAlbum, refreshAlbums, getAlbumNodes, isAlbumsSectionExpanded, setAlbumCount, setAlbumCounts, setAlbumDirty, isSelectedAlbumDirty, confirmLeaveAlbum, restoreAlbumSelection } from './albums-panel.js';
 import { initPersonsView, isPersonsViewOpen, openPersonsView, closePersonsView, reloadPersonsView } from './persons-view.js';
@@ -101,7 +101,7 @@ import {
   syncTimelineScrubberPager, toggleTimelineScrollbar, isTimelineScrubberVisible,
 } from './timeline-scrubber.js';
 import {
-  initFullscreen, isFullscreenOpen, getFullscreenSlot, clearFullscreenImageCache, setFullscreenDirection,
+  initFullscreen, isFullscreenOpen, getFullscreenPhotoId, getFullscreenSlot, clearFullscreenImageCache, setFullscreenDirection,
   openFullscreen, closeFullscreen, layoutFullscreenSlot, loadFullscreenPhoto, clearFullscreenImage,
   preloadFullscreenImages, updateFullscreenInfo, toggleFullscreenInfo,
   showFullscreenRatingForAWhile, toggleFullscreenRatingPinned, updateFullscreenRatingStars,
@@ -114,6 +114,7 @@ initTitleBar({
   confirmClose: async () => {
     if (!(await confirmCloseWithRunningTasks())) return false;
     if (isSelectedAlbumDirty() && !(await confirmLeaveAlbum())) return false;
+    if (!(await flushAutoFaceWritesOnClose())) return false;
     return confirmCloseWithPendingEdits();
   },
   exposeImmersiveToggle: toggle => { toggleImmersiveFromMenu = toggle; }, // called once the DOM is ready (see `toggleImmersiveFromMenu` below)
@@ -4597,6 +4598,9 @@ document.getElementById('btn-toggle-preview').addEventListener('click', event =>
   const visible = mainContent.classList.toggle('preview-hidden') === false;
   event.currentTarget.classList.toggle('active', visible);
   localStorage.setItem('previewVisible', String(visible)); // Mémorisation
+  if (!visible) {
+    flushAutoFaceWrites(getPreviewSlots().map(slot => slot.photo?.id).filter(id => id != null), { force: true });
+  }
   syncImportPreview(); // la vue d'import suit ce réglage (sans effet si elle est fermée)
   requestAnimationFrame(updateVirtualScroller);
 });
@@ -5718,6 +5722,8 @@ initPreviewZoom({
   onCompareModeChange: active => setKeywordsCompareMode(active),
   updateVirtualScroller: () => updateVirtualScroller(),
   updateUIOnSelection: () => updateUIOnSelection(),
+  onPreviewPhotosLeft: ids => flushAutoFaceWrites(ids),
+  onPreviewHidden: ids => flushAutoFaceWrites(ids, { force: true }),
 });
 
 // Grid drag-scroll (with inertia) and photo drag-and-drop to the folder tree, manual albums and map: see drag-drop.js.
@@ -6520,8 +6526,12 @@ initFacesPanel({
   getThumbnailUrl: thumbnailUrlFor,
   onFilterChange: options => applyPhotoFilters(options),
   getFullscreenSlot: () => getFullscreenSlot(),
+  getFullscreenPhotoId: () => getFullscreenPhotoId(),
   getPreviewSlotAt: event => previewSlotFromEvent(event),
+  isPreviewVisible: () => !mainContent.classList.contains('preview-hidden') && !isImportViewOpen(),
+  getPreviewPhotoIds: () => getPreviewSlots().map(slot => slot.photo?.id).filter(id => id != null),
   isFullscreen: () => isFullscreenOpen(),
+  isFacesViewOpen: () => isFacesViewOpen(),
   layoutPreview: () => layoutPreviewSlots(),
   showToast: (message, action) => showWriteToast(message, false, action),
   enqueueTask: task => enqueueScanTask(task),
@@ -6680,7 +6690,10 @@ initUpdateCheck({
   showToast: (message, action) => showWriteToast(message, false, action, 15000),
   enqueueTask: task => enqueueScanTask(task),
   // Avant de quitter pour installer : mêmes questions qu'à la fermeture de la fenêtre.
-  canQuit: async () => (await confirmCloseWithRunningTasks()) && !(isSelectedAlbumDirty() && !(await confirmLeaveAlbum())) && (await confirmCloseWithPendingEdits()),
+  canQuit: async () => (await confirmCloseWithRunningTasks())
+    && !(isSelectedAlbumDirty() && !(await confirmLeaveAlbum()))
+    && (await flushAutoFaceWritesOnClose())
+    && (await confirmCloseWithPendingEdits()),
 }); // Paramètres > Général > Internet : mises à jour
 initSetupWizard({
   setOfflineMode: offline => setOfflineMode(offline),
@@ -6741,6 +6754,7 @@ initImportView({
   isSemanticEnabled: () => isSemanticEnabled(),
   prepareOpenImport: async () => {
     if (isFullscreenOpen()) closeFullscreen();
+    flushAutoFaceWrites(getPreviewSlots().map(slot => slot.photo?.id).filter(id => id != null), { force: true });
     if (isCompareMode()) document.getElementById('btn-toggle-compare')?.click();
     if (isMapModeOpen() && !(await requestCloseMapMode())) return false;
     if (isFacesViewOpen() && !(await requestCloseFacesView())) return false;

@@ -14,12 +14,13 @@ import {
   stopSlideshow, isSlideshowActive, notifySlideshowPhotoShown, peekNextSlideshowPhoto,
 } from './slideshow.js';
 import { syncHistogram } from './histogram.js';
-import { layoutFullscreenFaces } from './faces-panel.js';
+import { layoutFullscreenFaces, flushAutoFaceWrites } from './faces-panel.js';
 
 let host = {};
 let initialized = false;
 
 let isFullscreen = false;
+let activeFullscreenPhotoId = null;
 let fullscreenRatingPinned = false;
 let fullscreenRatingTimeout = null;
 const fullscreenImageCache = new Map();
@@ -71,6 +72,7 @@ let fullscreenMarkingColor = null;
 let fullscreenMarkingPick = null;
 
 export const isFullscreenOpen = () => isFullscreen;
+export const getFullscreenPhotoId = () => (isFullscreen ? (activeFullscreenPhotoId ?? fullscreenSlot.photo?.id ?? null) : null);
 export const getFullscreenSlot = () => fullscreenSlot;
 export function clearFullscreenImageCache() {
   fullscreenImageCache.clear();
@@ -96,14 +98,22 @@ export function openFullscreen(index) {
     openVideoExternally(target);
     return;
   }
+  const previousPhotoId = isFullscreen ? activeFullscreenPhotoId : null;
   host.setLastSelectedIndex(index);
   const selectedIndices = host.getSelectedIndices();
   selectedIndices.clear();
   selectedIndices.add(index);
   host.updateUIOnSelection();
   // Remove the image from the previous session so it does not flash briefly while the requested photo is prepared.
-  if (fullscreenSlot.photo !== target) clearFullscreenImage();
+  if (fullscreenSlot.photo !== target) {
+    activeFullscreenPhotoId = null;
+    clearFullscreenImage();
+  }
   isFullscreen = true;
+  activeFullscreenPhotoId = target?.id ?? null;
+  if (previousPhotoId != null && previousPhotoId !== activeFullscreenPhotoId) {
+    flushAutoFaceWrites([previousPhotoId]);
+  }
   if (target) loadFullscreenPhoto(target);
   fullscreenRatingPinned = false;
   fullscreenRating.classList.add('hidden');
@@ -118,6 +128,9 @@ export function openFullscreen(index) {
 }
 
 export function closeFullscreen() {
+  const wasFullscreen = isFullscreen;
+  const closingPhotoId = activeFullscreenPhotoId ?? fullscreenSlot.photo?.id ?? null;
+  activeFullscreenPhotoId = null;
   stopSlideshow({ silent: true }); // Escape, F or double-click: leaving fullscreen also stops the slideshow
   isFullscreen = false;
   syncHistogram();
@@ -131,6 +144,7 @@ export function closeFullscreen() {
   clearTimeout(fullscreenSlot.zoomTimeout);
   fullscreenSlot.zoomBadge?.classList.remove('visible');
   layoutFullscreenFaces(fullscreenSlot); // hide face regions
+  if (wasFullscreen && closingPhotoId != null) flushAutoFaceWrites([closingPhotoId], { force: true });
 }
 
 // Positions and zooms the fullscreen image using the same logic as the preview (no-op while hidden).
@@ -143,6 +157,11 @@ export function layoutFullscreenSlot() {
 
 // Loads `photo` into fullscreen if it is still the active photo when its display URL resolves.
 export function loadFullscreenPhoto(photo) {
+  const previousPhotoId = activeFullscreenPhotoId;
+  activeFullscreenPhotoId = photo?.id ?? null;
+  if (previousPhotoId != null && previousPhotoId !== activeFullscreenPhotoId) {
+    flushAutoFaceWrites([previousPhotoId]);
+  }
   host.getPhotoDisplayUrl(photo).then(url => {
     if (isFullscreen && host.getPhotos()[host.getLastSelectedIndex()] === photo) showFullscreenPhoto(photo, url);
   });
@@ -227,6 +246,8 @@ function showFullscreenThumbnail(photo, token, isSharpShown) {
 }
 
 export function clearFullscreenImage() {
+  const previousPhotoId = activeFullscreenPhotoId;
+  activeFullscreenPhotoId = null;
   fullscreenLoadToken++;
   fullscreenSlot.photo = null;
   fullscreenSlot.url = '';
@@ -236,6 +257,7 @@ export function clearFullscreenImage() {
   fullscreenImg.src = '';
   updateFullscreenInfo();
   layoutFullscreenSlot();
+  if (previousPhotoId != null) flushAutoFaceWrites([previousPhotoId]);
 }
 
 export function showFullscreenRatingForAWhile() {

@@ -128,6 +128,8 @@ export function pendingKinds() {
 }
 
 export const isPromptOpen = () => promptOpen;
+export const isPendingSelectionActive = () => Boolean(pendingPrompt);
+export const waitForPendingSelection = () => (pendingPrompt ? pendingPrompt.then(() => {}, () => {}) : Promise.resolve());
 // Modifications en attente, visages de toute la photothèque compris (fermeture de l'application).
 export const hasPendingEdits = () => editors.some(hasEditorUnsentEdits);
 // Modifications en attente que « Appliquer » des onglets écrit : celles qui suivent la sélection (les visages s'écrivent depuis la vue Visages).
@@ -146,6 +148,20 @@ export function isWriteLocked() {
 // `listener()` est appelé à chaque changement possible du verrou (les onglets mettent leurs boutons à jour).
 export function onLockChange(listener) {
   lockListeners.add(listener);
+}
+
+/** Resolves once no metadata write or pre-write conflict prompt is active. */
+export function waitForWriteUnlock() {
+  if (!isWriteLocked()) return Promise.resolve();
+  return new Promise(resolve => {
+    const listener = () => {
+      if (!isWriteLocked()) {
+        lockListeners.delete(listener);
+        resolve();
+      }
+    };
+    lockListeners.add(listener);
+  });
 }
 
 function notifyLock() {

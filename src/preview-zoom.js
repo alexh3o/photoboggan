@@ -325,6 +325,7 @@ function syncPreviewMeta() {
 export function renderPreview() {
   if (!initialized) return;
   pruneCompareSubSelection();
+  const previousIds = previewSlots.map(slot => slot.photo?.id).filter(id => id != null);
   const list = currentPreviewPhotos();
   const signature = list.map(photo => photo.path).join('|');
   // An emptied preview (signature '') must not reuse old cells: their photos may no longer exist (e.g. moved out of the view).
@@ -334,6 +335,8 @@ export function renderPreview() {
     syncPreviewSubSelection();
     return;
   }
+  const nextIds = new Set(list.map(photo => photo.id));
+  const leftIds = previousIds.filter(id => !nextIds.has(id));
   previewSignature = signature;
   previewCenter = { x: 0.5, y: 0.5 };
   previewDrag = null;
@@ -344,6 +347,7 @@ export function renderPreview() {
   renderPreviewTransforms();
   syncPreviewMeta();
   syncPreviewSubSelection();
+  if (leftIds.length > 0) host.onPreviewPhotosLeft?.(leftIds);
 }
 
 export function previewSlotFromEvent(event) {
@@ -673,6 +677,7 @@ export function initPreviewZoom(deps) {
       previewHiddenBeforeCompare = false;
       mainContent.classList.add('preview-hidden');
       previewToggleBtn.classList.remove('active');
+      host.onPreviewHidden?.(previewSlots.map(slot => slot.photo?.id).filter(id => id != null));
       requestAnimationFrame(() => host.updateVirtualScroller());
     }
     host.updateUIOnSelection();

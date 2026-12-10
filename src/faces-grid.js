@@ -11,7 +11,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { t, tp, labelWithColon, onLanguageChange } from './i18n.js';
-import { faceCropStyle, orientRect, getPersonCover, fillAvatar, refreshFaces, getPendingFaceWriteCount, getPendingFaceWritePhotoIds, getPersonFilterIds, promptPersonName, faceNameErrorMessage } from './faces-panel.js';
+import { faceCropStyle, orientRect, getPersonCover, fillAvatar, refreshFaces, getPendingFaceWriteCount, getPendingFaceWritePhotoIds, getPersonFilterIds, promptPersonName, faceNameErrorMessage, clearAutoFaceWrites } from './faces-panel.js';
 import { applyPending, isWriteLocked, onLockChange, choiceDialog } from './metadata-writes.js';
 import { DEFAULTS, readChoice, readNumber, writeStored } from './settings-defaults.js';
 import { RAW_EXTENSIONS, HEIF_EXTENSIONS } from './format-filters.js';
@@ -376,6 +376,7 @@ export function hasFaceSelection() {
 // Ouvre la vue Visages ; `statuses` (facultatif) : statuts à afficher (ex. depuis la section Personnes, « À valider »).
 export function openFacesView(statuses = null) {
   host.closePersonsView(); // une seule des deux vues (Personnes, gestion) à la fois
+  clearAutoFaceWrites();
   if (statuses) {
     visibleStatuses = new Set(statuses);
     saveStatuses();

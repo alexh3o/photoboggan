@@ -12,7 +12,7 @@ import { createFilterTag, addIncludeExcludeMenu } from './filter-tags.js';
 import { createFilterSuggest } from './filter-suggest.js';
 import { openContextMenuAt, promptDialog, createModal, confirmDialog } from './photo-actions.js';
 import { initSidebarSearch } from './sidebar-search.js';
-import { registerEditor, writeMetadataItems, choiceDialog } from './metadata-writes.js';
+import { registerEditor, writeMetadataItems, choiceDialog, isWriteLocked, isPendingSelectionActive, waitForPendingSelection, waitForWriteUnlock } from './metadata-writes.js';
 import { activeUndoStack, pushUndo, hasUndo, clearUndo, dropFaceUndoFromCommon, undoToastActions, historyToastAction, formatUndoToast, buildFaceBreakdown, baseName } from './undo.js';
 
 const READING_STORAGE_KEY = 'faceReading'; // « true » : lecture des zones de visage activée
@@ -216,6 +216,136 @@ export const isFaceScanRawEnabled = () => Boolean(faceSettings.scanRaw);
 // propre à toute la photothèque (scope « library ») : écrites par la vue Visages (bouton, Ctrl + Entrée) ou à la fermeture ; « Appliquer » du
 // panneau de droite écrit aussi les visages des photos qu'il réécrit.
 let pendingFaceWrites = [];
+let lastRefreshPromise = Promise.resolve();
+
+// Photo IDs whose faces were edited from preview or fullscreen overlays while Faces Review was closed;
+// written automatically as soon as the user leaves the image.
+const autoWriteFacePhotos = new Set();
+const queuedAutoFaceWrites = new Map(); // photoId -> { force: boolean }
+let autoFaceWritePromise = null;
+let autoFaceWriteForceDirect = false;
+
+function isPhotoCurrentlyDisplayed(photoId) {
+  if (host?.isFullscreen?.()) return host.getFullscreenPhotoId?.() === photoId;
+  if (host?.isPreviewVisible?.()) return (host.getPreviewPhotoIds?.() ?? []).includes(photoId);
+  return false;
+}
+
+function markAutoFaceWrite(photoId) {
+  if (photoId == null || !readingEnabled || host?.isFacesViewOpen?.()) return;
+  if (autoWriteFacePhotos.size === 0 && queuedAutoFaceWrites.size === 0) {
+    invoke('exiftool_prewarm').catch(() => {});
+  }
+  autoWriteFacePhotos.add(photoId);
+}
+
+/** Drops armed overlay auto-writes when entering Faces Review, which owns batch writing while open. */
+export function clearAutoFaceWrites() {
+  autoWriteFacePhotos.clear();
+}
+
+/** Queues any armed overlay face edits on `photoIds` to be written now that the user left those photos. */
+export function flushAutoFaceWrites(photoIds, { force = false } = {}) {
+  if (!readingEnabled || !photoIds?.length) return;
+  let queued = false;
+  for (const photoId of photoIds) {
+    if (photoId == null) continue;
+    if (autoWriteFacePhotos.has(photoId)) {
+      autoWriteFacePhotos.delete(photoId);
+      queuedAutoFaceWrites.set(photoId, { force: force || Boolean(queuedAutoFaceWrites.get(photoId)?.force) });
+      queued = true;
+    } else if (force && queuedAutoFaceWrites.has(photoId)) {
+      queuedAutoFaceWrites.set(photoId, { force: true });
+      queued = true;
+    }
+  }
+  if (queued) scheduleAutoFaceWritePump();
+}
+
+function scheduleAutoFaceWritePump({ forceDirect = false } = {}) {
+  if (forceDirect) autoFaceWriteForceDirect = true;
+  if (!autoFaceWritePromise) {
+    autoFaceWritePromise = Promise.resolve()
+      .then(() => drainAutoFaceWrites())
+      .finally(() => {
+        autoFaceWritePromise = null;
+        autoFaceWriteForceDirect = false;
+        if (queuedAutoFaceWrites.size > 0) scheduleAutoFaceWritePump();
+      });
+  }
+  return autoFaceWritePromise;
+}
+
+async function drainAutoFaceWrites() {
+  let allOk = true;
+  while (queuedAutoFaceWrites.size > 0) {
+    // Wait for any selection-change prompt (which may itself apply or cancel navigation) and active writes.
+    while (isPendingSelectionActive() || isWriteLocked()) {
+      if (isPendingSelectionActive()) await waitForPendingSelection();
+      if (isWriteLocked()) await waitForWriteUnlock();
+    }
+    if (!readingEnabled) {
+      queuedAutoFaceWrites.clear();
+      return true;
+    }
+    const batch = [];
+    for (const [photoId, entry] of [...queuedAutoFaceWrites.entries()]) {
+      queuedAutoFaceWrites.delete(photoId);
+      // If navigation was cancelled or the user returned to this photo before the write started, keep it armed.
+      if (!entry.force && isPhotoCurrentlyDisplayed(photoId)) {
+        autoWriteFacePhotos.add(photoId);
+        continue;
+      }
+      batch.push(photoId);
+    }
+    if (batch.length === 0) continue;
+    const wanted = new Set(batch);
+    let pending;
+    try {
+      pending = await invoke('get_pending_face_writes');
+    } catch (error) {
+      console.error('Failed to read pending face writes for auto-flush', error);
+      allOk = false;
+      continue;
+    }
+    const items = pending
+      .filter(([photoId]) => wanted.has(photoId))
+      .map(([photo_id, path]) => ({ photo_id, path, faces: true }));
+    if (items.length === 0) continue;
+    while (isWriteLocked()) await waitForWriteUnlock();
+    const outcome = await writeMetadataItems(items, { forceDirect: autoFaceWriteForceDirect });
+    await lastRefreshPromise;
+    if (outcome !== 'ok' && outcome !== 'queued') allOk = false;
+  }
+  return allOk;
+}
+
+/** Flushes all armed or queued overlay face edits before closing the window or installing an update. */
+export async function flushAutoFaceWritesOnClose() {
+  if (!readingEnabled) return true;
+  if (autoWriteFacePhotos.size === 0 && queuedAutoFaceWrites.size === 0 && !autoFaceWritePromise) return true;
+  // Let confirmCloseWithPendingEdits handle an unrelated write already in progress.
+  if (isWriteLocked() && !autoFaceWritePromise) return true;
+  for (const photoId of autoWriteFacePhotos) {
+    queuedAutoFaceWrites.set(photoId, { force: true });
+  }
+  autoWriteFacePhotos.clear();
+  for (const [photoId] of queuedAutoFaceWrites) {
+    queuedAutoFaceWrites.set(photoId, { force: true });
+  }
+  let ok = true;
+  while (autoFaceWritePromise || queuedAutoFaceWrites.size > 0) {
+    if (!(await scheduleAutoFaceWritePump({ forceDirect: true }))) ok = false;
+  }
+  return ok;
+}
+
+async function waitForAutoFaceWritesIdle() {
+  while (autoFaceWritePromise || isWriteLocked()) {
+    if (autoFaceWritePromise) await autoFaceWritePromise;
+    if (isWriteLocked()) await waitForWriteUnlock();
+  }
+}
 
 export function getPendingFaceWriteCount() {
   return pendingFaceWrites.length;
@@ -264,6 +394,10 @@ export async function eraseFaceData(photoIds) {
   }
   clearUndo('faces');
   dropFaceUndoFromCommon();
+  for (const photoId of photoIds) {
+    autoWriteFacePhotos.delete(photoId);
+    queuedAutoFaceWrites.delete(photoId);
+  }
   await refreshFaces();
   await writeMetadataItems(items.map(([photoId, path]) => ({ photo_id: photoId, path, faces: true })));
 }
@@ -440,50 +574,54 @@ function personFilterOptions() {
 // SECTION PERSONNES (barre latérale)
 // ==========================================
 // Recharge les personnes et l'index photo -> personnes (après un scan, une relecture ou une synchronisation : voir loadPhotos dans main.js).
-export async function refreshFaces() {
-  if (!readingEnabled) return;
+export function refreshFaces() {
+  if (!readingEnabled) return Promise.resolve();
   const token = ++refreshToken;
-  let loadedPersons;
-  let pairs;
-  let scans;
-  let pending;
-  let counts;
-  try {
-    // Visages en attente d'écriture lus avec le reste : une seule lecture, protégée par le même jeton (pas de liste d'une lecture plus ancienne).
-    [loadedPersons, pairs, scans, pending, counts] = await Promise.all([
-      invoke('get_persons'),
-      invoke('get_face_index'),
-      detectionEnabled ? invoke('get_face_scan_index') : Promise.resolve([]),
-      invoke('get_pending_face_writes'),
-      invoke('get_face_counts'),
-    ]);
-  } catch (error) {
-    console.error('Lecture des personnes impossible', error);
-    return;
-  }
-  if (token !== refreshToken || !readingEnabled) return;
-  persons = loadedPersons;
-  pendingFaceWrites = pending; // bouton de la vue Visages, confirmation à la fermeture
-  avatarStyles.clear(); // couvertures et miniatures ont pu changer
-  scanIndex = new Map(scans);
-  faceCounts = new Map(counts);
-  faceIndex = new Map();
-  for (const [photoId, personId] of pairs) {
-    if (!faceIndex.has(photoId)) faceIndex.set(photoId, new Set());
-    faceIndex.get(photoId).add(personId);
-  }
-  // Une personne disparue (fichiers relus) ne reste pas dans le filtre.
-  const known = new Set(persons.map(person => person.id));
-  const keptFilters = personFilters.filter(id => known.has(id));
-  const keptExcluded = excludedPersonFilters.filter(id => known.has(id));
-  const filtersChanged = keptFilters.length !== personFilters.length || keptExcluded.length !== excludedPersonFilters.length;
-  personFilters = keptFilters;
-  excludedPersonFilters = keptExcluded;
-  renderPersons();
-  renderPersonFilterTags();
-  if (hasPersonFilters() || filtersChanged) host.onFilterChange({ keepState: true });
-  relayoutOverlays();
-  host.onFacesChanged?.(); // vue Visages ouverte : rechargée
+  const run = (async () => {
+    let loadedPersons;
+    let pairs;
+    let scans;
+    let pending;
+    let counts;
+    try {
+      // Visages en attente d'écriture lus avec le reste : une seule lecture, protégée par le même jeton (pas de liste d'une lecture plus ancienne).
+      [loadedPersons, pairs, scans, pending, counts] = await Promise.all([
+        invoke('get_persons'),
+        invoke('get_face_index'),
+        detectionEnabled ? invoke('get_face_scan_index') : Promise.resolve([]),
+        invoke('get_pending_face_writes'),
+        invoke('get_face_counts'),
+      ]);
+    } catch (error) {
+      console.error('Lecture des personnes impossible', error);
+      return;
+    }
+    if (token !== refreshToken || !readingEnabled) return;
+    persons = loadedPersons;
+    pendingFaceWrites = pending; // bouton de la vue Visages, confirmation à la fermeture
+    avatarStyles.clear(); // couvertures et miniatures ont pu changer
+    scanIndex = new Map(scans);
+    faceCounts = new Map(counts);
+    faceIndex = new Map();
+    for (const [photoId, personId] of pairs) {
+      if (!faceIndex.has(photoId)) faceIndex.set(photoId, new Set());
+      faceIndex.get(photoId).add(personId);
+    }
+    // Une personne disparue (fichiers relus) ne reste pas dans le filtre.
+    const known = new Set(persons.map(person => person.id));
+    const keptFilters = personFilters.filter(id => known.has(id));
+    const keptExcluded = excludedPersonFilters.filter(id => known.has(id));
+    const filtersChanged = keptFilters.length !== personFilters.length || keptExcluded.length !== excludedPersonFilters.length;
+    personFilters = keptFilters;
+    excludedPersonFilters = keptExcluded;
+    renderPersons();
+    renderPersonFilterTags();
+    if (hasPersonFilters() || filtersChanged) host.onFilterChange({ keepState: true });
+    relayoutOverlays();
+    host.onFacesChanged?.(); // vue Visages ouverte : rechargée
+  })();
+  lastRefreshPromise = run;
+  return run;
 }
 
 // Personnes sans aucune photo : absentes de la section Personnes et de la liste du filtre.
@@ -1163,6 +1301,8 @@ function openZoneMenu(event, face, photo = null) {
         host.showToast(String(error));
         return;
       }
+      // Arm auto-write before reloadOverlayFaces(), which may trigger a person-filter navigation away from this photo.
+      markAutoFaceWrite(photo?.id);
       await recognizeOverlayPhoto(photo?.id);
       await reloadOverlayFaces();
       const stackName = activeUndoStack();
@@ -1181,10 +1321,15 @@ function openZoneMenu(event, face, photo = null) {
           run: async () => {
             overlayUndoBusy = true;
             try {
+              await waitForAutoFaceWritesIdle();
               if (command === 'delete_faces') await invoke('restore_deleted_faces', { snapshots });
               else await invoke('restore_faces', { snapshots });
+              markAutoFaceWrite(photo?.id);
               await recognizeOverlayPhoto(photo?.id);
               await reloadOverlayFaces();
+              if (!host?.isFacesViewOpen?.() && photo?.id != null && !isPhotoCurrentlyDisplayed(photo.id)) {
+                flushAutoFaceWrites([photo.id], { force: true });
+              }
               host.showToast(formatUndoToast(meta), hasUndo(stackName) ? historyToastAction() : null);
             } catch (error) {
               host.showToast(String(error));
@@ -1239,6 +1384,7 @@ function openZoneMenu(event, face, photo = null) {
           const breakdown = buildFaceBreakdown([face]);
           const snapshots = await invoke('snapshot_faces', { faceIds: [face.id] }).catch(() => null);
           const personId = await invoke('assign_faces', { faceIds: [face.id], ...args });
+          markAutoFaceWrite(photo?.id);
           await recognizeOverlayPhoto(photo?.id);
           await reloadOverlayFaces();
           const assignedPerson = persons.find(person => person.id === personId);
@@ -1260,9 +1406,14 @@ function openZoneMenu(event, face, photo = null) {
               run: async () => {
                 overlayUndoBusy = true;
                 try {
+                  await waitForAutoFaceWritesIdle();
                   await invoke('restore_faces', { snapshots });
+                  markAutoFaceWrite(photo?.id);
                   await recognizeOverlayPhoto(photo?.id);
                   await reloadOverlayFaces();
+                  if (!host?.isFacesViewOpen?.() && photo?.id != null && !isPhotoCurrentlyDisplayed(photo.id)) {
+                    flushAutoFaceWrites([photo.id], { force: true });
+                  }
                   host.showToast(formatUndoToast(meta), hasUndo(stackName) ? historyToastAction() : null);
                 } catch (error) {
                   host.showToast(String(error));
@@ -1377,6 +1528,7 @@ function startZoneDrawing(event) {
     const [faceId, personId] = added;
     overlayUndoBusy = true;
     try {
+      markAutoFaceWrite(photo.id);
       await reloadOverlayFaces();
       const assignedPerson = persons.find(person => person.id === personId);
       const targetName = assignedPerson ? personLabel(assignedPerson) : null;
@@ -1394,8 +1546,13 @@ function startZoneDrawing(event) {
         run: async () => {
           overlayUndoBusy = true;
           try {
+            await waitForAutoFaceWritesIdle();
             await invoke('undo_manual_face', { faceId });
+            markAutoFaceWrite(photo.id);
             await reloadOverlayFaces();
+            if (!host?.isFacesViewOpen?.() && !isPhotoCurrentlyDisplayed(photo.id)) {
+              flushAutoFaceWrites([photo.id], { force: true });
+            }
             host.showToast(formatUndoToast(meta), hasUndo(stackName) ? historyToastAction() : null);
           } catch (error) {
             host.showToast(String(error));
@@ -1857,6 +2014,8 @@ function applyReadingEnabled() {
     excludedPersonFilters = [];
     resetFaceCountFilter();
     pendingFaceWrites = [];
+    autoWriteFacePhotos.clear();
+    queuedAutoFaceWrites.clear();
     renderPersons();
     renderPersonFilterTags();
   }
