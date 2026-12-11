@@ -4,6 +4,9 @@
 
 - [x] *feat* `filters`: add filter to see photos without date taken metadata
 - [x] *style* `filters`: same style for filters panel input zones
+- [x] *style* `info_panel`: group exposure and gear
+- [x] *style* `info_panel`: use more visible alignment on line returns
+- [x] *feat* `info_panel`: add flash info in exposure info
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
