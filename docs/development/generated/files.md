@@ -10,10 +10,10 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `AGENTS.md` | 120 |  |
 | `BUILDING.md` | 87 |  |
 | `CLAUDE.md` | 2 |  |
-| `index.html` | 1904 |  |
+| `index.html` | 1911 |  |
 | `package.json` | 29 |  |
 | `README.md` | 237 |  |
-| `TODO.md` | 55 |  |
+| `TODO.md` | 57 |  |
 | `vite.config.js` | 15 |  |
 
 ## .github/workflows
@@ -153,7 +153,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `gear-edit.js` | 575 | Gear & Focal Length Edit dialog: set or clear Camera (Make + Model), Lens, or Focal Length across 1+ photos/videos with autocomplete and Undo. |
 | `geo-tools.js` | 94 | Effacement et restauration de la géolocalisation (menu contextuel des photos, voir geolocation.rs) : - Effacer : confirmation, coordonnées sauvegardées par le backend puis retirées des fichiers (EXIF et XMP avec ExifToo… |
 | `guide.js` | 217 | Guide des raccourcis (modale ouverte par la touche G, ou depuis les Paramètres) : rendu à partir d'une liste de groupes, avec recherche. Chaque ligne : la ou les touches à gauche, l'action à droite (texte court, détail … |
-| `histogram.css` | 76 | Histogramme (histogram.js) : réglages d'apparence et de l'écrêtage, tous modifiables ici. |
+| `histogram.css` | 75 | Histogramme (histogram.js) : réglages d'apparence et de l'écrêtage, tous modifiables ici. |
 | `histogram.js` | 406 | Histogramme de la photo courante (canvas 2D) et surcouche d'écrêtage des ombres / hautes lumières. Calcul : sur la MINIATURE de la photo (cache de la grille), décodée par le webview puis lue dans un canvas : pas de lect… |
 | `i18n.js` | 135 | Internationalisation : chaque texte d'interface est identifié par son libellé anglais (la clé), traduit via src/locales/<langue>.json. Pour ajouter un texte : ajouter la clé anglaise dans en.json (les autres langues ret… |
 | `import-settings.js` | 273 | Settings > Storage > Import & OS media arrival detection (event-driven, zero polling at rest). |
@@ -197,7 +197,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `semantic.css` | 67 | Content search (semantic-settings.js): invisible while the feature is off or its model is not installed. |
 | `semantic.js` | 159 | Content search, search side (SigLIP 2): the toolbar field, its scope toggle and the requests to the backend. See dev_tools/Evolutions/feat semantic search SigLIP 2.md (§7, §9, §18). Everything here stays idle while the … |
 | `settings-defaults.js` | 43 | Default settings of a new installation, read from defaults.jsonc (the single place to edit them), and helpers that return the value saved in localStorage when it is valid, the default otherwise. |
-| `settings-modal.css` | 626 | Settings modal component kit, unified cards, and header search (settings-search.js). Loaded right after styles.css so shared modal/control rules apply consistently across Settings and sibling modals. |
+| `settings-modal.css` | 689 | Settings modal component kit, unified cards, and header search (settings-search.js). Loaded right after styles.css so shared modal/control rules apply consistently across Settings and sibling modals. |
 | `settings-search.js` | 254 | Settings modal tab switching and live header search across all tabs (including disabled features). |
 | `setup-wizard.css` | 79 | First-launch setup wizard modal (setup-wizard.js): sized in rem and themed with global tokens. |
 | `setup-wizard.js` | 681 | First-launch setup wizard: guides new users through language, Internet access, metadata, optional features, and watched folders. Reuses existing settings handlers, model downloads, private zones modal, and folder manage… |
@@ -208,7 +208,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `stats.css` | 356 | Collection statistics window (stats.js): filters on top, then data blocks separated by horizontal lines. |
 | `stats.js` | 666 | Collection statistics (window opened from Settings). Spec: dev_tools/Evolutions/feat stats.txt. Filters on top (camera, root folder and file format: multiple choices; period; granularity of the time chart), data blocks … |
 | `sticky-folders.js` | 36 | Sticky folders of the folder tree: which rows stay pinned at the top while the tree is scrolled. Pure code: no state, no DOM. The layer that draws the pinned rows (copies of the real rows, see "STICKY FOLDERS" in main.j… |
-| `styles.css` | 1286 | Fredoka Font (title, about) embedded : no connection to Google Fonts. latin & extended latin sets ; licence: SIL OFL 1.1 in assets/fonts/OFL.txt. |
+| `styles.css` | 1281 | Fredoka Font (title, about) embedded : no connection to Google Fonts. latin & extended latin sets ; licence: SIL OFL 1.1 in assets/fonts/OFL.txt. |
 | `task-queue.js` | 723 | Frontend task queue: sequential main lane (scans, integrity checks, file moves/copies/resizes/renames, keyword batches, model downloads, duplicate searches, updates, private maps) plus a parallel background lane (`seman… |
 | `timeline-scrubber.css` | 163 | Chronological timeline scrubber (timeline-scrubber.js): dedicated gutter beside #grid-view for date-sorted views. |
 | `timeline-scrubber.js` | 650 | Chronological timeline scrubber (Immich-style) in a dedicated gutter beside #grid-view. Active only for date-sorted views when enabled in Display Options (shortcut B). 100% frontend, zero IPC calls, and zero work when d… |
@@ -366,9 +366,9 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `en.json` | 2538 |  |
-| `es.json` | 2536 |  |
-| `fr.json` | 2538 |  |
+| `en.json` | 2544 |  |
+| `es.json` | 2542 |  |
+| `fr.json` | 2544 |  |
 
 ## webpage
 

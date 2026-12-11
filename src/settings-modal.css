@@ -263,16 +263,20 @@
   font-variant-numeric: tabular-nums;
 }
 :is(#settings-modal, #display-modal, #duplicates-modal, #duplicates-keep-panel) select {
-  min-width: 11rem;
+  min-width: 11.5rem;
   max-width: 100%;
   cursor: pointer;
 }
-#display-modal .histogram-options select {
-  min-width: 0;
+/* Display modal: 2-column selects share the same width as Settings selects when room allows */
+#display-modal .histogram-options select,
+#display-modal .display-two-col select {
+  min-width: 9.5rem;
   width: 100%;
+  max-width: 11.5rem;
 }
-#display-modal .histogram-options .histogram-range {
-  width: 4.75rem;
+#display-modal .display-two-col .settings-row,
+#display-modal .histogram-options .settings-row {
+  flex-wrap: nowrap;
 }
 #privacy-set-select {
   min-width: 0;
@@ -372,11 +376,34 @@
   font-weight: 600;
 }
 
-/* Settings modal layout: unified cards, sub-headings, rows, and help text */
-#settings-modal .modal-body {
+/* Slightly larger checkboxes across Settings & sibling modals without increasing row height */
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Settings & Display modal layout: unified cards, sub-headings, rows, and help text */
+#settings-modal .modal-body,
+#display-modal .modal-body {
   padding: 1.125rem;
   overflow-y: auto;
   overflow-x: hidden;
+}
+.display-card {
+  width: min(39rem, calc(100vw - 2.5rem));
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+#display-modal .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--settings-gap-lg);
 }
 #settings-modal .settings-tab-pane {
   display: flex;
@@ -397,7 +424,8 @@
   background: transparent;
   min-width: 0;
 }
-#settings-modal .settings-tab-pane > .settings-section:not(.settings-plain) {
+#settings-modal .settings-tab-pane > .settings-section:not(.settings-plain),
+#display-modal .modal-body > .settings-section {
   display: flex;
   flex-direction: column;
   gap: var(--settings-gap-md);
@@ -408,7 +436,8 @@
   border: 1px solid var(--border);
   border-radius: 0.5rem;
 }
-#settings-modal .settings-tab-pane > .settings-section:not(.settings-plain) > * {
+#settings-modal .settings-tab-pane > .settings-section:not(.settings-plain) > *,
+#display-modal .modal-body > .settings-section > * {
   min-width: 0;
 }
 .settings-card-head {
@@ -419,7 +448,8 @@
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--separator);
 }
-#settings-modal .settings-card-head > h4 {
+#settings-modal .settings-card-head > h4,
+#display-modal .settings-card-head > h4 {
   margin: 0;
   padding: 0;
   border: 0;
@@ -468,7 +498,7 @@
 }
 
 /* Unified setting rows and unindented inline help text */
-#settings-modal .settings-row {
+:is(#settings-modal, #display-modal) .settings-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -479,7 +509,7 @@
   color: var(--text-strong);
   font-size: var(--text-size-control);
 }
-#settings-modal .settings-row.settings-check {
+:is(#settings-modal, #display-modal) .settings-row.settings-check {
   justify-content: flex-start;
   align-items: flex-start;
   flex-wrap: nowrap;
@@ -487,11 +517,44 @@
   margin: 0;
   cursor: pointer;
 }
-#settings-modal .settings-row.settings-check > input[type="checkbox"],
-#settings-modal .settings-row.settings-check > input[type="radio"] {
+:is(#settings-modal, #display-modal) .settings-row.settings-check > input[type="checkbox"],
+:is(#settings-modal, #display-modal) .settings-row.settings-check > input[type="radio"] {
   flex: 0 0 auto;
-  margin-top: 0.18rem;
+  margin-top: 0.05rem;
   accent-color: var(--accent);
+}
+
+/* Display modal grids: 2-column layout/spacing, 3-column badges, and thumbnail size slider */
+.display-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--settings-gap-md) 1.25rem;
+  align-items: center;
+}
+.display-badges-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.75rem;
+}
+.thumbnail-size-slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 0 1 16rem;
+  min-width: 0;
+}
+.thumbnail-size-slider input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 7rem;
+  accent-color: var(--active-button);
+}
+.thumbnail-size-slider span {
+  min-width: 3.4rem;
+  text-align: right;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .setting-text {
   display: flex;

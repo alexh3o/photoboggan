@@ -7,6 +7,8 @@
 - [x] *style* `info_panel`: group exposure and gear
 - [x] *style* `info_panel`: use more visible alignment on line returns
 - [x] *feat* `info_panel`: add flash info in exposure info
+- [x] *feat* `settings`: add search
+- [x] *style* `settings`: restyle and make uniform
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 

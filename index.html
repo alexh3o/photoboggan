@@ -1390,85 +1390,92 @@
         </div>
         <div class="modal-body">
           <section class="settings-section">
-            <h4 data-i18n="Display grid"></h4>
-            <label class="settings-row" for="thumbnail-layout" data-i18n="Thumbnails grid">
-              <select id="thumbnail-layout"><option value="square" data-i18n="Square"></option><option value="framed" data-i18n="Framed"></option><option value="justified" data-i18n="Justified"></option><option value="masonry" data-i18n="Waterfall"></option></select>
+            <div class="settings-card-head"><h4 data-i18n="Display grid"></h4></div>
+            <label class="settings-row" for="thumbnail-size"><span class="setting-label" data-i18n="Thumbnail size"></span>
+              <span class="thumbnail-size-slider">
+                <input id="thumbnail-size" type="range" min="96" max="1024" step="16" value="160" data-i18n-aria-label="Thumbnail size" />
+                <span id="thumbnail-size-value">160 px</span>
+              </span>
             </label>
-            <label class="settings-row" for="thumbnail-spacing" data-i18n="Thumbnail spacing">
-              <select id="thumbnail-spacing"><option value="none" data-i18n="Spacing none"></option><option value="small" data-i18n="Spacing small"></option><option value="normal" data-i18n="Spacing normal"></option></select>
-            </label>
-            <label class="settings-row" for="thumbnail-corners" data-i18n="Rounded corners">
+            <div class="display-two-col">
+              <label class="settings-row" for="thumbnail-layout"><span class="setting-label" data-i18n="Thumbnails grid"></span>
+                <select id="thumbnail-layout"><option value="square" data-i18n="Square"></option><option value="framed" data-i18n="Framed"></option><option value="justified" data-i18n="Justified"></option><option value="masonry" data-i18n="Waterfall"></option></select>
+              </label>
+              <label class="settings-row" for="thumbnail-spacing"><span class="setting-label" data-i18n="Thumbnail spacing"></span>
+                <select id="thumbnail-spacing"><option value="none" data-i18n="Spacing none"></option><option value="small" data-i18n="Spacing small"></option><option value="normal" data-i18n="Spacing normal"></option></select>
+              </label>
+            </div>
+            <label class="settings-row" for="thumbnail-corners"><span class="setting-label" data-i18n="Rounded corners"></span>
               <select id="thumbnail-corners"><option value="no" data-i18n="Rounding no"></option><option value="light" data-i18n="Rounding light"></option><option value="medium" data-i18n="Rounding medium"></option><option value="strong" data-i18n="Rounding strong"></option><option value="max" data-i18n="Rounding max"></option></select>
             </label>
-            <label class="settings-row settings-check"><input id="show-geo-badges-toggle" type="checkbox" /><p data-i18n="Badge for geolocated photos"></p></label>
-            <label class="settings-row settings-check"><input id="show-raw-badges-toggle" type="checkbox" /><p data-i18n="Badge for RAW photos"></p></label>
-            <label class="settings-row settings-check" data-i18n-title="Timeline scrollbar help"><input id="timeline-scrollbar-toggle" type="checkbox" /><p data-i18n="Timeline scrollbar"></p></label>
-            <label class="thumbnail-size-control" for="thumbnail-size"><div data-i18n="Size"></div>
-              <input id="thumbnail-size" type="range" min="96" max="1024" step="16" value="160" data-i18n-aria-label="Thumbnail size" />
-              <span id="thumbnail-size-value">160 px</span>
-            </label>
+            <div class="display-badges-row">
+              <span class="setting-label" data-i18n="Badges"></span>
+              <label class="settings-row settings-check"><input id="show-raw-badges-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="RAW format"></span></span></label>
+              <label class="settings-row settings-check"><input id="show-geo-badges-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Geolocation"></span></span></label>
+            </div>
+            <label class="settings-row settings-check" data-i18n-title="Timeline scrollbar help"><input id="timeline-scrollbar-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Timeline scrollbar"></span></span></label>
           </section>
           <section class="settings-section">
-            <h4 data-i18n="Folders"></h4>
-            <label class="settings-row settings-check"><input id="recursive-folder-toggle" type="checkbox" checked /><p data-i18n="Include subfolders"></p></label>
-            <label class="settings-row settings-check"><input id="show-empty-folders-toggle" type="checkbox" /><p data-i18n="Show empty folders"></p></label>
-            <label class="settings-row settings-check"><input id="show-folder-counts-toggle" type="checkbox" /><p data-i18n="Show folder counts"></p></label>
+            <div class="settings-card-head"><h4 data-i18n="Folders"></h4></div>
+            <label class="settings-row settings-check"><input id="recursive-folder-toggle" type="checkbox" checked /><span class="setting-text"><span class="setting-label" data-i18n="Include subfolders"></span></span></label>
+            <label class="settings-row settings-check"><input id="show-empty-folders-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Show empty folders"></span></span></label>
+            <label class="settings-row settings-check"><input id="show-folder-counts-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Show folder counts"></span></span></label>
           </section>
           <section class="settings-section">
-            <h4 data-i18n="Interface"></h4>
-            <label class="settings-row" for="marking-placement"><span data-i18n="Marking bars location"></span>
+            <div class="settings-card-head"><h4 data-i18n="Interface"></h4></div>
+            <label class="settings-row" for="marking-placement" data-i18n-title="Marking bars location help"><span class="setting-label" data-i18n="Marking bars location"></span>
               <select id="marking-placement"><option value="off" data-i18n="Marking disabled"></option><option value="panel" data-i18n="Info panel"></option><option value="floating" data-i18n="Floating bar"></option><option value="hybrid" data-i18n="Hybrid" data-i18n-title="Hybrid help"></option></select>
             </label>
-            <label class="settings-row" for="dim-unselected-select">
-                <span data-i18n="Dim unselected on hover"></span>
-                <select id="dim-unselected-select">
-                  <option value="none" data-i18n="Disabled"></option>
-                  <option value="0.75" data-i18n="Light (75%)"></option>
-                  <option value="0.65" data-i18n="Medium (65%)"></option>
-                  <option value="0.5" data-i18n="Strong (50%)"></option>
-                </select>
-              </label>
-            <label class="settings-row settings-check" data-i18n-title="Info map widget help"><input id="info-map-widget-toggle" type="checkbox" /><span data-i18n="Show the map widget in the Info panel"></span></label>
+            <label class="settings-row" for="dim-unselected-select" data-i18n-title="Dim unselected help">
+              <span class="setting-label" data-i18n="Dim unselected on hover"></span>
+              <select id="dim-unselected-select">
+                <option value="none" data-i18n="Disabled"></option>
+                <option value="0.75" data-i18n="Light (75%)"></option>
+                <option value="0.65" data-i18n="Medium (65%)"></option>
+                <option value="0.5" data-i18n="Strong (50%)"></option>
+              </select>
+            </label>
+            <label class="settings-row settings-check" data-i18n-title="Info map widget help"><input id="info-map-widget-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Map widget in Info panel"></span></span></label>
           </section>
           <!-- Histogramme et écrêtage (histogram.js) : deux réglages par ligne -->
           <section class="settings-section">
-            <h4 data-i18n="Histogram"></h4>
+            <div class="settings-card-head"><h4 data-i18n="Histogram"></h4></div>
             <div class="histogram-options">
-              <label class="settings-row settings-check" data-i18n-title="Show histogram help"><input id="show-histogram-toggle" type="checkbox" /><span data-i18n="Show histogram"></span></label>
-              <label class="settings-row settings-check" data-i18n-title="Display clippings help"><input id="show-clippings-toggle" type="checkbox" /><span data-i18n="Display clippings on image"></span></label>
-              <label class="settings-row" for="clipping-display-select"><span data-i18n="Clippings display"></span>
-                <select id="clipping-display-select"><option value="colors" data-i18n="Red / blue"></option><option value="bw" data-i18n="Black / white (pulsing)"></option></select>
+              <label class="settings-row settings-check" data-i18n-title="Show histogram help"><input id="show-histogram-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Show histogram"></span></span></label>
+              <label class="settings-row settings-check" data-i18n-title="Display clippings help"><input id="show-clippings-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Display clippings on image"></span></span></label>
+              <label class="settings-row" for="clipping-display-select"><span class="setting-label" data-i18n="Clippings display"></span>
+                <select id="clipping-display-select"><option value="colors" data-i18n="Red / blue"></option><option value="bw" data-i18n="B&amp;W pulse"></option></select>
               </label>
-              <label class="settings-row" for="clipping-range-input" data-i18n-title="Clipping range help"><span data-i18n="Clipping range"></span>
-                <input id="clipping-range-input" class="histogram-range" type="number" min="0" max="20" step="1" />
+              <label class="settings-row" for="clipping-range-input" data-i18n-title="Clipping range help"><span class="setting-label" data-i18n="Clipping range"></span>
+                <span class="field-number-unit"><input id="clipping-range-input" class="histogram-range" type="number" min="0" max="20" step="1" /><span class="field-unit">/255</span></span>
               </label>
             </div>
           </section>
           <section class="settings-section">
-            <h4 data-i18n="Appearance"></h4>
-            <label class="settings-row" for="theme-select"><span data-i18n="Theme"></span>
-                <select id="theme-select"><option value="system" data-i18n="System"></option><option value="dark" data-i18n="Dark"></option><option value="light" data-i18n="Light"></option></select>
-              </label>
-            <div class="settings-row" data-i18n-title="Interface size help"><span data-i18n="Interface size"></span>
-                <span class="text-size-control" role="group" data-i18n-aria-label="Interface size">
-                  <button id="text-size-down" type="button" data-i18n-title="Decrease" data-i18n-aria-label="Decrease">−</button>
-                  <output id="text-size-value" for="text-size-down text-size-up">100 %</output>
-                  <button id="text-size-up" type="button" data-i18n-title="Increase" data-i18n-aria-label="Increase">+</button>
-                </span>
-              </div>
-            <label class="settings-row" for="app-font-select"><span data-i18n="Font"></span>
-                <select id="app-font-select"></select>
-              </label>
-            <div class="settings-row"><span data-i18n="Selection color"></span>
-                <span class="accent-picker" role="group" data-i18n-aria-label="Selection color">
-                  <input id="accent-color" type="color" value="#15932a" data-i18n-title="Custom color" data-i18n-aria-label="Custom color" />
-                </span>
-              </div>
-            <div class="settings-row"><span data-i18n="Active Buttons color"></span>
-                <span class="accent-picker" role="group" data-i18n-aria-label="Active Buttons color">
-                  <input id="active-button-color" type="color" value="#1e72ad" data-i18n-title="Custom color" data-i18n-aria-label="Custom active buttons color" />
-                </span>
-              </div>
+            <div class="settings-card-head"><h4 data-i18n="Appearance"></h4></div>
+            <label class="settings-row" for="theme-select"><span class="setting-label" data-i18n="Theme"></span>
+              <select id="theme-select"><option value="system" data-i18n="System"></option><option value="dark" data-i18n="Dark"></option><option value="light" data-i18n="Light"></option></select>
+            </label>
+            <div class="settings-row" data-i18n-title="Interface size help"><span class="setting-label" data-i18n="Interface size"></span>
+              <span class="text-size-control" role="group" data-i18n-aria-label="Interface size">
+                <button id="text-size-down" type="button" data-i18n-title="Decrease" data-i18n-aria-label="Decrease">−</button>
+                <output id="text-size-value" for="text-size-down text-size-up">100 %</output>
+                <button id="text-size-up" type="button" data-i18n-title="Increase" data-i18n-aria-label="Increase">+</button>
+              </span>
+            </div>
+            <label class="settings-row" for="app-font-select"><span class="setting-label" data-i18n="Font"></span>
+              <select id="app-font-select"></select>
+            </label>
+            <div class="settings-row"><span class="setting-label" data-i18n="Selection color"></span>
+              <span class="accent-picker" role="group" data-i18n-aria-label="Selection color">
+                <input id="accent-color" type="color" value="#15932a" data-i18n-title="Custom color" data-i18n-aria-label="Custom color" />
+              </span>
+            </div>
+            <div class="settings-row"><span class="setting-label" data-i18n="Active Buttons color"></span>
+              <span class="accent-picker" role="group" data-i18n-aria-label="Active Buttons color">
+                <input id="active-button-color" type="color" value="#1e72ad" data-i18n-title="Custom color" data-i18n-aria-label="Custom active buttons color" />
+              </span>
+            </div>
           </section>
         </div>
       </div>
