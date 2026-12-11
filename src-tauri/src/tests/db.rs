@@ -228,6 +228,18 @@ fn prefilter_keeps_what_the_interface_filters_would_keep() {
     assert_eq!(matching(&pool, PhotoPrefilter { geolocated: Some(false), ..Default::default() }).len(), 9);
     // Combined filters: all of them.
     assert_eq!(matching(&pool, PhotoPrefilter { persons: vec![7], year_to: Some(2010), ..Default::default() }), ["old.jpg"]);
+    // Missing date: keeps unusual formats (superset) plus null, empty and zeroed dates.
+    {
+        let conn = pool.get().unwrap();
+        for (name, date) in [("null_date.jpg", None), ("empty_date.jpg", Some("")), ("zero_date.jpg", Some("0000:00:00 00:00:00"))] {
+            let id = insert_photo(&conn, &format!("C:/P/{name}"));
+            conn.execute("UPDATE photos SET date_taken = ?1 WHERE id = ?2", rusqlite::params![date, id]).unwrap();
+        }
+    }
+    assert_eq!(
+        matching(&pool, PhotoPrefilter { date_missing: true, ..Default::default() }),
+        ["empty_date.jpg", "null_date.jpg", "oddformat.jpg", "zero_date.jpg"]
+    );
 }
 
 /// Catalogue for the file, gear, shooting, folder and map filters: values written as the scanner stores them.

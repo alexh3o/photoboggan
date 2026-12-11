@@ -38,11 +38,16 @@ export function photoDateKey(photo) {
   return key === null ? null : Math.floor(key / 1000000);
 }
 
-// The filter covers the first to the last instant of the typed period, bounds included.
-export function matchesDateFilter(photo) {
-  if (!dateFilter) return true;
+// The filter covers the first to the last instant of the typed period, bounds included, or `missing: true` for undated photos.
+export function matchesDateValue(photo, filter) {
+  if (!filter) return true;
   const key = photoTimeKey(photo);
-  return key !== null && key >= dateFilter.from && key <= dateFilter.to;
+  if (filter.missing) return key === null;
+  return key !== null && key >= filter.from && key <= filter.to;
+}
+
+export function matchesDateFilter(photo) {
+  return matchesDateValue(photo, dateFilter);
 }
 
 export function isValidDateKey(key) {
@@ -79,6 +84,8 @@ function parseDateToken(token) {
 export function parseDateFilter(text) {
   const compact = text.replace(/\s+/g, '');
   if (!compact) return { filter: null };
+  // "0" or "-" matches photos without a valid EXIF date taken.
+  if (compact === '0' || compact === '-') return { filter: { missing: true } };
   const token = '(\\d{4}|\\d{6}|\\d{8}|\\d{10}|\\d{12}|\\d{14})';
   const match = new RegExp(`^${token}(?:-${token})?$`).exec(compact);
   if (!match) return { error: t('Date format error') };
@@ -159,7 +166,10 @@ export function createDateFilterControl({ input, calendarBtn, clearBtn, errorEl,
     updateUI(result.error);
     if (result.error) return;
     const next = result.filter;
-    const unchanged = next === currentFilter || (next && currentFilter && next.from === currentFilter.from && next.to === currentFilter.to);
+    const unchanged = next === currentFilter || (next && currentFilter && (
+      (next.missing && currentFilter.missing) ||
+      (!next.missing && !currentFilter.missing && next.from === currentFilter.from && next.to === currentFilter.to)
+    ));
     if (unchanged) return;
     currentFilter = next;
     onChange?.(currentFilter);
@@ -206,8 +216,9 @@ export function createDateFilterControl({ input, calendarBtn, clearBtn, errorEl,
   };
 
   const open = () => {
-    const fromDay = currentFilter ? Math.floor(currentFilter.from / 1000000) : null;
-    const toDay = currentFilter ? Math.floor(currentFilter.to / 1000000) : null;
+    const hasRange = Boolean(currentFilter && !currentFilter.missing);
+    const fromDay = hasRange ? Math.floor(currentFilter.from / 1000000) : null;
+    const toDay = hasRange ? Math.floor(currentFilter.to / 1000000) : null;
     const key = fromDay ?? getReferenceDateKey?.() ?? todayDateKey();
     pYear = Math.floor(key / 10000);
     pMonth = (Math.floor(key / 100) % 100) - 1;

@@ -80,7 +80,7 @@ import {
   forgetDeletedFolder, renameFolderInTree,
 } from './folder-tree.js';
 import { isRawPath, isVideoPath } from './file-kinds.js';
-import { dateFilter, dateFilterInput, setDateFilter, matchesDateFilter, parseDateFilter, photoTimeKey, photoDateKey, isValidDateKey, updateDateFilterUI, closeDatePicker, isDatePickerOpen, refreshDatePickerLanguage, initDateFilter } from './date-filter.js';
+import { dateFilter, dateFilterInput, setDateFilter, matchesDateFilter, matchesDateValue, parseDateFilter, photoTimeKey, photoDateKey, isValidDateKey, updateDateFilterUI, closeDatePicker, isDatePickerOpen, refreshDatePickerLanguage, initDateFilter } from './date-filter.js';
 import {
   initTaskQueue, enqueueScanTask, folderBaseName, foregroundTaskCount, hasFileTask,
   queuedPathsBeingChanged, pausedScanFolders, dropScanTasksForFolder, stopSemanticTasks, stopHashPrecomputeTasks,
@@ -825,8 +825,12 @@ function prefilterFromState(state, dateRange = state.date ? parseDateFilter(stat
     if (children.length) filter.keywordsWithChildren = children;
   }
   if (dateRange) {
-    filter.yearFrom = Math.floor(dateRange.from / 1e10); // AAAAMMJJHHmmss -> AAAA
-    filter.yearTo = Math.floor(dateRange.to / 1e10);
+    if (dateRange.missing) {
+      filter.dateMissing = true;
+    } else {
+      filter.yearFrom = Math.floor(dateRange.from / 1e10); // AAAAMMJJHHmmss -> AAAA
+      filter.yearTo = Math.floor(dateRange.to / 1e10);
+    }
   }
   if (state.persons?.length) filter.persons = [...state.persons].sort((a, b) => a - b);
   if (state.location) filter.geolocated = state.location === 'geolocated';
@@ -1427,8 +1431,7 @@ function matchesFilterState(photo, state) {
   if ((state.filenames || state.excludedFilenames) && !matchesFilenameFilters(photo, state.filenames, state.excludedFilenames)) return false;
   if (state.date) {
     const range = parseDateFilter(state.date).filter;
-    const key = photoTimeKey(photo);
-    if (range && (key === null || key < range.from || key > range.to)) return false;
+    if (range && !matchesDateValue(photo, range)) return false;
   }
   if ((state.persons || state.excludedPersons) && !photoMatchesPersonIds(photo, state.persons, state.excludedPersons)) return false;
   if (state.location) {
@@ -2168,13 +2171,18 @@ function renderFilterSummaries() {
   }
   document.getElementById('rating-color-summary').replaceChildren(...ratingColorNodes);
 
-  // Dates de début et de fin réunies en une seule étiquette (« Du 01/01/2024 au 31/12/2024 ») ; « Le 01/05/2024 » quand la période tient dans un jour.
+  // Dates de début et de fin réunies en une seule étiquette (« Du 01/01/2024 au 31/12/2024 ») ; « Le 01/05/2024 » quand la période tient dans un jour, ou « Sans date » pour 0 / -.
   const dateNodes = dateFilter ? (() => {
-    const from = formatDateFilterBound(dateFilter.from, false);
-    const to = formatDateFilterBound(dateFilter.to, true);
+    const text = dateFilter.missing
+      ? t('No date')
+      : (() => {
+        const from = formatDateFilterBound(dateFilter.from, false);
+        const to = formatDateFilterBound(dateFilter.to, true);
+        return from === to ? t('On {date}', { date: from }) : t('From {from} to {to}', { from, to });
+      })();
     return [createFilterTag({
       kind: 'date',
-      text: from === to ? t('On {date}', { date: from }) : t('From {from} to {to}', { from, to }),
+      text,
       onRemove: () => clearFilterKindsAndApply(['date']),
     })];
   })() : [];

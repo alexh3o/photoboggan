@@ -442,8 +442,12 @@ function applyImportFilters() {
       return false;
     }
     if (dateFilter) {
-      const tk = fileTimeKey(file);
-      if (tk < dateFilter.from || tk > dateFilter.to) return false;
+      if (dateFilter.missing) {
+        if (extractTimeKey(file.dateTaken) !== null) return false;
+      } else {
+        const tk = fileTimeKey(file);
+        if (tk < dateFilter.from || tk > dateFilter.to) return false;
+      }
     }
     return true;
   });

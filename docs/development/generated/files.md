@@ -13,7 +13,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `index.html` | 1895 |  |
 | `package.json` | 29 |  |
 | `README.md` | 237 |  |
-| `TODO.md` | 51 |  |
+| `TODO.md` | 52 |  |
 | `vite.config.js` | 15 |  |
 
 ## .github/workflows
@@ -62,7 +62,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | File | Lines | Leading comment |
 |---|---:|---|
 | `config.md` | 218 |  |
-| `css.md` | 743 |  |
+| `css.md` | 745 |  |
 | `db-schema.md` | 349 |  |
 | `events.md` | 13 |  |
 | `files.md` | 376 |  |
@@ -125,7 +125,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `date-edit-engine.js` | 399 | Pure planning and calendar/timezone math for editing and shifting shooting dates. Zero DOM or Tauri imports so it can be unit-tested directly with Node. |
 | `date-edit.css` | 64 | DATE EDIT DIALOG (date-edit.js): 4 modes, common options, paginated before -> after preview. |
 | `date-edit.js` | 828 | Date Edit dialog: set fixed date, shift (manual or reference photo), initialize from OS file date, or adjust UTC timezone offset, with live paginated preview and session Undo. |
-| `date-filter.js` | 317 | Date filter of the Filters block (date taken, from the EXIF date): text field (YYYYMMDD or YYYYMMDD-YYYYMMDD), calendar pop-up (single day or range) and clear button, plus the helpers that turn the date of a photo into … |
+| `date-filter.js` | 328 | Date filter of the Filters block (date taken, from the EXIF date): text field (YYYYMMDD or YYYYMMDD-YYYYMMDD), calendar pop-up (single day or range) and clear button, plus the helpers that turn the date of a photo into … |
 | `defaults.jsonc` | 309 |  |
 | `description-panel.js` | 414 | Onglet Description du panneau de droite (touche D) : titre et description des photos sélectionnées. Comme pour les mots-clés, la saisie reste « en attente » jusqu'à « Appliquer », Ctrl+Entrée, le changement de sélection… |
 | `drag-drop.js` | 522 | Grid drag-scroll (with exponential inertia and click suppression) and photo drag-and-drop from the thumbnail grid onto the folder tree (including sticky pinned rows), manual albums, and the map, plus the queued folder m… |
@@ -158,7 +158,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `i18n.js` | 135 | Internationalisation : chaque texte d'interface est identifié par son libellé anglais (la clé), traduit via src/locales/<langue>.json. Pour ajouter un texte : ajouter la clé anglaise dans en.json (les autres langues ret… |
 | `import-settings.js` | 273 | Settings > Storage > Import & OS media arrival detection (event-driven, zero polling at rest). |
 | `import-view.css` | 906 | Dedicated full-content Import view & toolbar indicator |
-| `import-view.js` | 2350 | Dedicated full-content Import view (import-view.js): completely isolated from main.js `loadedPhotos`. Handles source selection, 2-pass scan, RAM-only thumbnails/previews, destination & subfolder rules, chronological cop… |
+| `import-view.js` | 2354 | Dedicated full-content Import view (import-view.js): completely isolated from main.js `loadedPhotos`. Handles source selection, 2-pass scan, RAM-only thumbnails/previews, destination & subfolder rules, chronological cop… |
 | `info-author.js` | 196 | "Author and rights" section of the Info tab: the author of the active photo and, when unfolded, its copyright notice, credit, usage terms and the author's e-mail (see rights.rs and exif::Rights). - The section title (sa… |
 | `info-composite.js` | 312 | Pure single-pass summary of a multi-photo selection for the Info tab ("Selection (N)" mode). Zero IPC calls and zero tooltip frequency maps: everything is derived from the already-loaded `Photo` objects. |
 | `keywords-panel.js` | 1292 | Panneau latéral droit à onglets (Info / Mots-clés / Description) et onglet Mots-clés : arborescence hiérarchique éditable. Les mots-clés ne sont pas écrits dans les fichiers à chaque clic : les cases modifient un état «… |
@@ -166,7 +166,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `list-view.css` | 64 | List panel (list-view.js): sortable virtual table sharing the preview panel height with the preview stage. |
 | `list-view.js` | 1802 | List panel (toolbar "List" button / L key): virtualized, multi-column sortable, customizable table of the displayed photos. Shares `photos`, `selectedIndices`, `lastSelectedIndex`, and context menus with the grid. Zero … |
 | `location-panel.js` | 256 | Panneau Info, groupe « Lieu » : coordonnées GPS de la sélection (lues en base, jamais modifiées ; un clic les copie) et petite carte. Le cadenas après le titre indique un lieu privé (fermé) et ouvre la fenêtre des zones… |
-| `main.js` | 7074 |  |
+| `main.js` | 7082 |  |
 | `map-config.js` | 58 | Configuration des cartes (panneau Info, zones privées, future vue carte) : fournisseur de tuiles, styles, adresses et limites de zoom, réunis ici pour pouvoir changer de fournisseur sans toucher au reste. Le même hôte f… |
 | `map-mode.css` | 60 | Mode Carte (map-mode.js) : carte à côté de l'aperçu, qui partage avec lui la hauteur du panneau. |
 | `map-mode.js` | 516 | Mode Carte (bouton « Carte » de la barre du haut) : une carte à la place de l'aperçu (ou sous lui, les deux se partagent la hauteur) qui montre où sont les photos affichées et permet de géolocaliser la sélection. - Cart… |
@@ -264,7 +264,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `app_log.rs` | 46 | Minimal persistent error log (`<data_dir>/logs/app.log`) for critical backend failures. Release Windows builds use `windows_subsystem = "windows"` (no stderr), so errors written here stay diagnosable. |
 | `batch_rename.rs` | 875 | Batch rename (F2 on several photos, see docs/development/modules/photo-operations.md). The interface (src/batch-rename.js) evaluates the recipe and sends, for each photo, the new name WITHOUT the extension: this module … |
 | `date_edit.rs` | 754 | Shooting, digitization, and modification date editing via `ExifTool`. Reuses `exif::write_metadata_locked` (same atomic/recovery pipeline as keywords, rights, and geolocation), `keep_cached_images` + `restamp_photo_cach… |
-| `db.rs` | 798 |  |
+| `db.rs` | 804 |  |
 | `duplicates.rs` | 1113 | Duplicate detection, "identical images" part (command `find_duplicates`). Two images are identical when their *image data* is identical, whatever their metadata. For JPEG, PNG and WebP the hashed bytes are the ones that… |
 | `exif.rs` | 2963 |  |
 | `exiftool.rs` | 1945 | Metadata writing via `ExifTool` (<https://exiftool.org>). Executable, in order: user-chosen path in Settings, bundled version (`exiftool` folder in app resources, see scripts/fetch-exiftool.mjs), then `exiftool` from PA… |
@@ -312,7 +312,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `app_log.rs` | 27 | Unit tests for persistent error logging and log rotation (app_log.rs). |
 | `batch_rename.rs` | 358 | Tests of the batch rename: planning (collisions, sidecars, lengths), execution (swaps, catalogue update) and saved recipes. Files are made in a temporary folder, no real photo is used. |
 | `date_edit.rs` | 397 |  |
-| `db.rs` | 692 | Tests du catalogue SQLite (db.rs) : mode WAL, mise à niveau idempotente, dossiers suivis, pagination. |
+| `db.rs` | 704 | Tests du catalogue SQLite (db.rs) : mode WAL, mise à niveau idempotente, dossiers suivis, pagination. |
 | `duplicates.rs` | 521 | Tests of the identical-image search: metadata-insensitive hashing, scopes, cache and cancellation. Synthetic files in a temporary folder only. |
 | `exif_rights.rs` | 110 | Tests de l'auteur et des droits (exif.rs) : écriture XMP et IPTC d'un JPEG par le chemin interne, relecture, structure `CreatorContactInfo` conservée, langues alternatives effacées, vérification après écriture. Fichiers… |
 | `exif.rs` | 663 | Regression tests for metadata reading, normalization, priorities, and XMP helpers (exif.rs). Synthetic files in a temporary folder; `ExifTool` writes are tested in tests/exiftool.rs. |
@@ -364,9 +364,9 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `en.json` | 2519 |  |
-| `es.json` | 2517 |  |
-| `fr.json` | 2519 |  |
+| `en.json` | 2520 |  |
+| `es.json` | 2518 |  |
+| `fr.json` | 2520 |  |
 
 ## webpage
 

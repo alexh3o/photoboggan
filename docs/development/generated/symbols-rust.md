@@ -147,22 +147,22 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - `pub folder_bounds` · L333 — Normalised `(start, end)` prefix bounds for range queries on `replace(path, char(92), '/')`.
 - `pub folder_range_sql` · L340 — SQL folder range predicate matching `idx_path_norm` (`replace(path, char(92), '/')`) on `path_expr` (e.g. `"path"` or `"p.path"`).
 - *struct* `pub PhotoPrefilter` · L361 — Filters the backend applies BEFORE the list is cut at its limit, so a capped list holds the photos the user is looking for.
-- *struct* `pub ValueRange` · L412 — Inclusive bounds; a missing bound is open.
-- *struct* `pub FolderCriterion` · L418
-- *struct* `pub MapZone` · L424
-- `prefilter_condition` · L440 — SQL condition of a prefilter (`1` when it filters nothing). Its parameters are appended to `values`; placeholders are numbered after
-- `pub get_photos_sorted` · L586 — Page of photos in the interface sort order (`taken`, `modified` or `name`; unknown keys sort by date taken), optionally limited to a
-- *struct* `FolderQueryParts` · L590
-- `build_folder_query_parts` · L598
-- `list_query_sql` · L616
-- `count_query_sql` · L626
-- `pub get_photos_filtered` · L635 — `get_photos_sorted` restricted by a prefilter (see `PhotoPrefilter`).
-- `count_matching` · L682 — Photos matching the folder, an extra condition and a prefilter condition (with its values), counted with the same statement shape.
-- `pub count_photos` · L694 — Number of photos the same query would return without a limit: the interface tells the user when its list is capped.
-- `pub explain_folder_query` · L701
-- `pub get_photos_by_paths` · L742 — Photos of the given paths (duplicate search results), in chunks to stay under the SQLite variable limit. Unknown paths are skipped.
-- `pub get_photos_by_ids` · L757 — Catalog records of a list of photo ids (results of the content search); unknown ids are left out. Order is unspecified.
-- `pub get_folder_counts` · L774 — Nombre de photos et vidéos par dossier (niveau direct, sans les sous-dossiers), sur tout le catalogue et sans filtre.
+- *struct* `pub ValueRange` · L414 — Inclusive bounds; a missing bound is open.
+- *struct* `pub FolderCriterion` · L420
+- *struct* `pub MapZone` · L426
+- `prefilter_condition` · L442 — SQL condition of a prefilter (`1` when it filters nothing). Its parameters are appended to `values`; placeholders are numbered after
+- `pub get_photos_sorted` · L592 — Page of photos in the interface sort order (`taken`, `modified` or `name`; unknown keys sort by date taken), optionally limited to a
+- *struct* `FolderQueryParts` · L596
+- `build_folder_query_parts` · L604
+- `list_query_sql` · L622
+- `count_query_sql` · L632
+- `pub get_photos_filtered` · L641 — `get_photos_sorted` restricted by a prefilter (see `PhotoPrefilter`).
+- `count_matching` · L688 — Photos matching the folder, an extra condition and a prefilter condition (with its values), counted with the same statement shape.
+- `pub count_photos` · L700 — Number of photos the same query would return without a limit: the interface tells the user when its list is capped.
+- `pub explain_folder_query` · L707
+- `pub get_photos_by_paths` · L748 — Photos of the given paths (duplicate search results), in chunks to stay under the SQLite variable limit. Unknown paths are skipped.
+- `pub get_photos_by_ids` · L763 — Catalog records of a list of photo ids (results of the content search); unknown ids are left out. Order is unspecified.
+- `pub get_folder_counts` · L780 — Nombre de photos et vidéos par dossier (niveau direct, sans les sous-dossiers), sur tout le catalogue et sans filtre.
 
 ## duplicates.rs (50)
 

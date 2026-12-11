@@ -152,38 +152,38 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1357–L1630 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1631–L1802 | 172 | Open, close, and refresh API |
 
-## src/main.js (7074 lines)
+## src/main.js (7082 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L686–L726 | 41 | SYNCHRONISATION « PARESSEUSE » AVEC LE DISQUE |
-| L727–L906 | 180 | CHARGEMENT PHOTOS & DOSSIERS |
-| L907–L1364 | 458 | PAGINATION DE LA GRILLE |
-| L1365–L2288 | 924 | ALBUMS INTELLIGENTS : ÉTAT DES FILTRES ENREGISTRÉ (voir albums-panel.js) |
-| L2289–L2392 | 104 | VIEW SNAPSHOTS & RESULTS NAVIGATION |
-| L2393–L2797 | 405 | VIRTUAL SCROLLING |
-| L2798–L2863 | 66 | NAVIGATION (GRID & FULLSCREEN) |
-| L2864–L3643 | 780 | SELECTION MULTIPLE |
-| L3644–L3798 | 155 | LOSSLESS ROTATION (orientation.rs) |
-| L3799–L4160 | 362 | Keyboard shortcuts Memo |
-| L4161–L4180 | 20 | MODALE PARAMÈTRES |
-| L4181–L4291 | 111 | MODALE PARAMÈTRES (Gestion des dossiers) |
-| L4292–L4348 | 57 | MODALE À PROPOS (ouverte depuis les Paramètres) |
-| L4349–L4402 | 54 | MODALE Guide (ouverte depuis les Paramètres) |
-| L4403–L4522 | 120 | BOUTONS VUES & SIDEBAR |
-| L4523–L4638 | 116 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
-| L4639–L5394 | 756 | TRI DES MINIATURES |
-| L5395–L5756 | 362 | MARQUAGE (note et couleur de la sélection) |
-| L5757–L5916 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
-| L5917–L5936 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
-| L5937–L5980 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
-| L5981–L5986 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
-| L5987–L6562 | 576 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
-| L6563–L6589 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
-| L6590–L6615 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L6616–L6804 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L6805–L7015 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L7016–L7074 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L727–L910 | 184 | CHARGEMENT PHOTOS & DOSSIERS |
+| L911–L1368 | 458 | PAGINATION DE LA GRILLE |
+| L1369–L2296 | 928 | ALBUMS INTELLIGENTS : ÉTAT DES FILTRES ENREGISTRÉ (voir albums-panel.js) |
+| L2297–L2400 | 104 | VIEW SNAPSHOTS & RESULTS NAVIGATION |
+| L2401–L2805 | 405 | VIRTUAL SCROLLING |
+| L2806–L2871 | 66 | NAVIGATION (GRID & FULLSCREEN) |
+| L2872–L3651 | 780 | SELECTION MULTIPLE |
+| L3652–L3806 | 155 | LOSSLESS ROTATION (orientation.rs) |
+| L3807–L4168 | 362 | Keyboard shortcuts Memo |
+| L4169–L4188 | 20 | MODALE PARAMÈTRES |
+| L4189–L4299 | 111 | MODALE PARAMÈTRES (Gestion des dossiers) |
+| L4300–L4356 | 57 | MODALE À PROPOS (ouverte depuis les Paramètres) |
+| L4357–L4410 | 54 | MODALE Guide (ouverte depuis les Paramètres) |
+| L4411–L4530 | 120 | BOUTONS VUES & SIDEBAR |
+| L4531–L4646 | 116 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
+| L4647–L5402 | 756 | TRI DES MINIATURES |
+| L5403–L5764 | 362 | MARQUAGE (note et couleur de la sélection) |
+| L5765–L5924 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
+| L5925–L5944 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
+| L5945–L5988 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
+| L5989–L5994 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
+| L5995–L6570 | 576 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
+| L6571–L6597 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
+| L6598–L6623 | 26 | FIND THE RAW (find-raw-mode.js) |
+| L6624–L6812 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L6813–L7023 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L7024–L7082 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 

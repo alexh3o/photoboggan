@@ -161,7 +161,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 
 ## Translations
 
-- Languages: en (2516 keys), es (2514 keys), fr (2516 keys)
+- Languages: en (2517 keys), es (2515 keys), fr (2517 keys)
 - es.json: 2 key(s) of en.json missing (shown in English): `Click to rename`, `Click to resize`
 - es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none

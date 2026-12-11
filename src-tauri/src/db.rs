@@ -373,6 +373,8 @@ pub struct PhotoPrefilter {
     /// Years of the date filter (the interface filters the exact instants).
     pub year_from: Option<i32>,
     pub year_to: Option<i32>,
+    /// `true`: photos without a valid `date_taken` (superset: keeps missing/empty/zeroed/unusual dates).
+    pub date_missing: bool,
     /// Persons who must all appear on the photo (named faces).
     pub persons: Vec<i64>,
     /// `true`: with GPS coordinates; `false`: without.
@@ -481,6 +483,10 @@ fn prefilter_condition(filter: &PhotoPrefilter, first: usize, values: &mut Vec<r
                 ) SELECT pk.photo_id FROM photo_keywords pk WHERE pk.keyword_id IN (SELECT id FROM descendants)\
             )"
         ));
+    }
+    if filter.date_missing {
+        // Matches missing, empty, zeroed dates (e.g. 0000:00:00), and unusual formats so the interface decides.
+        parts.push("(date_taken IS NULL OR date_taken NOT GLOB '[1-9][0-9][0-9][0-9]*')".into());
     }
     if filter.year_from.is_some() || filter.year_to.is_some() {
         // A date that does not start with its year (unusual format) is kept: the interface decides.
