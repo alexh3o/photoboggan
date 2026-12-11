@@ -1,4 +1,4 @@
-<!-- verified: 3c6a087 | sources: src-tauri/src/test_support.rs, .github/workflows/tests.yml, src-tauri/Cargo.toml -->
+<!-- verified: d4574bb | sources: src-tauri/src/test_support.rs, .github/workflows/tests.yml, src-tauri/Cargo.toml -->
 # Testing
 
 ## Purpose
