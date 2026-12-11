@@ -120,10 +120,10 @@ function applyTab() {
   keywordsPane.hidden = shown !== 'keywords';
   descriptionPane.hidden = shown !== 'description';
   keywordsTabButton.disabled = compareActive;
-  keywordsTabButton.title = compareActive ? t('Keywords panel unavailable in compare mode') : `${t('Keywords')} (K)`;
+  keywordsTabButton.title = compareActive ? t('Keywords panel unavailable in compare mode') : `${t('Keywords')} \`K\``;
   descriptionTabButton.disabled = compareActive;
-  descriptionTabButton.title = compareActive ? t('Description panel unavailable in compare mode') : `${t('Title and description')} (D)`;
-  infoTabButton.title = `${t('Info')} (I)`;
+  descriptionTabButton.title = compareActive ? t('Description panel unavailable in compare mode') : `${t('Title and description')} \`D\``;
+  infoTabButton.title = `${t('Info')} \`I\``;
   updateTabBadges();
   if (shown === 'keywords') refreshKeywordsPanel();
 }
@@ -485,8 +485,8 @@ function updateTabBadges() {
   keywordsTabButton.classList.toggle('pending', kinds.has('keyword_ids'));
   descriptionTabButton.classList.toggle('pending', kinds.has('title') || kinds.has('description'));
   if (!compareActive) {
-    keywordsTabButton.title = `${t('Keywords')} (K)${kinds.has('keyword_ids') ? ` · ${pending}` : ''}`;
-    descriptionTabButton.title = `${t('Title and description')} (D)${kinds.has('title') || kinds.has('description') ? ` · ${pending}` : ''}`;
+    keywordsTabButton.title = `${t('Keywords')} \`K\`${kinds.has('keyword_ids') ? ` · ${pending}` : ''}`;
+    descriptionTabButton.title = `${t('Title and description')} \`D\`${kinds.has('title') || kinds.has('description') ? ` · ${pending}` : ''}`;
   }
 }
 
