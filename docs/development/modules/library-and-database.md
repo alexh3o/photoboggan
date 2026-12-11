@@ -1,4 +1,4 @@
-<!-- verified: a8eff4e | sources: src-tauri/src/db.rs, src-tauri/src/library_sync.rs, src-tauri/src/scan.rs, src-tauri/src/main.rs, src-tauri/src/tests/db.rs, src-tauri/src/tests/library_sync.rs -->
+<!-- verified: 3c6a087 | sources: src-tauri/src/db.rs, src-tauri/src/library_sync.rs, src-tauri/src/scan.rs, src-tauri/src/main.rs, src-tauri/src/tests/db.rs, src-tauri/src/tests/library_sync.rs -->
 # Library, scan and database
 
 ## Purpose

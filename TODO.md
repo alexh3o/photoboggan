@@ -2,7 +2,7 @@
 
 ## 🚀 Next in line / Done
 
-- [ ] *feat* `filters`: add filter to see photos without date taken metadata
+- [x] *feat* `filters`: add filter to see photos without date taken metadata
 - [x] *style* `filters`: same style for filters panel input zones
 
 ## 💡 Ideas / Longer term / On hold / Secondary
