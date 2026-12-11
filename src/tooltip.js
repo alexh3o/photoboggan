@@ -13,11 +13,15 @@ let hoveredTarget = null;
 let showTimer = 0;
 let lastPointer = { x: 0, y: 0 };
 let initialized = false;
-// Tracks `removeAttribute('title')` calls made by this module so MutationObserver does not treat them as external removals.
-const suppressedRemovals = new WeakMap();
+// Tracks title mutations made by this module (removal on hover, restore on hide) so MutationObserver ignores them.
+const suppressedMutations = new WeakMap();
+
+function suppressNextTitleMutation(element) {
+  suppressedMutations.set(element, (suppressedMutations.get(element) || 0) + 1);
+}
 
 function removeTitleAttribute(element) {
-  suppressedRemovals.set(element, (suppressedRemovals.get(element) || 0) + 1);
+  suppressNextTitleMutation(element);
   element.removeAttribute('title');
 }
 
@@ -100,6 +104,7 @@ function restoreTitle(element) {
   const text = element.getAttribute('data-tooltip');
   if (text !== null) {
     if (!element.hasAttribute('title')) {
+      suppressNextTitleMutation(element);
       element.setAttribute('title', text);
     }
     element.removeAttribute('data-tooltip');
@@ -207,17 +212,15 @@ export function initTooltips() {
       if (mutation.type !== 'attributes' || mutation.attributeName !== 'title') continue;
       const target = mutation.target;
       if (!(target instanceof Element)) continue;
+      const suppressed = suppressedMutations.get(target) || 0;
+      if (suppressed > 0) {
+        suppressedMutations.set(target, suppressed - 1);
+        continue;
+      }
       if (target !== hoveredTarget && !target.matches(':hover')) continue;
       if (hoveredTarget && target !== hoveredTarget && target.contains(hoveredTarget)) continue;
 
       const title = target.getAttribute('title');
-      if (title === null) {
-        const suppressed = suppressedRemovals.get(target) || 0;
-        if (suppressed > 0) {
-          suppressedRemovals.set(target, suppressed - 1);
-          continue;
-        }
-      }
       if (title) {
         target.setAttribute('data-tooltip', title);
         removeTitleAttribute(target);

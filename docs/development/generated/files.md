@@ -122,6 +122,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `batch-rename-engine.js` | 379 | Recipe engine of the batch rename (see batch-rename.js for the dialog, batch_rename.rs for what runs on the disk). Pure code: no DOM, no Tauri, so it can be tried with plain Node. It computes the new name (without exten… |
 | `batch-rename.css` | 46 | BATCH RENAME DIALOG (batch-rename.js): saved recipes, steps, paginated before -> after preview. |
 | `batch-rename.js` | 656 |  |
+| `color-picker.js` | 195 | Lightweight DOM/CSS color picker popover replacing native <input type="color"> (avoids WebView2 native dialog freezes on Windows). |
 | `date-edit-engine.js` | 399 | Pure planning and calendar/timezone math for editing and shifting shooting dates. Zero DOM or Tauri imports so it can be unit-tested directly with Node. |
 | `date-edit.css` | 64 | DATE EDIT DIALOG (date-edit.js): 4 modes, common options, paginated before -> after preview. |
 | `date-edit.js` | 828 | Date Edit dialog: set fixed date, shift (manual or reference photo), initialize from OS file date, or adjust UTC timezone offset, with live paginated preview and session Undo. |
@@ -166,7 +167,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `list-view.css` | 64 | List panel (list-view.js): sortable virtual table sharing the preview panel height with the preview stage. |
 | `list-view.js` | 1802 | List panel (toolbar "List" button / L key): virtualized, multi-column sortable, customizable table of the displayed photos. Shares `photos`, `selectedIndices`, `lastSelectedIndex`, and context menus with the grid. Zero … |
 | `location-panel.js` | 256 | Panneau Info, groupe « Lieu » : coordonnées GPS de la sélection (lues en base, jamais modifiées ; un clic les copie) et petite carte. Le cadenas après le titre indique un lieu privé (fermé) et ouvre la fenêtre des zones… |
-| `main.js` | 7177 |  |
+| `main.js` | 7194 |  |
 | `map-config.js` | 58 | Configuration des cartes (panneau Info, zones privées, future vue carte) : fournisseur de tuiles, styles, adresses et limites de zoom, réunis ici pour pouvoir changer de fournisseur sans toucher au reste. Le même hôte f… |
 | `map-mode.css` | 60 | Mode Carte (map-mode.js) : carte à côté de l'aperçu, qui partage avec lui la hauteur du panneau. |
 | `map-mode.js` | 516 | Mode Carte (bouton « Carte » de la barre du haut) : une carte à la place de l'aperçu (ou sous lui, les deux se partagent la hauteur) qui montre où sont les photos affichées et permet de géolocaliser la sélection. - Cart… |
@@ -197,7 +198,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `semantic.css` | 67 | Content search (semantic-settings.js): invisible while the feature is off or its model is not installed. |
 | `semantic.js` | 159 | Content search, search side (SigLIP 2): the toolbar field, its scope toggle and the requests to the backend. See dev_tools/Evolutions/feat semantic search SigLIP 2.md (§7, §9, §18). Everything here stays idle while the … |
 | `settings-defaults.js` | 43 | Default settings of a new installation, read from defaults.jsonc (the single place to edit them), and helpers that return the value saved in localStorage when it is valid, the default otherwise. |
-| `settings-modal.css` | 736 | Settings modal component kit, unified cards, and header search (settings-search.js). Loaded right after styles.css so shared modal/control rules apply consistently across Settings and sibling modals. |
+| `settings-modal.css` | 748 | Settings modal component kit, unified cards, and header search (settings-search.js). Loaded right after styles.css so shared modal/control rules apply consistently across Settings and sibling modals. |
 | `settings-search.js` | 254 | Settings modal tab switching and live header search across all tabs (including disabled features). |
 | `setup-wizard.css` | 79 | First-launch setup wizard modal (setup-wizard.js): sized in rem and themed with global tokens. |
 | `setup-wizard.js` | 681 | First-launch setup wizard: guides new users through language, Internet access, metadata, optional features, and watched folders. Reuses existing settings handlers, model downloads, private zones modal, and folder manage… |
@@ -208,14 +209,14 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `stats.css` | 356 | Collection statistics window (stats.js): filters on top, then data blocks separated by horizontal lines. |
 | `stats.js` | 666 | Collection statistics (window opened from Settings). Spec: dev_tools/Evolutions/feat stats.txt. Filters on top (camera, root folder and file format: multiple choices; period; granularity of the time chart), data blocks … |
 | `sticky-folders.js` | 36 | Sticky folders of the folder tree: which rows stay pinned at the top while the tree is scrolled. Pure code: no state, no DOM. The layer that draws the pinned rows (copies of the real rows, see "STICKY FOLDERS" in main.j… |
-| `styles.css` | 1279 | Fredoka Font (title, about) embedded : no connection to Google Fonts. latin & extended latin sets ; licence: SIL OFL 1.1 in assets/fonts/OFL.txt. |
+| `styles.css` | 1280 | Fredoka Font (title, about) embedded : no connection to Google Fonts. latin & extended latin sets ; licence: SIL OFL 1.1 in assets/fonts/OFL.txt. |
 | `task-queue.js` | 723 | Frontend task queue: sequential main lane (scans, integrity checks, file moves/copies/resizes/renames, keyword batches, model downloads, duplicate searches, updates, private maps) plus a parallel background lane (`seman… |
 | `timeline-scrubber.css` | 163 | Chronological timeline scrubber (timeline-scrubber.js): dedicated gutter beside #grid-view for date-sorted views. |
 | `timeline-scrubber.js` | 650 | Chronological timeline scrubber (Immich-style) in a dedicated gutter beside #grid-view. Active only for date-sorted views when enabled in Display Options (shortcut B). 100% frontend, zero IPC calls, and zero work when d… |
 | `titlebar.js` | 132 | Window chrome: first display of the window, title bar buttons and immersive mode (F11). What needs the state of main.js stays there and is injected: the chain of confirmations before closing, and the toolbar menu entry … |
 | `toolbar-a11y.js` | 18 | Keeps aria-pressed in sync with the "active" class on the toolbar toggle buttons. The class is toggled from many modules (main.js, faces-grid.js, map-mode.js...), so a single observer here avoids touching each of them. |
 | `tooltip.css` | 76 | Custom application tooltips (tooltip.js). All visual characteristics are grouped in :root variables below so they can be edited in one place. |
-| `tooltip.js` | 240 | Global custom tooltips replacing native OS `title` tooltips so they match the app's font, size, and theme. On hover, `title` is temporarily moved to `data-tooltip` (and restored on mouseout) so existing code reading/wri… |
+| `tooltip.js` | 243 | Global custom tooltips replacing native OS `title` tooltips so they match the app's font, size, and theme. On hover, `title` is temporarily moved to `data-tooltip` (and restored on mouseout) so existing code reading/wri… |
 | `undo.css` | 25 | Undo history modal (Ctrl+U, undo.js): uses global modal shell and theme tokens |
 | `undo.js` | 537 | Session undo stacks ("common" for the main/fullscreen view and "faces" for the Faces management view), unified toast formatting, photo/video/file item-kind naming, and the Undo history modal (Ctrl+U). |
 | `update-check.js` | 395 | Mises à jour : Paramètres > Général > Internet (« Vérifier les mises à jour », « Inclure les pré-versions »), ligne des versions, fenêtre « Mise à jour disponible » et ligne de la fenêtre À propos. La recherche elle-mêm… |

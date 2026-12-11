@@ -11,6 +11,7 @@ import { LANGUAGES, getLanguage, setLanguage, applyTranslations, t, tp, labelWit
 import { initPhotoActions, showPhotoInfo, copyPhotosTo, copyPhotosToClipboard, resizePhotos, confirmAndDelete, renamePhoto, revealInFileManager, openWithFirstProgram, confirmDialog, openContextMenuAt, showIntegrityReport } from './photo-actions.js';
 import { initMetadataSettings, topPickFormat, onPickOrderChange } from './metadata-settings.js';
 import { initSettingsSearch, resetSettingsSearch } from './settings-search.js';
+import { openColorPicker, closeColorPicker } from './color-picker.js';
 import { initSemanticSettings, onSemanticOfflineChanged, onSemanticChange, onAnalysisChanged, isSemanticEnabled, analyseContent } from './semantic-settings.js';
 import {
   initSemanticResults, isSemanticSearchActive, getSemanticSearch, getSemanticSortMode,
@@ -272,7 +273,10 @@ function readableTextColor(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#111' : '#fff';
 }
 function applyAppearance() {
-  document.documentElement.dataset.theme = resolvedTheme();
+  const theme = resolvedTheme();
+  if (document.documentElement.dataset.theme !== theme) {
+    document.documentElement.dataset.theme = theme;
+  }
   document.documentElement.style.setProperty('--selected-border', selectionColor);
   document.documentElement.style.setProperty('--selected-contrast', readableTextColor(selectionColor)); // marker of the active photo, drawn on the selection colour
   document.documentElement.style.setProperty('--active-button', activeButtonColor);
@@ -5043,6 +5047,7 @@ function openDisplayModal() {
   document.getElementById('thumbnail-layout').focus();
 }
 function closeDisplayModal() {
+  closeColorPicker();
   displayModal.classList.add('hidden');
 }
 document.getElementById('btn-open-display').addEventListener('click', openDisplayModal);
@@ -5056,14 +5061,14 @@ window.addEventListener('keydown', event => {
 updateSortUI();
 
 const themeSelect = document.getElementById('theme-select');
-const selectionColorInput = document.getElementById('accent-color');
-// Couleurs proposées (Paramètres > Affichage) pour la sélection et pour les boutons actifs : clé de traduction du nom, valeur.
+const selectionColorButton = document.getElementById('accent-color');
+// Palette swatches (Display options) for photo selection and active buttons: translation key, hex color.
 const ACCENT_PALETTE = [
   ['Blue', '#1e72ad'], ['Red', '#e74c3c'], ['Orange', '#e67e22'], ['Yellow', '#f1c40f'],
   ['Green', '#2ecc71'], ['Purple', '#9b59b6'], ['Pink', '#ff4fa3'],
 ];
-// Pastilles de la palette, placées avant le sélecteur de couleur personnalisée `input` (noms traduits avec la langue, voir applyTranslations).
-function createAccentSwatches(input, className) {
+// Swatches placed before the custom color trigger button (labels translated with the UI language).
+function createAccentSwatches(trigger, className) {
   const swatches = ACCENT_PALETTE.map(([label, color]) => {
     const swatch = document.createElement('button');
     swatch.type = 'button';
@@ -5076,28 +5081,28 @@ function createAccentSwatches(input, className) {
     swatch.setAttribute('data-i18n-aria-label', label);
     return swatch;
   });
-  input.before(...swatches);
+  trigger.before(...swatches);
   return swatches;
 }
-const selectionColorSwatches = createAccentSwatches(selectionColorInput, 'accent-swatch');
-const activeButtonColorInput = document.getElementById('active-button-color');
-const activeButtonColorSwatches = createAccentSwatches(activeButtonColorInput, 'button-swatch');
+const selectionColorSwatches = createAccentSwatches(selectionColorButton, 'accent-swatch');
+const activeButtonColorButton = document.getElementById('active-button-color');
+const activeButtonColorSwatches = createAccentSwatches(activeButtonColorButton, 'button-swatch');
 function syncAppearanceControls() {
   themeSelect.value = appTheme;
-  selectionColorInput.value = selectionColor;
+  selectionColorButton.style.background = selectionColor;
   selectionColorSwatches.forEach(swatch => swatch.classList.toggle('active', swatch.dataset.color.toLowerCase() === selectionColor.toLowerCase()));
-  activeButtonColorInput.value = activeButtonColor;
+  activeButtonColorButton.style.background = activeButtonColor;
   activeButtonColorSwatches.forEach(swatch => swatch.classList.toggle('active', swatch.dataset.color.toLowerCase() === activeButtonColor.toLowerCase()));
 }
-function setActiveButtonColor(color) {
+function setActiveButtonColor(color, { persist = true } = {}) {
   activeButtonColor = color;
-  localStorage.setItem('activeButtonColor', color);
+  if (persist) localStorage.setItem('activeButtonColor', color);
   applyAppearance();
   syncAppearanceControls();
 }
-function setSelectionColor(color) {
+function setSelectionColor(color, { persist = true } = {}) {
   selectionColor = color;
-  localStorage.setItem('selectionColor', color);
+  if (persist) localStorage.setItem('selectionColor', color);
   applyAppearance();
   syncAppearanceControls();
 }
@@ -5106,10 +5111,22 @@ themeSelect.addEventListener('change', event => {
   localStorage.setItem('appTheme', appTheme);
   applyAppearance();
 });
-selectionColorInput.addEventListener('input', event => setSelectionColor(event.target.value));
-selectionColorSwatches.forEach(swatch => swatch.addEventListener('click', () => setSelectionColor(swatch.dataset.color)));
-activeButtonColorInput.addEventListener('input', event => setActiveButtonColor(event.target.value));
-activeButtonColorSwatches.forEach(swatch => swatch.addEventListener('click', () => setActiveButtonColor(swatch.dataset.color)));
+selectionColorButton.addEventListener('click', () => openColorPicker(selectionColorButton, selectionColor, {
+  onInput: color => setSelectionColor(color, { persist: false }),
+  onChange: color => setSelectionColor(color, { persist: true }),
+}));
+selectionColorSwatches.forEach(swatch => swatch.addEventListener('click', () => {
+  closeColorPicker();
+  setSelectionColor(swatch.dataset.color);
+}));
+activeButtonColorButton.addEventListener('click', () => openColorPicker(activeButtonColorButton, activeButtonColor, {
+  onInput: color => setActiveButtonColor(color, { persist: false }),
+  onChange: color => setActiveButtonColor(color, { persist: true }),
+}));
+activeButtonColorSwatches.forEach(swatch => swatch.addEventListener('click', () => {
+  closeColorPicker();
+  setActiveButtonColor(swatch.dataset.color);
+}));
 syncAppearanceControls();
 
 // LANGUE (mémorisée localement) : le français est la langue par défaut.

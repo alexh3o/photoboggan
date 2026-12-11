@@ -212,7 +212,8 @@ svg[width="24"]:not(.titlebar svg) { width: 1.5rem; height: 1.5rem; }
 .accent-picker { display: flex; align-items: center; gap: 8px; }
 .accent-swatch, .button-swatch { width: 1.4rem; height: 1.4rem; padding: 0; border-radius: 50%; }
 .accent-swatch.active, .button-swatch.active { outline: 2px solid var(--btn-text); outline-offset: 2px; }
-.accent-picker input[type="color"] { width: 2rem; height: 1.65rem; padding: 0; border: 1px solid var(--control-border); border-radius: 4px; background: transparent; cursor: pointer; }
+.accent-picker .color-picker-trigger { width: 2rem; height: 1.65rem; padding: 0; border: 1px solid var(--control-border); border-radius: 4px; background: transparent; cursor: pointer; }
+.accent-picker .color-picker-trigger:hover, .accent-picker .color-picker-trigger:focus-visible { border-color: var(--btn-text); }
 .text-size-control { display: flex; gap: 7px; align-items: center; white-space: nowrap; }
 .text-size-control output { min-width: 3.2rem; text-align: center; color: var(--text-strong); font-variant-numeric: tabular-nums; }
 .text-size-control button { width: 1.8rem; height: 1.8rem; padding: 0; border: 1px solid var(--control-border); border-radius: 4px; background: var(--control-bg); color: var(--btn-text); font-size: 1.25rem; font-weight: 600; line-height: 1; cursor: pointer; }
