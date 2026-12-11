@@ -539,7 +539,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L52 "Suggestions" block of the Keywords tab (semantic-tagging.js): rem for sizes, thin borders in px
 - L64 Settings > Content search: keywords never suggested (semantic-exclusions.js). Field with its list opened below, chips under it.
 
-### src/settings-modal.css (627 lines)
+### src/settings-modal.css (626 lines)
 
 - L1 Settings modal component kit, unified cards, and header search (settings-search.js).
 - L18 Modal header icon buttons & close button: uniform 2rem square target across all modals
@@ -550,9 +550,9 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L288 Unified component kit: number input with inline unit
 - L326 Unified component kit: compact segmented control (width: auto so it never crushes sibling labels)
 - L375 Settings modal layout: unified cards, sub-headings, rows, and help text
-- L440 Sub-headings inside large conditional cards: hairline-separated, single card level
-- L471 Unified setting rows and unindented inline help text
-- L557 Settings search mode (settings-search.js): reveals matching options without mutating [hidden]
+- L439 Sub-headings inside large conditional cards: hairline-separated, single card level
+- L470 Unified setting rows and unindented inline help text
+- L556 Settings search mode (settings-search.js): reveals matching options without mutating [hidden]
 
 ### src/setup-wizard.css (79 lines)
 
