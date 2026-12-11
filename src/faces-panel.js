@@ -2048,14 +2048,11 @@ export function initFacesPanel(hostApi) {
     readingEnabled = toggle.checked;
     writeStored(READING_STORAGE_KEY, String(readingEnabled));
     await invoke('set_face_reading', { enabled: readingEnabled }).catch(error => console.error('Réglage de lecture des visages refusé', error));
-    // Les photos déjà cataloguées n'ont pas encore été lues avec ce réglage : la relecture de la collection est proposée.
-    document.getElementById('face-reading-rescan').hidden = !readingEnabled;
     if (!readingEnabled && detectionEnabled) setDetectionEnabled(false);
     applyReadingEnabled();
     host.onFilterChange();
     if (readingEnabled) refreshFaces();
   });
-  document.getElementById('btn-face-rescan').addEventListener('click', () => document.getElementById('btn-rescan-folders').click());
   document.getElementById('btn-face-clean-persons').addEventListener('click', cleanPersonsWithoutFaces);
   // Plein écran : Maj + glisser dessine une zone de visage (phase de capture : avant le déplacement de l'image zoomée de main.js).
   document.getElementById('fullscreen-view').addEventListener('pointerdown', startZoneDrawing, true);

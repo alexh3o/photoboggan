@@ -58,11 +58,6 @@ button.filter-tag.tag-person:hover { background: var(--tag-person-hover); }
 
 /* Paramètres > Visages : réglages de détection, fichiers du modèle */
 .face-detection-settings[hidden], #btn-face-model-download[hidden], #btn-face-model-import[hidden] { display: none !important; }
-.face-detection-settings h4 { margin-top: 0.75rem; }
-.face-threshold { width: 6rem; }
-/* Réglages avec infobulle d'aide (title) : petit repère ⓘ après le libellé */
-#settings-tab-faces label[title] > span::after { content: ' ⓘ'; color: var(--text-dim); font-size: 0.8em; }
-#settings-tab-faces label[title] { cursor: help; }
 .face-model-offline { margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted); }
 .face-model-offline summary { cursor: pointer; }
 .face-model-files { list-style: none; margin-top: 0.4rem; }
@@ -75,7 +70,6 @@ button.filter-tag.tag-person:hover { background: var(--tag-person-hover); }
 /* Filtre « Scan des visages » de la vue Photos */
 .face-scan-filter-row[hidden], #btn-toggle-faces[hidden] { display: none !important; }
 .face-scan-filter-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; }
-.face-person-root { width: 10rem; }
 /* Face-count filter: label on the left, "min to max" fields on the right (same row layout as the face scan filter) */
 .face-count-filter-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; }
 .face-count-fields { display: inline-flex; align-items: center; gap: 0.4rem; }

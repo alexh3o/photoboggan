@@ -887,249 +887,257 @@
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
         <div class="modal-header">
           <h3 id="settings-modal-title" data-i18n="Settings"></h3>
+          <div class="settings-search" role="search">
+            <svg class="settings-search-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="settings-search-input" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="Search settings…" data-i18n-aria-label="Search settings" />
+            <button type="button" id="settings-search-clear" class="settings-search-clear" data-i18n-title="Clear the search" data-i18n-aria-label="Clear the search" hidden>&times;</button>
+          </div>
           <div class="modal-header-actions">
-            <button type="button" id="btn-open-guide" class="close-x" data-i18n-title="Show controls and keyboard shortcuts" data-i18n-aria-label="Show controls and keyboard shortcuts"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-keyboard preview-icon"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></svg></button>
-            <button type="button" id="btn-open-stats" class="close-x" data-i18n-title="Collection statistics" data-i18n-aria-label="Collection statistics"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-bar preview-icon"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16h8"/><path d="M7 11h12"/><path d="M7 6h3"/></svg></button>
-            <button type="button" id="btn-open-about" class="close-x" data-i18n-title="About" data-i18n-aria-label="About"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info preview-icon"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
-            <button type="button" id="btn-close-settings" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close">&times;</button>
+            <button type="button" id="btn-open-guide" class="close-x" data-i18n-title="Show controls and keyboard shortcuts" data-i18n-aria-label="Show controls and keyboard shortcuts"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-keyboard preview-icon" aria-hidden="true"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></svg></button>
+            <button type="button" id="btn-open-stats" class="close-x" data-i18n-title="Collection statistics" data-i18n-aria-label="Collection statistics"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-bar preview-icon" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16h8"/><path d="M7 11h12"/><path d="M7 6h3"/></svg></button>
+            <button type="button" id="btn-open-about" class="close-x" data-i18n-title="About" data-i18n-aria-label="About"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info preview-icon" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
+            <button type="button" id="btn-close-settings" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           </div>
         </div>
 
         <!-- Barre des onglets -->
         <div class="settings-tabs" role="tablist" data-i18n-aria-label="Settings tabs">
-          <button type="button" class="settings-tab-btn active" role="tab" aria-selected="true" data-tab="general" data-i18n="General"></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="data" data-i18n="Storage"></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="open-with" data-i18n="Applications"></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="metadata" data-i18n="Metadata"></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="maps" data-i18n="Maps"></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="faces" data-i18n="Faces"></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="semantic" data-i18n="Search tab"></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="misc" data-i18n="Misc"></button>
+          <button type="button" class="settings-tab-btn active" role="tab" aria-selected="true" data-tab="general"><span data-i18n="General"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="data"><span data-i18n="Storage"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="open-with"><span data-i18n="Applications"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="metadata"><span data-i18n="Metadata"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="maps"><span data-i18n="Maps"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="faces"><span data-i18n="Faces"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="semantic"><span data-i18n="Search tab"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="misc"><span data-i18n="Misc"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
         </div>
 
         <div class="modal-body">
           <!-- Onglet Général -->
           <div id="settings-tab-general" class="settings-tab-pane active" role="tabpanel">
-            <section class="settings-section">
-              <label class="settings-row" for="language-select"><span data-i18n="Language"></span>
+            <section class="settings-section settings-plain">
+              <div class="settings-plain-crumb-row"><button type="button" class="settings-search-crumb"></button></div>
+              <label class="settings-row" for="language-select" data-search-item><span class="setting-label" data-i18n="Language"></span>
                 <select id="language-select"></select>
               </label>
-              <div class="settings-row">
-                <span data-i18n="First-time setup wizard"></span>
-                <button type="button" id="btn-open-setup-wizard" data-i18n="Relaunch"></button>
+              <div class="settings-row" data-search-item>
+                <span class="setting-label" data-i18n="First-time setup wizard"></span>
+                <button type="button" id="btn-open-setup-wizard" class="btn-secondary" data-i18n="Relaunch"></button>
               </div>
             </section>
             <section class="settings-section" role="radiogroup" aria-labelledby="startup-view-title">
-              <h4 id="startup-view-title" data-i18n="At startup, show"></h4>
-              <label class="settings-row settings-check"><input type="radio" name="startup-view" value="last" /><span data-i18n="The last opened location"></span></label>
-              <label class="settings-row settings-check"><input type="radio" name="startup-view" value="all" /><span data-i18n="All photos"></span></label>
+              <div class="settings-card-head"><h4 id="startup-view-title" data-i18n="At startup, show"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <label class="settings-row settings-check" data-search-item><input type="radio" name="startup-view" value="last" /><span class="setting-text"><span class="setting-label" data-i18n="The last opened location"></span></span></label>
+              <label class="settings-row settings-check" data-search-item><input type="radio" name="startup-view" value="all" /><span class="setting-text"><span class="setting-label" data-i18n="All photos"></span></span></label>
             </section>
-            <section class="settings-section">
-              <h4>Internet</h4>
-              <label class="settings-row settings-check" data-i18n-title="Offline mode help"><input id="offline-mode-toggle" type="checkbox" /><span data-i18n="Offline mode (never connect to the Internet)"></span></label>
+            <section class="settings-section" data-search-keywords="network proxy github beta update">
+              <div class="settings-card-head"><h4>Internet</h4><button type="button" class="settings-search-crumb"></button></div>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Offline mode help"><input id="offline-mode-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Offline mode (never connect to the Internet)"></span></span></label>
               <!-- Mises à jour (update-check.js) : grisées en mode hors ligne -->
-              <label class="settings-row settings-check" data-i18n-title="Check for updates help"><input id="check-updates-toggle" type="checkbox" /><span data-i18n="Check for updates"></span></label>
-              <label class="settings-row settings-check settings-sub" data-i18n-title="Include pre-releases help"><input id="include-prereleases-toggle" type="checkbox" /><span data-i18n="Include pre-releases (beta versions)"></span></label>
-              <p id="update-status" class="sort-note" role="status"></p>
-              <div class="settings-button-row update-buttons">
-                <button type="button" id="btn-check-updates" class="btn-highlight" data-i18n="Check now"></button>
-                <button type="button" id="btn-show-update" class="btn-highlight" data-i18n="View the update…" hidden></button>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Check for updates help"><input id="check-updates-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Check for updates"></span></span></label>
+              <label class="settings-row settings-check settings-sub" data-search-item data-i18n-title="Include pre-releases help"><input id="include-prereleases-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Include pre-releases (beta versions)"></span></span></label>
+              <p id="update-status" class="setting-help" role="status"></p>
+              <div class="settings-button-row update-buttons" data-search-item>
+                <button type="button" id="btn-check-updates" class="btn-secondary" data-i18n="Check now"></button>
+                <button type="button" id="btn-show-update" class="btn-primary" data-i18n="View the update…" hidden></button>
               </div>
             </section>
             <section class="settings-section">
-              <h4 data-i18n="Library"></h4>
-              <div class="settings-button-row">
-                <button type="button" id="btn-add-folder" class="btn-highlight" data-i18n="Add folder">+ Ajouter un dossier</button>
-                <button type="button" id="btn-rescan-folders" class="btn-highlight" data-i18n="Rescan all collection" data-i18n-title="Rescan all data label"></button>
+              <div class="settings-card-head"><h4 data-i18n="Library"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <div class="settings-search-item-stack" data-search-item>
+                <div class="settings-button-row">
+                  <button type="button" id="btn-add-folder" class="btn-primary" data-i18n="Add folder">+ Ajouter un dossier</button>
+                  <button type="button" id="btn-rescan-folders" class="btn-secondary" data-i18n="Rescan all collection" data-i18n-title="Rescan all data label"></button>
+                </div>
+                <p class="setting-help" data-i18n="Folder order help"></p>
+                <ul id="settings-folder-list"></ul>
               </div>
-              <p class="sort-note" data-i18n="Folder order help"></p>
-              <ul id="settings-folder-list"></ul>
             </section>
           </div>
 
           <!-- Onglet Stockage (données de l'application et miniatures) -->
           <div id="settings-tab-data" class="settings-tab-pane" role="tabpanel" hidden>
-            <section class="settings-section">
-              <h4 data-i18n="Storage location"></h4>
-              <div id="storage-path-display" class="settings-path-label" title=""></div>
-              <div class="settings-storage-actions">
-                <button id="btn-change-storage" class="btn-highlight" type="button" data-i18n="Change folder…"></button>
-                <button id="btn-reset-storage" class="btn-secondary hidden" type="button" data-i18n="Reset to default"></button>
+            <section class="settings-section" data-search-keywords="database sqlite cache path">
+              <div class="settings-card-head"><h4 data-i18n="Storage location"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <div class="settings-search-item-stack" data-search-item>
+                <div id="storage-path-display" class="settings-path-label" title=""></div>
+                <div class="settings-storage-actions">
+                  <button id="btn-change-storage" class="btn-primary" type="button" data-i18n="Change folder…"></button>
+                  <button id="btn-reset-storage" class="btn-secondary hidden" type="button" data-i18n="Reset to default"></button>
+                </div>
               </div>
             </section>
             <section class="settings-section">
-              <h4 data-i18n="Moving photos"></h4>
-              <label class="settings-row settings-check" data-i18n-title="Verify moves help"><input id="verify-moves-toggle" type="checkbox" /><span data-i18n="Verify moves between drives"></span></label>
+              <div class="settings-card-head"><h4 data-i18n="Moving photos"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Verify moves help"><input id="verify-moves-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Verify moves between drives"></span></span></label>
             </section>
-            <section class="settings-section">
-              <h4 data-i18n="Thumbnail cache"></h4>
-              <label class="settings-row" for="thumbnail-cache-size-select">
-                <span data-i18n="Max resolution" data-i18n-title="Max resolution help"></span>
+            <section class="settings-section" data-search-keywords="cache jpeg preview">
+              <div class="settings-card-head"><h4 data-i18n="Thumbnail cache"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <label class="settings-row" for="thumbnail-cache-size-select" data-search-item>
+                <span class="setting-label" data-i18n="Max resolution" data-i18n-title="Max resolution help"></span>
                 <select id="thumbnail-cache-size-select">
                   <option value="512">512 px</option>
                   <option value="768">768 px</option>
                   <option value="1024">1024 px</option>
                 </select>
               </label>
-              <label class="settings-row" for="thumbnail-quality-select" data-i18n-title="Thumbnail quality help">
-                <span data-i18n="Thumbnail quality"></span>
+              <label class="settings-row" for="thumbnail-quality-select" data-search-item data-i18n-title="Thumbnail quality help">
+                <span class="setting-label" data-i18n="Thumbnail quality"></span>
                 <select id="thumbnail-quality-select">
                   <option value="normal" data-i18n="Normal"></option>
                   <option value="high" data-i18n="High"></option>
                 </select>
               </label>
-              <label class="settings-row settings-check" data-i18n-title="Use thumbnails as fast fullscreen preload help"><input id="fullscreen-thumbnail-preload-toggle" type="checkbox" /><span data-i18n="Use thumbnails as fast fullscreen preload"></span></label>
-              <div class="settings-row">
-                <button id="btn-purge-orphan-thumbnails" type="button" data-i18n="Remove orphan thumbnails" data-i18n-title="Remove orphan thumbnails help"></button>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Use thumbnails as fast fullscreen preload help"><input id="fullscreen-thumbnail-preload-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Use thumbnails as fast fullscreen preload"></span></span></label>
+              <div class="settings-button-row" data-search-item>
+                <button id="btn-purge-orphan-thumbnails" class="btn-danger-subtle" type="button" data-i18n="Remove orphan thumbnails" data-i18n-title="Remove orphan thumbnails help"></button>
               </div>
             </section>
-            <section class="settings-section" id="import-settings-section">
-              <h4 data-i18n="Import"></h4>
-              <label class="settings-row settings-check" data-i18n-title="Auto-detect photo media help"><input id="import-auto-detect-toggle" type="checkbox" /><span data-i18n="Automatically detect connected photo media"></span></label>
-              <label class="settings-row settings-check settings-sub"><input id="import-auto-open-toggle" type="checkbox" /><span data-i18n="Open import view automatically on detection"></span></label>
-              <label class="settings-row" for="import-media-markers-input" data-i18n-title="Photo media markers help">
-                <span data-i18n="Photo media markers"></span>
+            <section class="settings-section" id="import-settings-section" data-search-keywords="SD card camera USB">
+              <div class="settings-card-head"><h4 data-i18n="Import"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Auto-detect photo media help"><input id="import-auto-detect-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Automatically detect connected photo media"></span></span></label>
+              <label class="settings-row settings-check settings-sub" data-search-item><input id="import-auto-open-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Open import view automatically on detection"></span></span></label>
+              <label class="settings-row" for="import-media-markers-input" data-search-item data-i18n-title="Photo media markers help">
+                <span class="setting-label" data-i18n="Photo media markers"></span>
                 <input id="import-media-markers-input" type="text" autocomplete="off" spellcheck="false" />
               </label>
-              <label class="settings-row" for="import-device-list-mode">
-                <span data-i18n="Device filtering mode"></span>
+              <label class="settings-row" for="import-device-list-mode" data-search-item>
+                <span class="setting-label" data-i18n="Device filtering mode"></span>
                 <select id="import-device-list-mode">
                   <option value="blacklist" data-i18n="All except excluded (blacklist)"></option>
                   <option value="whitelist" data-i18n="Only allowed (whitelist)"></option>
                 </select>
               </label>
-              <label class="settings-row settings-check"><input id="import-retention-30d-toggle" type="checkbox" /><span data-i18n="Keep import history for 30 days only"></span></label>
-              <div class="settings-row">
-                <button id="btn-import-manage-devices" type="button" data-i18n="Manage devices & history…"></button>
+              <label class="settings-row settings-check" data-search-item><input id="import-retention-30d-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Keep import history for 30 days only"></span></span></label>
+              <div class="settings-button-row" data-search-item>
+                <button id="btn-import-manage-devices" class="btn-secondary" type="button" data-i18n="Manage devices & history…"></button>
               </div>
             </section>
-                      </div>
+          </div>
 
           <!-- Onglet Ouvrir avec -->
           <div id="settings-tab-open-with" class="settings-tab-pane" role="tabpanel" hidden>
-            <section class="settings-section">
-              <h4 data-i18n="Open with"></h4>
-              <p class="sort-note" data-i18n="Open with help"></p>
-              <label class="settings-row" for="open-with-section">
-                <span data-i18n="File type"></span>
+            <section class="settings-section" data-search-keywords="editor external software">
+              <div class="settings-card-head"><h4 data-i18n="Open with"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <p class="settings-card-desc" data-i18n="Open with help"></p>
+              <label class="settings-row" for="open-with-section" data-search-item>
+                <span class="setting-label" data-i18n="File type"></span>
                 <select id="open-with-section">
                   <option value="images" data-i18n="Rendered images"></option>
                   <option value="raw" data-i18n="RAW images"></option>
                   <option value="videos" data-i18n="Videos"></option>
                 </select>
               </label>
-              <button type="button" id="btn-add-program" class="btn-highlight" data-i18n="Add program"></button>
-              <ul id="settings-program-list"></ul>
+              <div class="settings-search-item-stack" data-search-item>
+                <div class="settings-button-row">
+                  <button type="button" id="btn-add-program" class="btn-primary" data-i18n="Add program"></button>
+                </div>
+                <ul id="settings-program-list"></ul>
+              </div>
             </section>
           </div>
 
           <!-- Onglet Métadonnées (ExifTool et priorités de lecture : metadata-settings.js ; application automatique : metadata-writes.js) -->
           <div id="settings-tab-metadata" class="settings-tab-pane" role="tabpanel" hidden>
-            <section class="settings-section">
-              <h4>ExifTool</h4>
-              <div class="settings-storage-actions exiftool-line">
-                <p id="exiftool-status" class="sort-note"></p>
-                <button id="btn-choose-exiftool" class="btn-highlight" type="button" data-i18n="Choose ExifTool…"></button>
+            <section class="settings-section" data-search-keywords="ExifTool EXIF XMP IPTC write">
+              <div class="settings-card-head"><h4 data-i18n="ExifTool and writing"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <div class="settings-storage-actions exiftool-line" data-search-item>
+                <p id="exiftool-status" class="setting-help"></p>
+                <button id="btn-choose-exiftool" class="btn-primary" type="button" data-i18n="Choose ExifTool…"></button>
                 <button id="btn-reset-exiftool" class="btn-secondary hidden" type="button" data-i18n="Automatic detection"></button>
               </div>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Automatically apply keyword changes help"><input id="keywords-auto-apply" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Automatically apply pending changes"></span></span></label>
             </section>
-            <section class="settings-section">
-              <h4 data-i18n="XMP sidecar"></h4>
-              <label class="settings-row settings-check" data-i18n-title="Metadata sidecar only help"><input id="metadata-sidecar-only" type="checkbox" /><span data-i18n="Write metadata to XMP sidecars only"></span></label>
-              <p class="sort-note" data-i18n="Metadata sidecar only note"></p>
-              <label class="settings-row" for="sidecar-naming-select">
-                <span data-i18n="New sidecar naming"></span>
+            <section class="settings-section" data-search-keywords="XMP sidecar digiKam Lightroom Darktable Capture One DxO">
+              <div class="settings-card-head"><h4 data-i18n="XMP sidecar"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Metadata sidecar only help"><input id="metadata-sidecar-only" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Write metadata to XMP sidecars only"></span><span class="setting-help"><span data-i18n="Metadata sidecar only note"></span> <em data-i18n="Rescan required"></em></span></span></label>
+              <label class="settings-row" for="sidecar-naming-select" data-search-item>
+                <span class="setting-label" data-i18n="New sidecar naming"></span>
                 <select id="sidecar-naming-select">
                   <option value="appended" data-i18n="photo.ext.xmp (digiKam, Darktable)"></option>
                   <option value="compatible" data-i18n="photo.xmp (Lightroom, Capture One, DxO)"></option>
                 </select>
               </label>
-              <label class="settings-row settings-check" data-i18n-title="Trash migrated sidecar help"><input id="trash-migrated-sidecar" type="checkbox" /><span data-i18n="Move old sidecar to trash after format change"></span></label>
-              <label class="settings-row settings-check" data-i18n-title="Copy sidecars to clipboard help"><input id="copy-sidecars-clipboard" type="checkbox" /><span data-i18n="Include XMP sidecars when copying to clipboard"></span></label>
-              <label class="settings-row settings-check" data-i18n-title="Copy sidecars on resize help"><input id="copy-sidecars-resize" type="checkbox" /><span data-i18n="Copy XMP sidecar when resizing photos"></span></label>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Trash migrated sidecar help"><input id="trash-migrated-sidecar" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Move old sidecar to trash after format change"></span></span></label>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Copy sidecars to clipboard help"><input id="copy-sidecars-clipboard" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Include XMP sidecars when copying to clipboard"></span></span></label>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Copy sidecars on resize help"><input id="copy-sidecars-resize" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Copy XMP sidecar when resizing photos"></span></span></label>
             </section>
-            <section class="settings-section">
-              <h4 data-i18n="Labels"></h4>
-              <p class="sort-note" data-i18n="Labels settings help"></p>
-              <label class="settings-row settings-check"><input id="color-label-toggle" type="checkbox" /><span data-i18n="Use color labels"></span></label>
-              <label class="settings-row settings-check" data-i18n-title="Use pick flags help"><input id="pick-label-toggle" type="checkbox" /><span data-i18n="Use pick flags"></span></label>
+            <section class="settings-section" data-search-keywords="colors pick reject flags keywords">
+              <div class="settings-card-head"><h4 data-i18n="Labels and keywords"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <p class="settings-card-desc" data-i18n="Labels settings help"></p>
+              <label class="settings-row settings-check" data-search-item><input id="color-label-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Use color labels"></span></span></label>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Use pick flags help"><input id="pick-label-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Use pick flags"></span></span></label>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Include/exclude children with their parents in keywords filters help"><input id="keyword-filter-children-default" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Include children with their parents in keywords filters"></span></span></label>
             </section>
-            <section class="settings-section">
-              <h4 data-i18n="Keywords"></h4>
-              <label class="settings-row settings-check" data-i18n-title="Include/exclude children with their parents in keywords filters help"><input id="keyword-filter-children-default" type="checkbox" /><span data-i18n="Include/exclude children with their parents in keywords filters"></span></label>
-            </section>
-            <section class="settings-section">
-              <h4 data-i18n="Pending changes"></h4>
-              <label class="settings-row settings-check"><input id="keywords-auto-apply" type="checkbox" data-i18n-title="Automatically apply keyword changes help" /><span data-i18n="Automatically apply pending changes" data-i18n-title="Automatically apply keyword changes help"></span></label>
-            </section>
-            <section class="settings-section">
-              <h4 data-i18n="Reading priority"></h4>
-              <p class="sort-note" data-i18n="Reading priority help"></p>
-              <p id="sidecar-reading-priority-note" class="sort-note" data-i18n="Sidecar reading priority note" hidden></p>
-              <label class="settings-row" for="metadata-order-kind">
-                <span data-i18n="Metadata type"></span>
-                <select id="metadata-order-kind">
-                  <option value="keywords" data-i18n="Keywords"></option>
-                  <option value="title" data-i18n="Title"></option>
-                  <option value="description" data-i18n="Description"></option>
-                  <option value="rating" data-i18n="Rating"></option>
-                  <option value="color" data-i18n="Color"></option>
-                  <option value="pick" data-i18n="Pick"></option>
-                  <option value="faces" data-i18n="Face regions"></option>
-                  <option value="gps" data-i18n="Location"></option>
-                  <option value="author" data-i18n="Author"></option>
-                  <option value="copyright" data-i18n="Copyright notice"></option>
-                  <option value="credit" data-i18n="Credit"></option>
-                  <option value="usageTerms" data-i18n="Usage terms"></option>
-                  <option value="authorEmail" data-i18n="Author's email"></option>
-                  <option value="dateTaken" data-i18n="Date taken"></option>
-                  <option value="camera" data-i18n="Camera"></option>
-                  <option value="lens" data-i18n="Lens"></option>
-                  <option value="focalLength" data-i18n="Focal Length"></option>
-                </select>
-              </label>
-              <ol id="metadata-order-list" class="keyword-format-order"></ol>
-              <div id="metadata-order-flat" hidden></div>
-            </section>
-          </div>
-          <!-- Onglet Visages (faces-panel.js) -->
-          <!-- Onglet Cartes (maps-settings.js) -->
-          <div id="settings-tab-maps" class="settings-tab-pane" role="tabpanel" hidden>
-            <section class="settings-section">
-              <h4 data-i18n="Maps"></h4>
-              <label class="settings-row settings-check" data-i18n-title="Show a map help"><input id="show-map-toggle" type="checkbox" /><span data-i18n="Show a map of the photo location"></span></label>
-              <p id="show-map-offline-hint" class="sort-note" data-i18n="Internet required" hidden></p>
-              <label class="settings-row" for="map-default-zoom"><span data-i18n="Default map zoom level" data-i18n-title="Default map zoom help"></span>
-                <select id="map-default-zoom"><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option></select>
-              </label>
-              <div class="settings-button-row">
-                <button type="button" id="btn-settings-private-zones" data-i18n="Offline / private zones…" data-i18n-title="Manage the offline / private zones"></button>
-              </div>
-            </section>
-            <section class="settings-section">
-              <h4 data-i18n="Map style"></h4>
-              <p class="sort-note" data-i18n="Map style help"></p>
-              <label class="settings-row settings-check" data-i18n-title="Refresh the map style help"><input id="map-style-refresh-toggle" type="checkbox" /><span data-i18n="Download the map style with each zone download"></span></label>
-              <div class="settings-button-row">
-                <button type="button" id="btn-map-style-reset" data-i18n="Back to the original style" data-i18n-title="Delete the downloaded copy of the map style and use the style provided with the application" disabled></button>
+            <section class="settings-section" data-search-keywords="EXIF XMP IPTC priority">
+              <div class="settings-card-head"><h4 data-i18n="Reading priority"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <p class="settings-card-desc" data-i18n="Reading priority help"></p>
+              <p id="sidecar-reading-priority-note" class="setting-help" data-i18n="Sidecar reading priority note" hidden></p>
+              <div class="settings-search-item-stack" data-search-item>
+                <label class="settings-row" for="metadata-order-kind">
+                  <span class="setting-label" data-i18n="Metadata type"></span>
+                  <select id="metadata-order-kind">
+                    <option value="keywords" data-i18n="Keywords"></option>
+                    <option value="title" data-i18n="Title"></option>
+                    <option value="description" data-i18n="Description"></option>
+                    <option value="rating" data-i18n="Rating"></option>
+                    <option value="color" data-i18n="Color"></option>
+                    <option value="pick" data-i18n="Pick"></option>
+                    <option value="faces" data-i18n="Face regions"></option>
+                    <option value="gps" data-i18n="Location"></option>
+                    <option value="author" data-i18n="Author"></option>
+                    <option value="copyright" data-i18n="Copyright notice"></option>
+                    <option value="credit" data-i18n="Credit"></option>
+                    <option value="usageTerms" data-i18n="Usage terms"></option>
+                    <option value="authorEmail" data-i18n="Author's email"></option>
+                    <option value="dateTaken" data-i18n="Date taken"></option>
+                    <option value="camera" data-i18n="Camera"></option>
+                    <option value="lens" data-i18n="Lens"></option>
+                    <option value="focalLength" data-i18n="Focal Length"></option>
+                  </select>
+                </label>
+                <ol id="metadata-order-list" class="keyword-format-order"></ol>
+                <div id="metadata-order-flat" hidden></div>
               </div>
             </section>
           </div>
 
-          <div id="settings-tab-faces" class="settings-tab-pane" role="tabpanel" hidden>
-            <section class="settings-section">
-              <h4 data-i18n="Faces">Visages</h4>
-              <label class="settings-row settings-check" data-i18n-title="Read face data help"><input id="face-reading-toggle" type="checkbox" /><span data-i18n="Read face data"></span></label>
-              <div id="face-reading-rescan" class="settings-storage-actions" hidden>
-                <p class="sort-note" data-i18n="Face reading rescan hint"></p>
-                <button id="btn-face-rescan" class="btn-highlight" type="button" data-i18n="Rescan all collection"></button>
+          <!-- Onglet Cartes (maps-settings.js) -->
+          <div id="settings-tab-maps" class="settings-tab-pane" role="tabpanel" hidden>
+            <section class="settings-section" data-search-keywords="GPS geolocation OpenFreeMap">
+              <div class="settings-card-head"><h4 data-i18n="Maps"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Show a map help"><input id="show-map-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Show a map of the photo location"></span><span id="show-map-offline-hint" class="setting-help" data-i18n="Internet required" hidden></span></span></label>
+              <label class="settings-row" for="map-default-zoom" data-search-item><span class="setting-label" data-i18n="Default map zoom level" data-i18n-title="Default map zoom help"></span>
+                <select id="map-default-zoom"><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option></select>
+              </label>
+              <div class="settings-button-row" data-search-item>
+                <button type="button" id="btn-settings-private-zones" class="btn-secondary" data-i18n="Offline / private zones…" data-i18n-title="Manage the offline / private zones"></button>
               </div>
             </section>
             <section class="settings-section">
-              <label class="settings-row settings-check" data-i18n-title="Enable face detection help"><input id="face-detection-toggle" type="checkbox" /><span data-i18n="Enable face detection and recognition"></span></label>
-              <label class="settings-row settings-check"><input id="face-scan-subfolders" type="checkbox" /><span data-i18n="Always include subfolders when detecting faces"></span></label>
-              <label class="settings-row" for="face-review-min-resolution" data-i18n-title="Re-render blurry faces help">
-                <span data-i18n="Re-render blurry faces below"></span>
+              <div class="settings-card-head"><h4 data-i18n="Map style"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <p class="settings-card-desc" data-i18n="Map style help"></p>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Refresh the map style help"><input id="map-style-refresh-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Download the map style with each zone download"></span></span></label>
+              <div class="settings-button-row" data-search-item>
+                <button type="button" id="btn-map-style-reset" class="btn-danger-subtle" data-i18n="Back to the original style" data-i18n-title="Delete the downloaded copy of the map style and use the style provided with the application" disabled></button>
+              </div>
+            </section>
+          </div>
+
+          <!-- Onglet Visages (faces-panel.js) -->
+          <div id="settings-tab-faces" class="settings-tab-pane" role="tabpanel" hidden>
+            <section class="settings-section" data-search-keywords="MWG digiKam Lightroom">
+              <div class="settings-card-head"><h4 data-i18n="Faces">Visages</h4><button type="button" class="settings-search-crumb"></button></div>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Read face data help"><input id="face-reading-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Read face data"></span></span></label>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Enable face detection help"><input id="face-detection-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Enable detection and recognition"></span></span></label>
+            </section>
+            <section id="face-detection-settings" class="settings-section" data-parent-toggle="face-detection-toggle" data-search-keywords="YuNet SFace ONNX AI IA" hidden>
+              <div class="settings-card-head"><h4 data-i18n="Detection and recognition"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <span class="settings-search-disabled-note" data-i18n="Feature disabled"></span>
+              <label class="settings-row settings-check" data-search-item><input id="face-scan-subfolders" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Always include subfolders when detecting"></span></span></label>
+              <label class="settings-row settings-check" data-search-item><input id="face-scan-raw" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Scan RAW files (embedded preview)"></span></span></label>
+              <label class="settings-row" for="face-review-min-resolution" data-search-item data-i18n-title="Re-render blurry faces help">
+                <span class="setting-label" data-i18n="Re-render blurry faces below"></span>
                 <select id="face-review-min-resolution">
                   <option value="0" data-i18n="Disabled"></option>
                   <option value="64">64 px</option>
@@ -1137,84 +1145,85 @@
                   <option value="120">120 px</option>
                 </select>
               </label>
-              <div id="face-detection-settings" class="face-detection-settings" hidden>
-                <h4 data-i18n="Model"></h4>
-                <p id="face-model-status" class="sort-note"></p>
+              <h4 data-i18n="Model"></h4>
+              <div class="settings-search-item-stack" data-search-item>
+                <p id="face-model-status" class="setting-help"></p>
                 <div class="settings-storage-actions">
-                  <button id="btn-face-model-download" class="btn-highlight" type="button"></button>
+                  <button id="btn-face-model-download" class="btn-primary" type="button"></button>
                   <button id="btn-face-model-import" class="btn-secondary" type="button" data-i18n="Install from a folder…"></button>
                 </div>
                 <details class="face-model-offline" hidden>
                   <summary data-i18n="Installing without Internet"></summary>
-                  <p class="sort-note" data-i18n="Face model offline help"></p>
+                  <p class="setting-help" data-i18n="Face model offline help"></p>
                   <ul id="face-model-files" class="face-model-files"></ul>
                 </details>
-                <h4 data-i18n="Detection"></h4>
-                <label class="settings-row settings-check"><input id="face-scan-raw" type="checkbox" /><span data-i18n="Scan RAW files (embedded preview)"></span></label>
-                <!-- Chaque seuil : plage acceptée et exemple, sous la ligne -->
-                <label class="settings-row" for="face-min-size-permille" data-i18n-title="Face size permille hint"><span data-i18n="Minimum face size (‰ of the photo)"></span><input id="face-min-size-permille" class="face-threshold" type="number" min="0" max="500" step="1" /></label>
-                <label class="settings-row" for="face-min-confidence" data-i18n-title="Face confidence hint"><span data-i18n="Minimum detection confidence"></span><input id="face-min-confidence" class="face-threshold" type="number" min="0.5" max="1" step="0.05" /></label>
-                <label class="settings-row" for="face-min-sharpness" data-i18n-title="Face sharpness hint"><span data-i18n="Minimum sharpness"></span><input id="face-min-sharpness" class="face-threshold" type="number" min="0" max="2000" step="5" /></label>
-                <h4 data-i18n="Recognition"></h4>
-                <label class="settings-row" for="face-auto-threshold" data-i18n-title="Face auto threshold hint"><span data-i18n="Automatic attribution from (similarity)"></span><input id="face-auto-threshold" class="face-threshold" type="number" min="0.2" max="1" step="0.01" /></label>
-                <label class="settings-row" for="face-suggestion-threshold" data-i18n-title="Face suggestion threshold hint"><span data-i18n="Suggestion from (similarity)"></span><input id="face-suggestion-threshold" class="face-threshold" type="number" min="0.2" max="1" step="0.01" /></label>
-                <label class="settings-row" for="face-margin" data-i18n-title="Face margin hint"><span data-i18n="Minimum gap with the next person"></span><input id="face-margin" class="face-threshold" type="number" min="0" max="0.5" step="0.01" /></label>
-                <label class="settings-row" for="face-person-root" data-i18n-title="Face person root hint"><span data-i18n="Keyword root for new people"></span><input id="face-person-root" class="face-person-root" type="text" placeholder="#CONTACTS" autocomplete="off" spellcheck="false" /></label>
-                <p class="sort-note" data-i18n="Face thresholds help"></p>
-                <h4 data-i18n="People"></h4>
-                <div class="settings-row" data-i18n-title="Clean persons hint"><span data-i18n="People without faces"></span><button id="btn-face-clean-persons" type="button" data-i18n="Clean up…"></button></div>
               </div>
+              <h4 data-i18n="Detection thresholds"></h4>
+              <p class="setting-help" data-i18n="Face thresholds help"></p>
+              <label class="settings-row" for="face-min-size-permille" data-search-item data-i18n-title="Face size permille hint"><span class="setting-label" data-i18n="Minimum face size"></span><span class="field-number-unit"><input id="face-min-size-permille" type="number" min="0" max="500" step="1" /><span class="field-unit">‰</span></span></label>
+              <label class="settings-row" for="face-min-confidence" data-search-item data-i18n-title="Face confidence hint"><span class="setting-label" data-i18n="Minimum detection confidence"></span><input id="face-min-confidence" type="number" min="0.5" max="1" step="0.05" /></label>
+              <label class="settings-row" for="face-min-sharpness" data-search-item data-i18n-title="Face sharpness hint"><span class="setting-label" data-i18n="Minimum sharpness"></span><input id="face-min-sharpness" type="number" min="0" max="2000" step="5" /></label>
+              <h4 data-i18n="Recognition thresholds"></h4>
+              <p class="setting-help" data-i18n="Face recognition thresholds help"></p>
+              <label class="settings-row" for="face-auto-threshold" data-search-item data-i18n-title="Face auto threshold hint"><span class="setting-label" data-i18n="Automatic attribution from (similarity)"></span><input id="face-auto-threshold" type="number" min="0.2" max="1" step="0.01" /></label>
+              <label class="settings-row" for="face-suggestion-threshold" data-search-item data-i18n-title="Face suggestion threshold hint"><span class="setting-label" data-i18n="Suggestion from (similarity)"></span><input id="face-suggestion-threshold" type="number" min="0.2" max="1" step="0.01" /></label>
+              <label class="settings-row" for="face-margin" data-search-item data-i18n-title="Face margin hint"><span class="setting-label" data-i18n="Minimum gap with the next person"></span><input id="face-margin" type="number" min="0" max="0.5" step="0.01" /></label>
+              <h4 data-i18n="People"></h4>
+              <label class="settings-row" for="face-person-root" data-search-item data-i18n-title="Face person root hint"><span class="setting-label" data-i18n="Keyword root for new people"></span><input id="face-person-root" class="face-person-root" type="text" placeholder="#CONTACTS" autocomplete="off" spellcheck="false" /></label>
+              <div class="settings-row" data-search-item data-i18n-title="Clean persons hint"><span class="setting-label" data-i18n="People without faces"></span><button id="btn-face-clean-persons" class="btn-danger-subtle" type="button" data-i18n="Clean up…"></button></div>
             </section>
           </div>
 
-          <!-- Onglet Recherche : recherche du RAW (raw-settings.js), puis recherche par contenu (semantic-settings.js, seule la case est toujours visible) -->
+          <!-- Onglet Recherche : recherche du RAW (raw-settings.js), doublons, puis recherche par contenu (semantic-settings.js) -->
           <div id="settings-tab-semantic" class="settings-tab-pane" role="tabpanel" hidden>
             <!-- Recherche du RAW d'une image raster (« Trouver le RAW ») : raw-settings.js -->
-            <section class="settings-section">
-              <h4 data-i18n="RAW search"></h4>
-              <p class="sort-note" data-i18n="Find RAW help"></p>
-              <label class="settings-row settings-check"><input id="raw-match-name" type="checkbox" /><span data-i18n="Same file name (without extension)"></span></label>
+            <section class="settings-section" data-search-keywords="RAW regex JPEG">
+              <div class="settings-card-head"><h4 data-i18n="RAW search"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <p class="settings-card-desc" data-i18n="Find RAW help"></p>
+              <label class="settings-row settings-check" data-search-item><input id="raw-match-name" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Same file name (without extension)"></span></span></label>
               <!-- Motif du nom : libellé et champ sur la même ligne, puis un champ de test dont le résultat s'affiche dessous -->
-              <div class="raw-pattern-grid">
+              <div class="raw-pattern-grid" data-search-item>
                 <label for="raw-name-pattern" data-i18n="Part of the name to find (regular expression)"></label>
                 <input id="raw-name-pattern" type="text" placeholder="^(IMG_\d+)" autocomplete="off" spellcheck="false" data-i18n-title="Name pattern help" />
                 <label for="raw-pattern-test" data-i18n="Test with a filename"></label>
                 <input id="raw-pattern-test" type="text" placeholder="IMG_1234-edit.jpg" autocomplete="off" spellcheck="false" />
                 <p id="raw-pattern-result" class="raw-pattern-result" role="status"></p>
               </div>
-              <label class="settings-row settings-check"><input id="raw-match-date" type="checkbox" /><span data-i18n="Same date and time taken"></span></label>
-              <label class="settings-row settings-check"><input id="raw-match-gear" type="checkbox" /><span data-i18n="Same camera and lens"></span></label>
-              <label class="settings-row settings-check"><input id="raw-match-shooting" type="checkbox" /><span data-i18n="Same shutter speed, ISO and aperture"></span></label>
-              <!-- Dossier de départ de la recherche : une ligne, trois boutons formant un bloc (même style que le filtre Lieu) -->
-              <div class="settings-row raw-scope-row" data-i18n-title="Search from help">
-                <span id="raw-scope-title" data-i18n="Search from"></span>
-                <div id="raw-scope" class="location-filter" role="radiogroup" aria-labelledby="raw-scope-title">
-                  <button type="button" class="location-filter-option" role="radio" data-value="parent" data-i18n="Scope parent"></button>
-                  <button type="button" class="location-filter-option" role="radio" data-value="current" data-i18n="Scope current"></button>
-                  <button type="button" class="location-filter-option" role="radio" data-value="children" data-i18n="Scope sub"></button>
+              <label class="settings-row settings-check" data-search-item><input id="raw-match-date" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Same date and time taken"></span></span></label>
+              <label class="settings-row settings-check" data-search-item><input id="raw-match-gear" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Same camera and lens"></span></span></label>
+              <label class="settings-row settings-check" data-search-item><input id="raw-match-shooting" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Same shutter speed, ISO and aperture"></span></span></label>
+              <!-- Dossier de départ de la recherche : libellé à gauche, sélecteur compact à droite -->
+              <div class="settings-row raw-scope-row" data-search-item data-i18n-title="Search from help">
+                <span id="raw-scope-title" class="setting-label" data-i18n="Search from"></span>
+                <div class="raw-scope-control">
+                  <div id="raw-scope" class="segmented-control location-filter" role="radiogroup" aria-labelledby="raw-scope-title">
+                    <button type="button" class="location-filter-option" role="radio" data-value="parent" data-i18n="Scope parent"></button>
+                    <button type="button" class="location-filter-option" role="radio" data-value="current" data-i18n="Scope current"></button>
+                    <button type="button" class="location-filter-option" role="radio" data-value="children" data-i18n="Scope sub"></button>
+                  </div>
+                  <span data-i18n="Scope suffix"></span>
                 </div>
-                <span data-i18n="Scope suffix"></span>
               </div>
             </section>
-            <section class="settings-section" id="duplicates-settings">
-              <h4 data-i18n="Duplicates"></h4>
-              <p id="dup-stats-exact-prepass" class="sort-note"></p>
-              <p id="dup-stats-exact-full" class="sort-note"></p>
-              <p id="dup-stats-similarity" class="sort-note"></p>
-              <label class="settings-row" for="dup-precompute-exact-mode" data-i18n-title="Exact hash mode help">
-                <span data-i18n="Exact hashes mode"></span>
+            <section class="settings-section" id="duplicates-settings" data-search-keywords="pHash hash similarity identical">
+              <div class="settings-card-head"><h4 data-i18n="Duplicates"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <p id="dup-stats-exact-prepass" class="setting-help"></p>
+              <p id="dup-stats-exact-full" class="setting-help"></p>
+              <p id="dup-stats-similarity" class="setting-help"></p>
+              <label class="settings-row" for="dup-precompute-exact-mode" data-search-item data-i18n-title="Exact hash mode help">
+                <span class="setting-label" data-i18n="Exact hashes mode"></span>
                 <select id="dup-precompute-exact-mode">
                   <option value="prepass" data-i18n="Pre-pass (headers)"></option>
                   <option value="full" data-i18n="Full pass (whole image data)"></option>
                 </select>
               </label>
-              <div class="settings-storage-actions">
+              <div class="settings-storage-actions" data-search-item>
                 <button id="btn-dup-compute-exact" class="btn-secondary" type="button" data-i18n="Compute exact hashes…"></button>
                 <button id="btn-dup-compute-similar" class="btn-secondary" type="button" data-i18n="Compute similarity hashes…"></button>
-                <button id="btn-dup-compute-both" class="btn-highlight" type="button" data-i18n="Compute both…"></button>
+                <button id="btn-dup-compute-both" class="btn-primary" type="button" data-i18n="Compute both…"></button>
               </div>
-              <label class="settings-row" for="dup-hash-threads" data-i18n-title="Duplicate hash speed hint">
-                <span data-i18n="Computation speed"></span>
+              <label class="settings-row" for="dup-hash-threads" data-search-item data-i18n-title="Duplicate hash speed hint">
+                <span class="setting-label" data-i18n="Computation speed"></span>
                 <select id="dup-hash-threads">
                   <option value="auto" data-i18n="Auto"></option>
                   <option value="1" data-i18n="Low"></option>
@@ -1222,11 +1231,11 @@
                   <option value="4" data-i18n="High"></option>
                 </select>
               </label>
-              <label class="settings-row settings-check" hidden><input id="dup-hash-on-semantic" type="checkbox" /><span data-i18n="Compute similarity hashes during content analysis"></span></label>
-              <label class="settings-row settings-check" data-i18n-title="Compute hashes during integrity checks help"><input id="dup-hash-on-integrity" type="checkbox" /><span data-i18n="Compute hashes during integrity checks"></span></label>
-              <label class="settings-row settings-check"><input id="dup-auto-hash" type="checkbox" /><span data-i18n="Automatically compute hashes for new photos in the background"></span></label>
-              <label class="settings-row duplicates-sub" for="dup-auto-hash-mode">
-                <span data-i18n="Hashes to compute"></span>
+              <label class="settings-row settings-check" data-search-item data-parent-toggle="semantic-toggle" hidden><input id="dup-hash-on-semantic" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Compute similarity hashes during content analysis"></span></span></label>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Compute hashes during integrity checks help"><input id="dup-hash-on-integrity" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Compute hashes during integrity checks"></span></span></label>
+              <label class="settings-row settings-check" data-search-item><input id="dup-auto-hash" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Automatically compute hashes for new photos in the background"></span></span></label>
+              <label class="settings-row duplicates-sub" for="dup-auto-hash-mode" data-search-item>
+                <span class="setting-label" data-i18n="Hashes to compute"></span>
                 <select id="dup-auto-hash-mode">
                   <option value="similarity" data-i18n="Similarity hashes"></option>
                   <option value="exact_prepass" data-i18n="Exact hashes (pre-pass)"></option>
@@ -1235,59 +1244,62 @@
                   <option value="both_full" data-i18n="Both (full pass)"></option>
                 </select>
               </label>
-              <label class="settings-row settings-check duplicates-sub"><input id="dup-auto-hash-raw" type="checkbox" /><span data-i18n="Include RAW files"></span></label>
-              <p id="dup-stats-storage" class="sort-note"></p>
-              <div class="settings-storage-actions">
-                <button id="btn-dup-delete-data" type="button" data-i18n="Delete duplicate hashes"></button>
+              <label class="settings-row settings-check duplicates-sub" data-search-item><input id="dup-auto-hash-raw" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Include RAW files"></span></span></label>
+              <p id="dup-stats-storage" class="setting-help"></p>
+              <div class="settings-storage-actions" data-search-item>
+                <button id="btn-dup-delete-data" class="btn-danger-subtle" type="button" data-i18n="Delete duplicate hashes"></button>
               </div>
             </section>
-            <section class="settings-section">
-              <h4 data-i18n="Content search">Recherche par contenu</h4>
-              <label class="settings-row settings-check"><input id="semantic-toggle" type="checkbox" /><span data-i18n="Enable content search (local AI)"></span></label>
-              <p class="sort-note" data-i18n="Content search help"></p>
-              <div id="semantic-settings" class="semantic-settings" hidden>
+            <section class="settings-section" data-search-keywords="SigLIP AI IA semantic sémantique">
+              <div class="settings-card-head"><h4 data-i18n="Content search">Recherche par contenu</h4><button type="button" class="settings-search-crumb"></button></div>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Content search details help"><input id="semantic-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Enable content search (local AI)"></span><span class="setting-help" data-i18n="Content search help"></span></span></label>
+              <div id="semantic-settings" class="semantic-settings" data-parent-toggle="semantic-toggle" hidden>
+                <span class="settings-search-disabled-note" data-i18n="Feature disabled"></span>
                 <h4 data-i18n="Model">Modèle</h4>
-                <p id="semantic-model-status" class="sort-note"></p>
-                <div class="settings-storage-actions">
-                  <button id="btn-semantic-model-download" class="btn-highlight" type="button"></button>
-                  <button id="btn-semantic-model-import" class="btn-secondary" type="button" data-i18n="Install from a folder…"></button>
+                <div class="settings-search-item-stack" data-search-item>
+                  <p id="semantic-model-status" class="setting-help"></p>
+                  <div class="settings-storage-actions">
+                    <button id="btn-semantic-model-download" class="btn-primary" type="button"></button>
+                    <button id="btn-semantic-model-import" class="btn-secondary" type="button" data-i18n="Install from a folder…"></button>
+                  </div>
+                  <details class="semantic-model-offline" hidden>
+                    <summary data-i18n="Installing without Internet"></summary>
+                    <p class="setting-help" data-i18n="Content search model offline help"></p>
+                    <ul id="semantic-model-files" class="semantic-model-files"></ul>
+                  </details>
                 </div>
-                <details class="semantic-model-offline" hidden>
-                  <summary data-i18n="Installing without Internet"></summary>
-                  <p class="sort-note" data-i18n="Content search model offline help"></p>
-                  <ul id="semantic-model-files" class="semantic-model-files"></ul>
-                </details>
                 <h4 data-i18n="Analysis"></h4>
-                <p id="semantic-analysis-status" class="sort-note"></p>
-                <label class="settings-row settings-check"><input id="semantic-scan-raw" type="checkbox" /><span data-i18n="Analyse RAW files (embedded preview)"></span></label>
-                <label class="settings-row settings-check" data-i18n-title="Generate thumbnails during the analysis hint"><input id="semantic-write-thumbnails" type="checkbox" /><span data-i18n="Generate thumbnails during the analysis"></span></label>
-                <label class="settings-row" for="semantic-threads" data-i18n-title="Content analysis speed hint"><span data-i18n="Analysis speed"></span>
+                <p id="semantic-analysis-status" class="setting-help"></p>
+                <label class="settings-row settings-check" data-search-item><input id="semantic-scan-raw" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Analyse RAW files (embedded preview)"></span></span></label>
+                <label class="settings-row settings-check" data-search-item data-i18n-title="Generate thumbnails during the analysis hint"><input id="semantic-write-thumbnails" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Generate thumbnails during the analysis"></span></span></label>
+                <label class="settings-row" for="semantic-threads" data-search-item data-i18n-title="Content analysis speed hint"><span class="setting-label" data-i18n="Analysis speed"></span>
                   <select id="semantic-threads">
                     <option value="1" data-i18n="Low"></option>
                     <option value="2" data-i18n="Normal"></option>
                     <option value="4" data-i18n="High"></option>
                   </select></label>
                 <!-- Launch button last: it uses the two options above (RAW files, speed) -->
-                <div class="settings-storage-actions">
-                  <button id="btn-semantic-scan-all" class="btn-highlight" type="button" data-i18n="Analyse the whole library"></button>
+                <div class="settings-storage-actions" data-search-item>
+                  <button id="btn-semantic-scan-all" class="btn-primary" type="button" data-i18n="Analyse the whole library"></button>
                 </div>
                 <h4 data-i18n="Search"></h4>
-                <label class="settings-row settings-check"><input id="semantic-in-keyword-search" type="checkbox" /><span data-i18n="Include suggestions in keyword filtering"></span></label>
-                <label class="settings-row settings-check"><input id="semantic-keywords-in-search" type="checkbox" /><span data-i18n="Include keywords in content search"></span></label>
-                <label class="settings-row settings-check"><input id="semantic-show-score" type="checkbox" /><span data-i18n="Show the score on results"></span></label>
+                <label class="settings-row settings-check" data-search-item><input id="semantic-in-keyword-search" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Include suggestions in keyword filtering"></span></span></label>
+                <label class="settings-row settings-check" data-search-item><input id="semantic-keywords-in-search" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Include keywords in content search"></span></span></label>
+                <label class="settings-row settings-check" data-search-item><input id="semantic-show-score" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Show the score on results"></span></span></label>
                 <!-- Keywords never suggested (semantic-exclusions.js): a field with the keyword list, the chosen keywords as chips below -->
-                <label class="settings-row" for="semantic-excluded-keyword-input"><span data-i18n="Keywords never suggested"></span></label>
-                <p class="sort-note semantic-excluded-note" data-i18n="Keywords never suggested hint"></p>
-                <div class="keyword-input-wrap semantic-excluded-field">
-                  <input id="semantic-excluded-keyword-input" class="keyword-input" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="Add a keyword…" />
-                  <ul id="semantic-excluded-keyword-suggestions" class="keyword-suggestions below" role="listbox" hidden></ul>
+                <div class="settings-search-item-stack" data-search-item>
+                  <label class="settings-row" for="semantic-excluded-keyword-input"><span class="setting-text"><span class="setting-label" data-i18n="Keywords never suggested"></span><span class="setting-help" data-i18n="Keywords never suggested hint"></span></span></label>
+                  <div class="keyword-input-wrap semantic-excluded-field">
+                    <input id="semantic-excluded-keyword-input" class="keyword-input" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="Add a keyword…" />
+                    <ul id="semantic-excluded-keyword-suggestions" class="keyword-suggestions below" role="listbox" hidden></ul>
+                  </div>
+                  <div id="semantic-excluded-keywords" class="filter-tags semantic-excluded-chips"></div>
                 </div>
-                <div id="semantic-excluded-keywords" class="filter-tags semantic-excluded-chips"></div>
                 <h4 data-i18n="Storage"></h4>
-                <p id="semantic-storage-status" class="sort-note"></p>
-                <div class="settings-storage-actions">
-                  <button id="btn-semantic-delete-data" type="button" data-i18n="Delete analysis data"></button>
-                  <button id="btn-semantic-delete-model" type="button" data-i18n="Delete the model files"></button>
+                <p id="semantic-storage-status" class="setting-help"></p>
+                <div class="settings-storage-actions" data-search-item>
+                  <button id="btn-semantic-delete-data" class="btn-danger-subtle" type="button" data-i18n="Delete analysis data"></button>
+                  <button id="btn-semantic-delete-model" class="btn-danger-subtle" type="button" data-i18n="Delete the model files"></button>
                 </div>
               </div>
             </section>
@@ -1295,28 +1307,28 @@
 
           <!-- Onglet Divers -->
           <div id="settings-tab-misc" class="settings-tab-pane" role="tabpanel" hidden>
-            <section class="settings-section">
-              <h4 data-i18n="Slideshow"></h4>
-              <label class="settings-row" for="slideshow-delay"><span data-i18n="Delay between photos (seconds)"></span>
-                <input id="slideshow-delay" type="number" min="1" max="60" step="1" /></label>
-              <label class="settings-row settings-check"><input id="slideshow-loop" type="checkbox" /><span data-i18n="Loop"></span></label>
-              <label class="settings-row settings-check"><input id="slideshow-random" type="checkbox" /><span data-i18n="Random order"></span></label>
+            <section class="settings-section" data-search-keywords="F10 fullscreen">
+              <div class="settings-card-head"><h4 data-i18n="Slideshow"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <label class="settings-row" for="slideshow-delay" data-search-item><span class="setting-label" data-i18n="Delay between photos"></span>
+                <span class="field-number-unit"><input id="slideshow-delay" type="number" min="1" max="60" step="1" /><span class="field-unit" data-i18n="s unit">s</span></span></label>
+              <label class="settings-row settings-check" data-search-item><input id="slideshow-loop" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Loop"></span></span></label>
+              <label class="settings-row settings-check" data-search-item><input id="slideshow-random" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Random order"></span></span></label>
             </section>
             <section class="settings-section">
-              <h4 data-i18n="Albums"></h4>
-              <label class="settings-row settings-check"><input id="album-overwrite-warning-toggle" type="checkbox" /><span data-i18n="Confirm before replacing the filters of a smart album"></span></label>
+              <div class="settings-card-head"><h4 data-i18n="Albums"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <label class="settings-row settings-check" data-search-item><input id="album-overwrite-warning-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Confirm before replacing the filters of a smart album"></span></span></label>
             </section>
             <!-- Photos privées (privacy.js) : ensembles de critères (chemins, mots-clés, dates) dont les photos restent masquées -->
-            <section class="settings-section" id="privacy-settings">
-              <h4 data-i18n="Private photos"></h4>
-              <p class="sort-note privacy-intro" data-i18n="Private photos intro"></p>
-              <label class="settings-row settings-check" data-i18n-title="Private photos help"><input id="privacy-enabled-toggle" type="checkbox" /><span data-i18n="Enable private photos"></span></label>
-              <label class="settings-row settings-check settings-sub" data-i18n-title="Privacy lock help"><input id="privacy-lock-toggle" type="checkbox" /><span data-i18n="Privacy lock"></span></label>
-              <div id="privacy-editor" class="privacy-editor" hidden>
+            <section class="settings-section" id="privacy-settings" data-search-keywords="hidden shield confidential">
+              <div class="settings-card-head"><h4 data-i18n="Private photos"></h4><button type="button" class="settings-search-crumb"></button></div>
+              <p class="settings-card-desc" data-i18n="Private photos intro"></p>
+              <label class="settings-row settings-check" data-search-item data-i18n-title="Private photos help"><input id="privacy-enabled-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Enable private photos"></span></span></label>
+              <label class="settings-row settings-check settings-sub" data-search-item data-i18n-title="Privacy lock help"><input id="privacy-lock-toggle" type="checkbox" /><span class="setting-text"><span class="setting-label" data-i18n="Privacy lock"></span></span></label>
+              <div id="privacy-editor" class="privacy-editor" data-parent-toggle="privacy-enabled-toggle" hidden>
+                <span class="settings-search-disabled-note" data-i18n="Feature disabled"></span>
                 <h4 data-i18n="Privacy sets"></h4>
                 <!-- Same label | field grid as the RAW search (raw-settings.css): « + » to the left of the list, « Delete » to the right -->
-                <!-- One card: the list is its header, the name, the active box and the criteria below belong to the chosen set -->
-                <div class="privacy-card">
+                <div class="privacy-card" data-search-item>
                 <div class="raw-pattern-grid privacy-grid">
                   <label for="privacy-set-select" data-i18n="Privacy set"></label>
                   <div class="privacy-set-row">
@@ -1355,7 +1367,7 @@
                     <div id="privacy-date-picker" class="privacy-date-picker" hidden>
                       <input id="privacy-date-from" type="date" data-i18n-aria-label="From" />
                       <input id="privacy-date-to" type="date" data-i18n-aria-label="To" />
-                      <button id="privacy-date-add" type="button" data-i18n="Add"></button>
+                      <button id="privacy-date-add" type="button" class="btn-secondary" data-i18n="Add"></button>
                     </div>
                     <p id="privacy-date-error" class="privacy-hint privacy-error" role="alert" hidden></p>
                     <div id="privacy-date-tags" class="filter-tags privacy-tags"></div>
@@ -1365,6 +1377,7 @@
               </div>
             </section>
           </div>
+          <p id="settings-search-empty" class="settings-search-empty" role="status" hidden></p>
         </div>
       </div>
     </div>
@@ -1373,7 +1386,7 @@
       <div class="modal-card display-card" role="dialog" aria-modal="true" aria-labelledby="display-modal-title">
         <div class="modal-header">
           <h3 id="display-modal-title" data-i18n="Display"></h3>
-          <button type="button" id="btn-close-display" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close">&times;</button>
+          <button type="button" id="btn-close-display" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
         <div class="modal-body">
           <section class="settings-section">
@@ -1465,7 +1478,7 @@
       <div class="modal-card sort-card" role="dialog" aria-modal="true" aria-labelledby="sort-modal-title">
         <div class="modal-header">
           <h3 id="sort-modal-title" data-i18n="Sort"></h3>
-          <button type="button" id="btn-close-sort" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close">&times;</button>
+          <button type="button" id="btn-close-sort" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
         <div class="modal-body">
           <p id="sort-list-override-note" class="sort-override-notice" role="status" hidden>
@@ -1506,14 +1519,14 @@
       <div class="modal-card duplicates-card" role="dialog" aria-modal="true" aria-labelledby="duplicates-modal-title">
         <div class="modal-header">
           <h3 id="duplicates-modal-title" data-i18n="Find duplicates"></h3>
-          <button type="button" id="btn-close-duplicates" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close">&times;</button>
+          <button type="button" id="btn-close-duplicates" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
         <div class="modal-body">
           <p class="duplicates-scope"><span class="duplicates-scope-label" data-i18n="Scope"></span> <span id="dup-scope"></span></p>
           <!-- Type : « Images » suivi de deux boutons formant un bloc (même style que le filtre Lieu), un seul actif à la fois -->
           <div class="settings-row duplicates-kind-row">
             <span id="dup-kind-title" data-i18n="Images"></span>
-            <div id="dup-kind" class="location-filter" role="radiogroup" aria-labelledby="dup-kind-title">
+            <div id="dup-kind" class="segmented-control location-filter" role="radiogroup" aria-labelledby="dup-kind-title">
               <button type="button" class="location-filter-option" role="radio" data-value="identical" data-i18n="Identical"></button>
               <button type="button" class="location-filter-option" role="radio" data-value="similar" data-i18n="Similar"></button>
             </div>
@@ -1551,8 +1564,8 @@
               </select></label>
             <label class="settings-row settings-check"><input id="dup-rotations" type="checkbox" /><span data-i18n="Also find rotated and mirrored copies"></span></label>
             <label class="settings-row settings-check"><input id="dup-bursts" type="checkbox" /><span data-i18n="Ignore bursts"></span></label>
-            <label class="settings-row duplicates-sub" for="dup-burst-ms"><span data-i18n="Photos taken less than this apart (ms)"></span>
-              <input id="dup-burst-ms" type="number" min="0" max="60000" step="100" /></label>
+            <label class="settings-row duplicates-sub" for="dup-burst-ms"><span data-i18n="Photos taken less than this apart"></span>
+              <span class="field-number-unit"><input id="dup-burst-ms" type="number" min="0" max="60000" step="100" /><span class="field-unit">ms</span></span></label>
             <label class="settings-row settings-check"><input id="dup-similar-raw-files" type="checkbox" /><span data-i18n="Include RAW files"></span></label>
             <label class="settings-row settings-check"><input id="dup-similar-raw" type="checkbox" /><span data-i18n="Include the RAW of a JPEG and the other way round"></span></label>
           </section>
@@ -1569,7 +1582,7 @@
           <!-- Enregistrement des réglages du type choisi (la portée n'est jamais enregistrée) : appliqué au lancement -->
           <div class="duplicates-actions">
             <label class="settings-row settings-check duplicates-save"><input id="dup-save" type="checkbox" /><span id="dup-save-label"></span></label>
-            <button type="button" id="dup-cancel" data-i18n="Cancel"></button>
+            <button type="button" id="dup-cancel" class="btn-secondary" data-i18n="Cancel"></button>
             <button type="button" id="dup-run" class="btn-primary" data-i18n="Search"></button>
           </div>
         </div>
@@ -1579,14 +1592,14 @@
     <div id="duplicates-keep-panel" class="duplicates-keep-panel" role="region" aria-labelledby="duplicates-keep-title" hidden>
       <div class="duplicates-keep-header">
         <h3 id="duplicates-keep-title" data-i18n="Best copy"></h3>
-        <button type="button" id="btn-close-duplicates-keep" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close">&times;</button>
+        <button type="button" id="btn-close-duplicates-keep" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <p class="sort-note duplicates-keep-help" data-i18n="Best copy help"></p>
       <ul id="dup-keep-list" class="duplicates-keep-list"></ul>
       <!-- Réglages hors de la liste : direction de la date, puis texte du chemin (appliqué avant les critères de la liste) -->
       <div class="duplicates-keep-section">
         <span id="dup-keep-date-label" data-i18n="Date priority label"></span>
-        <div id="dup-keep-date" class="location-filter" role="radiogroup" aria-labelledby="dup-keep-date-label">
+        <div id="dup-keep-date" class="segmented-control location-filter" role="radiogroup" aria-labelledby="dup-keep-date-label">
           <button type="button" class="location-filter-option" role="radio" data-value="oldest" data-i18n="Oldest (date)"></button>
           <button type="button" class="location-filter-option" role="radio" data-value="newest" data-i18n="Newest (date)"></button>
         </div>
@@ -1596,7 +1609,7 @@
           <input id="dup-keep-path" type="text" autocomplete="off" spellcheck="false" placeholder="originals" /></label>
         <div class="duplicates-keep-path-row">
           <span id="dup-keep-path-mode-label" data-i18n="A path containing this text is"></span>
-          <div id="dup-keep-path-mode" class="location-filter" role="radiogroup" aria-labelledby="dup-keep-path-mode-label">
+          <div id="dup-keep-path-mode" class="segmented-control location-filter" role="radiogroup" aria-labelledby="dup-keep-path-mode-label">
             <button type="button" class="location-filter-option" role="radio" data-value="prefer" data-i18n="Path preferred"></button>
             <button type="button" class="location-filter-option" role="radio" data-value="avoid" data-i18n="Path to avoid"></button>
           </div>
@@ -1609,7 +1622,7 @@
       <div class="modal-card about-card" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
         <div class="modal-header">
           <h3 id="about-modal-title" data-i18n="About"></h3>
-          <button type="button" id="btn-close-about" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close">&times;</button>
+          <button type="button" id="btn-close-about" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
         <div class="modal-body about-body">
           <img class="about-logo" src="/src-tauri/icons/128x128@2x.png" alt="Logo photoboggan" data-i18n-alt="photoboggan logo" />
@@ -1626,7 +1639,7 @@
       <div class="modal-card update-card" role="dialog" aria-modal="true" aria-labelledby="update-modal-title">
         <div class="modal-header">
           <h3 id="update-modal-title" data-i18n="Update available"></h3>
-          <button type="button" id="btn-close-update" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close">&times;</button>
+          <button type="button" id="btn-close-update" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
         <div class="modal-body">
           <p id="update-summary"></p>
@@ -1646,7 +1659,7 @@
       <div class="modal-card tasks-card" role="dialog" aria-modal="true" aria-labelledby="tasks-modal-title">
         <div class="modal-header">
           <h3 id="tasks-modal-title" data-i18n="Running tasks"></h3>
-          <button type="button" id="btn-close-tasks" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close">&times;</button>
+          <button type="button" id="btn-close-tasks" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
         <div class="modal-body">
           <ul id="tasks-list" class="tasks-list"></ul>
@@ -1662,7 +1675,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="preview-icon" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
             <span id="undo-modal-heading"></span>
           </h3>
-          <button type="button" id="btn-close-undo" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close">&times;</button>
+          <button type="button" id="btn-close-undo" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
         <div class="modal-body undo-body">
           <p id="undo-modal-note" class="undo-note" data-i18n="Undo history note"></p>
@@ -1688,7 +1701,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-keyboard preview-icon"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></svg>
             <span data-i18n="Guide"></span>
           </h3>
-          <button type="button" id="btn-close-guide" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close">&times;</button>
+          <button type="button" id="btn-close-guide" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
       
         <div class="modal-body guide-body">
@@ -1711,7 +1724,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chart-bar preview-icon"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16h8"/><path d="M7 11h12"/><path d="M7 6h3"/></svg>
             <span data-i18n="Collection statistics"></span>
           </h3>
-          <button type="button" id="btn-close-stats" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close">&times;</button>
+          <button type="button" id="btn-close-stats" class="close-x" data-i18n-title="Close" data-i18n-aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
 
         <div class="modal-body stats-body">

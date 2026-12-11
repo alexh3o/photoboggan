@@ -1,4 +1,5 @@
 import './styles.css';
+import './settings-modal.css';
 import { invoke, convertFileSrc } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -9,6 +10,7 @@ import { APP_FONTS, APP_FONT_IDS, fontStack } from './app-fonts.js';
 import { LANGUAGES, getLanguage, setLanguage, applyTranslations, t, tp, labelWithColon, onLanguageChange, normalizeSearch } from './i18n.js';
 import { initPhotoActions, showPhotoInfo, copyPhotosTo, copyPhotosToClipboard, resizePhotos, confirmAndDelete, renamePhoto, revealInFileManager, openWithFirstProgram, confirmDialog, openContextMenuAt, showIntegrityReport } from './photo-actions.js';
 import { initMetadataSettings, topPickFormat, onPickOrderChange } from './metadata-settings.js';
+import { initSettingsSearch, resetSettingsSearch } from './settings-search.js';
 import { initSemanticSettings, onSemanticOfflineChanged, onSemanticChange, onAnalysisChanged, isSemanticEnabled, analyseContent } from './semantic-settings.js';
 import {
   initSemanticResults, isSemanticSearchActive, getSemanticSearch, getSemanticSortMode,
@@ -4235,22 +4237,7 @@ window.addEventListener('keydown', (e) => {
 // ==========================================
 // MODALE PARAMÈTRES
 // ==========================================
-// GESTION DES ONGLETS DE LA MODALE PARAMÈTRES
-document.querySelectorAll('.settings-tab-btn').forEach(button => {
-  button.addEventListener('click', () => {
-    const targetTab = button.dataset.tab;
-    document.querySelectorAll('.settings-tab-btn').forEach(btn => {
-      const active = btn === button;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-selected', String(active));
-    });
-    document.querySelectorAll('.settings-tab-pane').forEach(pane => {
-      const active = pane.id === `settings-tab-${targetTab}`;
-      pane.classList.toggle('active', active);
-      pane.hidden = !active;
-    });
-  });
-});
+initSettingsSearch();
 
 // ==========================================
 // MODALE PARAMÈTRES (Gestion des dossiers)
@@ -4298,7 +4285,8 @@ function renderSettingsFolderList() {
     label.title = f.path;
     label.textContent = f.path;
     const remove = document.createElement('button');
-    remove.className = 'btn-remove-folder';
+    remove.type = 'button';
+    remove.className = 'btn-danger-subtle btn-compact';
     remove.textContent = t('Remove');
     li.append(
       handle,
@@ -4357,9 +4345,11 @@ function startFolderDrag(event, item, handle) {
 
 document.getElementById('btn-open-settings').addEventListener('click', () => {
   refreshStorageLocationUI();
+  resetSettingsSearch();
   settingsModal.classList.remove('hidden');
 });
 document.getElementById('btn-close-settings').addEventListener('click', () => {
+  resetSettingsSearch();
   settingsModal.classList.add('hidden');
 });
 
@@ -4415,6 +4405,7 @@ window.addEventListener('keydown', event => {
     closeAbout();
   } else if (!settingsModal.classList.contains('hidden')) {
     event.preventDefault();
+    resetSettingsSearch();
     settingsModal.classList.add('hidden');
   }
 });
@@ -4445,6 +4436,7 @@ window.addEventListener('keydown', event => {
     closeGuide();
   } else if (!settingsModal.classList.contains('hidden')) {
     event.preventDefault();
+    resetSettingsSearch();
     settingsModal.classList.add('hidden');
   }
 });
@@ -4470,6 +4462,7 @@ async function addWatchedFolder() {
 }
 document.getElementById('btn-add-folder').addEventListener('click', addWatchedFolder);
 document.getElementById('btn-open-setup-wizard')?.addEventListener('click', () => {
+  resetSettingsSearch();
   settingsModal.classList.add('hidden');
   openSetupWizard();
 });

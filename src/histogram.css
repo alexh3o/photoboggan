@@ -71,5 +71,5 @@
 /* Options d'affichage > Histogramme : deux réglages par ligne. */
 .histogram-options { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; align-items: start; }
 .histogram-options .settings-row { min-width: 0; }
-.histogram-options .histogram-range { width: 4.5rem; padding: 0.4rem 0.5rem; color: var(--text-strong); background: var(--control-bg); border: 1px solid var(--control-border); border-radius: 4px; }
+.histogram-options .histogram-range { width: 4.75rem; }
 .histogram-options .settings-row:has(:disabled) { opacity: 0.5; }

@@ -71,7 +71,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1011–L1261 | 251 | BARRE D'OUTILS : FILTRE PAR STATUT, ACTIONS |
 | L1262–L1385 | 124 | INITIALISATION |
 
-## src/faces-panel.js (2109 lines)
+## src/faces-panel.js (2106 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -82,7 +82,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1122–L1147 | 26 | SECTIONS REPLIABLES (Dossiers, Personnes, Filtres) |
 | L1148–L1637 | 490 | ZONES DE VISAGE EN PLEIN ÉCRAN (touche V) |
 | L1638–L2001 | 364 | DÉTECTION : MODÈLE, RÉGLAGES, LANCEMENT |
-| L2002–L2109 | 108 | RÉGLAGE ET INITIALISATION |
+| L2002–L2106 | 105 | RÉGLAGE ET INITIALISATION |
 
 ## src/find-raw-mode.js (127 lines)
 
@@ -152,38 +152,38 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1357–L1630 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1631–L1802 | 172 | Open, close, and refresh API |
 
-## src/main.js (7148 lines)
+## src/main.js (7141 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L686–L726 | 41 | SYNCHRONISATION « PARESSEUSE » AVEC LE DISQUE |
-| L727–L910 | 184 | CHARGEMENT PHOTOS & DOSSIERS |
-| L911–L1368 | 458 | PAGINATION DE LA GRILLE |
-| L1369–L2296 | 928 | ALBUMS INTELLIGENTS : ÉTAT DES FILTRES ENREGISTRÉ (voir albums-panel.js) |
-| L2297–L2400 | 104 | VIEW SNAPSHOTS & RESULTS NAVIGATION |
-| L2401–L2805 | 405 | VIRTUAL SCROLLING |
-| L2806–L2871 | 66 | NAVIGATION (GRID & FULLSCREEN) |
-| L2872–L3717 | 846 | SELECTION MULTIPLE |
-| L3718–L3872 | 155 | LOSSLESS ROTATION (orientation.rs) |
-| L3873–L4234 | 362 | Keyboard shortcuts Memo |
-| L4235–L4254 | 20 | MODALE PARAMÈTRES |
-| L4255–L4365 | 111 | MODALE PARAMÈTRES (Gestion des dossiers) |
-| L4366–L4422 | 57 | MODALE À PROPOS (ouverte depuis les Paramètres) |
-| L4423–L4476 | 54 | MODALE Guide (ouverte depuis les Paramètres) |
-| L4477–L4596 | 120 | BOUTONS VUES & SIDEBAR |
-| L4597–L4712 | 116 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
-| L4713–L5468 | 756 | TRI DES MINIATURES |
-| L5469–L5830 | 362 | MARQUAGE (note et couleur de la sélection) |
-| L5831–L5990 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
-| L5991–L6010 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
-| L6011–L6054 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
-| L6055–L6060 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
-| L6061–L6636 | 576 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
-| L6637–L6663 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
-| L6664–L6689 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L6690–L6878 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L6879–L7089 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L7090–L7148 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L688–L728 | 41 | SYNCHRONISATION « PARESSEUSE » AVEC LE DISQUE |
+| L729–L912 | 184 | CHARGEMENT PHOTOS & DOSSIERS |
+| L913–L1370 | 458 | PAGINATION DE LA GRILLE |
+| L1371–L2298 | 928 | ALBUMS INTELLIGENTS : ÉTAT DES FILTRES ENREGISTRÉ (voir albums-panel.js) |
+| L2299–L2402 | 104 | VIEW SNAPSHOTS & RESULTS NAVIGATION |
+| L2403–L2807 | 405 | VIRTUAL SCROLLING |
+| L2808–L2873 | 66 | NAVIGATION (GRID & FULLSCREEN) |
+| L2874–L3719 | 846 | SELECTION MULTIPLE |
+| L3720–L3874 | 155 | LOSSLESS ROTATION (orientation.rs) |
+| L3875–L4236 | 362 | Keyboard shortcuts Memo |
+| L4237–L4241 | 5 | MODALE PARAMÈTRES |
+| L4242–L4355 | 114 | MODALE PARAMÈTRES (Gestion des dossiers) |
+| L4356–L4413 | 58 | MODALE À PROPOS (ouverte depuis les Paramètres) |
+| L4414–L4469 | 56 | MODALE Guide (ouverte depuis les Paramètres) |
+| L4470–L4589 | 120 | BOUTONS VUES & SIDEBAR |
+| L4590–L4705 | 116 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
+| L4706–L5461 | 756 | TRI DES MINIATURES |
+| L5462–L5823 | 362 | MARQUAGE (note et couleur de la sélection) |
+| L5824–L5983 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
+| L5984–L6003 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
+| L6004–L6047 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
+| L6048–L6053 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
+| L6054–L6629 | 576 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
+| L6630–L6656 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
+| L6657–L6682 | 26 | FIND THE RAW (find-raw-mode.js) |
+| L6683–L6871 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L6872–L7082 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L7083–L7141 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 
@@ -204,18 +204,18 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L242–L728 | 487 | Écriture dans les fichiers |
 | L729–L897 | 169 | Changement de sélection et fermeture de l'application |
 
-## src/photo-actions.js (2219 lines)
+## src/photo-actions.js (2234 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L27–L221 | 195 | PROGRAMMES « OUVRIR AVEC » (liste dans les Paramètres, mémorisée localement) |
-| L222–L477 | 256 | FENÊTRES (informations, confirmation) |
-| L478–L535 | 58 | INFOS (EXIF / XMP / IPTC) |
-| L536–L724 | 189 | SUPPRIMER, COPIER VERS, OUVRIR AVEC |
-| L725–L1226 | 502 | REDIMENSIONNER PAR LOT |
-| L1227–L1361 | 135 | VÉRIFICATION D'INTÉGRITÉ (rapport final) |
-| L1362–L2080 | 719 | MENUS CONTEXTUELS (miniatures, aperçu, plein écran et arborescence des dossiers) |
-| L2081–L2219 | 139 | MENU DES CHAMPS DE SAISIE |
+| L222–L492 | 271 | FENÊTRES (informations, confirmation) |
+| L493–L550 | 58 | INFOS (EXIF / XMP / IPTC) |
+| L551–L739 | 189 | SUPPRIMER, COPIER VERS, OUVRIR AVEC |
+| L740–L1241 | 502 | REDIMENSIONNER PAR LOT |
+| L1242–L1376 | 135 | VÉRIFICATION D'INTÉGRITÉ (rapport final) |
+| L1377–L2095 | 719 | MENUS CONTEXTUELS (miniatures, aperçu, plein écran et arborescence des dossiers) |
+| L2096–L2234 | 139 | MENU DES CHAMPS DE SAISIE |
 
 ## src/preview-zoom.js (729 lines)
 

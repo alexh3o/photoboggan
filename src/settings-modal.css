@@ -1,0 +1,625 @@
+/* Settings modal component kit, unified cards, and header search (settings-search.js).
+   Loaded right after styles.css so shared modal/control rules apply consistently across Settings and sibling modals. */
+
+:root {
+  --settings-gap-xs: 0.35rem;
+  --settings-gap-sm: 0.5rem;
+  --settings-gap-md: 0.75rem;
+  --settings-gap-lg: 1rem;
+  --settings-gap-xl: 1.25rem;
+  --control-height: 2rem;
+  --settings-card-bg: color-mix(in srgb, var(--text-strong) 3%, var(--card-bg));
+}
+
+:root[data-theme="light"] {
+  --settings-card-bg: var(--bg-panel);
+}
+
+/* Modal header icon buttons & close button: uniform 2rem square target across all modals */
+.close-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.12s, color 0.12s;
+}
+.close-x:hover,
+.close-x:focus-visible {
+  background: var(--control-hover);
+  color: var(--text-strong);
+}
+.modal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+}
+.modal-header-actions .close-x {
+  padding: 0;
+}
+#settings-modal .modal-header {
+  gap: 0.75rem;
+}
+#settings-modal-title {
+  flex: 0 0 auto;
+}
+
+/* Header search field (settings-search.js) */
+.settings-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 17rem;
+  min-width: 8rem;
+  margin-left: auto;
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  min-height: var(--control-height);
+}
+.settings-search:focus-within {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.settings-search-icon {
+  flex: 0 0 auto;
+  margin-left: 0.5rem;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+#settings-search-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.25rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: var(--text-size-control);
+  outline: none;
+  user-select: text;
+}
+.settings-search-clear {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
+  margin-right: 0.15rem;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.settings-search-clear[hidden] {
+  display: none;
+}
+.settings-search-clear:hover {
+  background: var(--control-hover);
+  color: var(--text-strong);
+}
+
+/* Tabs bar: wraps cleanly at large text sizes / narrow windows */
+#settings-modal .settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0;
+  column-gap: 0.2rem;
+  padding: 0 1rem;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  flex: 0 0 auto;
+}
+#settings-modal .settings-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.6rem;
+}
+.settings-tab-count {
+  display: none;
+  padding: 0.05rem 0.38rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--text-strong);
+  font-size: 0.68rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+#settings-modal.settings-searching .settings-tab-btn.has-matches .settings-tab-count {
+  display: inline-block;
+}
+#settings-modal.settings-searching .settings-tab-btn.search-empty {
+  opacity: 0.4;
+}
+#settings-modal.settings-searching .settings-tab-btn.active {
+  border-bottom-color: transparent;
+  color: var(--text-muted);
+}
+
+/* Unified component kit: buttons */
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) :is(.btn-primary, .btn-secondary, .btn-danger, .btn-danger-subtle) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: var(--control-height);
+  padding: 0.35rem 0.8rem;
+  border-radius: 4px;
+  font-size: var(--text-size-control);
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-primary {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-primary:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+  filter: none;
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-secondary {
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  color: var(--btn-text);
+  font-weight: 500;
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-secondary:hover:not(:disabled) {
+  background: var(--control-hover);
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-danger {
+  background: #c0392b;
+  border: 1px solid #c0392b;
+  color: #fff;
+  font-weight: 600;
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-danger:hover:not(:disabled) {
+  background: #e74c3c;
+  border-color: #e74c3c;
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-danger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-danger-subtle {
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--danger-text) 45%, var(--control-border));
+  color: var(--danger-text);
+  font-weight: 500;
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-danger-subtle:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger-text) 14%, transparent);
+  border-color: var(--danger-text);
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-danger-subtle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-compact {
+  min-height: 1.7rem;
+  padding: 0.2rem 0.55rem;
+  font-size: var(--text-size-meta);
+}
+
+/* Unified component kit: text/number/date inputs & selects */
+:is(#settings-modal, #display-modal, #duplicates-modal, #duplicates-keep-panel) :is(input[type="text"], input[type="number"], input[type="date"], select):not(#settings-search-input):not(.field-number-unit input) {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0.35rem 0.55rem;
+  background: var(--control-bg);
+  color: var(--text-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  font-size: var(--text-size-control);
+  line-height: 1.25;
+  user-select: text;
+}
+:is(#settings-modal, #display-modal, #duplicates-modal, #duplicates-keep-panel) :is(input[type="text"], input[type="number"], input[type="date"], select):not(#settings-search-input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+:is(#settings-modal, #display-modal, #duplicates-modal, #duplicates-keep-panel) :is(input[type="text"], input[type="number"], input[type="date"], select):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:is(#settings-modal, #display-modal, #duplicates-modal, #duplicates-keep-panel) :is(input[type="text"], input[type="number"], input[type="date"]).invalid {
+  border-color: var(--danger-text);
+}
+:is(#settings-modal, #display-modal, #duplicates-modal, #duplicates-keep-panel) input[type="number"]:not(.field-number-unit input) {
+  width: 6rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+:is(#settings-modal, #display-modal, #duplicates-modal, #duplicates-keep-panel) select {
+  min-width: 11rem;
+  max-width: 100%;
+  cursor: pointer;
+}
+#display-modal .histogram-options select {
+  min-width: 0;
+  width: 100%;
+}
+#display-modal .histogram-options .histogram-range {
+  width: 4.75rem;
+}
+#privacy-set-select {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+#import-media-markers-input {
+  width: min(16rem, 100%);
+}
+.face-person-root {
+  width: min(12rem, 100%);
+}
+
+/* Unified component kit: number input with inline unit */
+.field-number-unit {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: var(--control-height);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+.field-number-unit:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.field-number-unit:has(input:disabled) {
+  opacity: 0.5;
+}
+.field-number-unit input[type="number"] {
+  width: 4.5rem;
+  min-height: 0;
+  padding: 0.3rem 0.25rem 0.3rem 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-strong);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.field-unit {
+  padding: 0 0.5rem 0 0.2rem;
+  color: var(--text-faint);
+  font-size: var(--text-size-meta);
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* Unified component kit: compact segmented control (width: auto so it never crushes sibling labels) */
+.segmented-control,
+.raw-scope-row .location-filter,
+.duplicates-kind-row .location-filter,
+.duplicates-keep-section .location-filter {
+  display: inline-flex;
+  width: auto;
+  flex: 0 0 auto;
+  max-width: 100%;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.segmented-control > button,
+.raw-scope-row .location-filter-option,
+.duplicates-kind-row .location-filter-option,
+.duplicates-keep-section .location-filter-option {
+  flex: 0 0 auto;
+  min-height: var(--control-height);
+  border: 0;
+  border-radius: 0;
+  padding: 0.3rem 0.7rem;
+  background: var(--control-bg);
+  color: var(--text-muted);
+  font-size: var(--text-size-control);
+  white-space: nowrap;
+}
+.segmented-control > button + button,
+.raw-scope-row .location-filter-option + .location-filter-option,
+.duplicates-kind-row .location-filter-option + .location-filter-option,
+.duplicates-keep-section .location-filter-option + .location-filter-option {
+  border-left: 1px solid var(--control-border);
+}
+.segmented-control > button:hover:not(:disabled),
+.raw-scope-row .location-filter-option:hover:not(:disabled),
+.duplicates-kind-row .location-filter-option:hover:not(:disabled),
+.duplicates-keep-section .location-filter-option:hover:not(:disabled) {
+  background: var(--control-hover);
+  color: var(--text-strong);
+}
+.segmented-control > button[aria-checked="true"],
+.raw-scope-row .location-filter-option[aria-checked="true"],
+.duplicates-kind-row .location-filter-option[aria-checked="true"],
+.duplicates-keep-section .location-filter-option[aria-checked="true"] {
+  background: var(--active-button);
+  color: var(--active-button-text);
+  font-weight: 600;
+}
+
+/* Settings modal layout: unified cards, sub-headings, rows, and help text */
+#settings-modal .modal-body {
+  padding: 1.125rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+#settings-modal .settings-tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--settings-gap-lg);
+  min-width: 0;
+}
+#settings-modal .settings-tab-pane[hidden] {
+  display: none;
+}
+#settings-modal .settings-section.settings-plain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--settings-gap-md);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  min-width: 0;
+}
+#settings-modal .settings-tab-pane > .settings-section:not(.settings-plain) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--settings-gap-md);
+  min-width: 0;
+  margin: 0;
+  padding: 1rem 1.125rem;
+  background: var(--settings-card-bg);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+#settings-modal .settings-tab-pane > .settings-section:not(.settings-plain) > * {
+  min-width: 0;
+}
+.settings-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--separator);
+}
+#settings-modal .settings-card-head > h4 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--text-size-title);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-strong);
+}
+.settings-card-desc {
+  margin: -0.25rem 0 0.1rem;
+  color: var(--text-faint);
+  font-size: var(--text-size-meta);
+  line-height: 1.4;
+}
+
+/* Sub-headings inside large conditional cards: hairline-separated, single card level */
+#face-detection-settings > h4,
+#semantic-settings > h4,
+#privacy-editor > h4,
+#privacy-set-body > h4 {
+  margin: 0.35rem 0 0;
+  padding: 0.75rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--separator);
+  font-size: var(--text-size-subtitle);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-strong);
+}
+#face-detection-settings,
+#semantic-settings,
+#privacy-editor,
+#privacy-set-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--settings-gap-md);
+  min-width: 0;
+}
+#face-detection-settings[hidden]:not(.settings-search-reveal),
+#semantic-settings[hidden]:not(.settings-search-reveal),
+#privacy-editor[hidden]:not(.settings-search-reveal),
+#privacy-set-body[hidden] {
+  display: none !important;
+}
+
+/* Unified setting rows and unindented inline help text */
+#settings-modal .settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-strong);
+  font-size: var(--text-size-control);
+}
+#settings-modal .settings-row.settings-check {
+  justify-content: flex-start;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 0.55rem;
+  margin: 0;
+  cursor: pointer;
+}
+#settings-modal .settings-row.settings-check > input[type="checkbox"],
+#settings-modal .settings-row.settings-check > input[type="radio"] {
+  flex: 0 0 auto;
+  margin-top: 0.18rem;
+  accent-color: var(--accent);
+}
+.setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.setting-label {
+  color: var(--text-strong);
+  line-height: 1.35;
+}
+.setting-help {
+  margin: 0;
+  padding: 0;
+  color: var(--text-faint);
+  font-size: var(--text-size-meta);
+  line-height: 1.4;
+  font-weight: 400;
+}
+.setting-help[hidden],
+.setting-help:empty {
+  display: none;
+}
+#settings-modal .settings-row.settings-sub,
+#settings-modal .settings-row.duplicates-sub {
+  margin-left: 1.4rem;
+}
+#settings-modal .settings-button-row,
+#settings-modal .settings-storage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--settings-gap-sm);
+  margin: 0;
+}
+#settings-modal .update-buttons {
+  margin: 0;
+}
+#settings-modal .raw-scope-row {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+}
+.raw-scope-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+.raw-scope-control > span:empty {
+  display: none;
+}
+.settings-search-item-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--settings-gap-sm);
+  min-width: 0;
+}
+
+/* Settings search mode (settings-search.js): reveals matching options without mutating [hidden] */
+#settings-modal.settings-searching .settings-tab-pane {
+  display: flex !important;
+}
+#settings-modal.settings-searching .settings-tab-pane:not(.settings-search-hidden) + .settings-tab-pane:not(.settings-search-hidden) {
+  margin-top: var(--settings-gap-lg);
+}
+#settings-modal .settings-search-hidden {
+  display: none !important;
+}
+#settings-modal.settings-searching .settings-search-reveal[hidden] {
+  display: flex !important;
+}
+#settings-modal.settings-searching .settings-search-inactive {
+  position: relative;
+  padding-left: 0.75rem;
+  border-left: 2px dashed var(--control-border);
+}
+#settings-modal.settings-searching .settings-search-inactive > :not(.settings-search-disabled-note) {
+  opacity: 0.6;
+}
+.settings-search-disabled-note {
+  display: none;
+  align-self: flex-start;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pending-color) 18%, transparent);
+  color: var(--pending-color);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+#settings-modal.settings-searching .settings-search-inactive > .settings-search-disabled-note {
+  display: inline-block;
+}
+.settings-search-crumb {
+  display: none;
+  flex: 0 0 auto;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.settings-search-crumb:hover {
+  background: var(--control-hover);
+  color: var(--text-strong);
+}
+#settings-modal.settings-searching .settings-search-crumb {
+  display: inline-flex;
+  align-items: center;
+}
+.settings-plain-crumb-row {
+  display: none;
+  justify-content: flex-end;
+}
+#settings-modal.settings-searching .settings-plain-crumb-row:not(.settings-search-hidden) {
+  display: flex;
+}
+.settings-search-empty {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--text-size-base);
+}
+.settings-search-empty[hidden] {
+  display: none;
+}

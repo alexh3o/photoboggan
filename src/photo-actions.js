@@ -185,7 +185,7 @@ function renderProgramList() {
     details.append(name, path);
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'btn-delete-folder';
+    remove.className = 'btn-danger-subtle btn-compact';
     remove.textContent = t('Delete');
     remove.addEventListener('click', () => {
       savePrograms(section, loadPrograms(section).filter(candidate => candidate.path !== program.path));
@@ -244,7 +244,22 @@ export function createModal({ title, cardClass = '', onClose = null, focusSelect
   closeButton.className = 'close-x';
   closeButton.title = t('Close');
   closeButton.setAttribute('aria-label', t('Close'));
-  closeButton.textContent = '×';
+  const closeIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  closeIcon.setAttribute('width', '20');
+  closeIcon.setAttribute('height', '20');
+  closeIcon.setAttribute('viewBox', '0 0 24 24');
+  closeIcon.setAttribute('fill', 'none');
+  closeIcon.setAttribute('stroke', 'currentColor');
+  closeIcon.setAttribute('stroke-width', '2');
+  closeIcon.setAttribute('stroke-linecap', 'round');
+  closeIcon.setAttribute('stroke-linejoin', 'round');
+  closeIcon.setAttribute('aria-hidden', 'true');
+  for (const d of ['M18 6 6 18', 'm6 6 12 12']) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    closeIcon.append(path);
+  }
+  closeButton.append(closeIcon);
   header.append(heading, closeButton);
   const body = document.createElement('div');
   body.className = 'modal-body';

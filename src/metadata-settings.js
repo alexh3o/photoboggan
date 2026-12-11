@@ -354,7 +354,7 @@ export function initMetadataSettings() {
     flatElement.hidden = !flat;
     if (!flat) return;
     const note = document.createElement('p');
-    note.className = 'sort-note';
+    note.className = 'setting-help';
     note.textContent = t('Flat keywords help');
     const rows = flat.map(format => {
       const row = document.createElement('li');

@@ -161,12 +161,12 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 
 ## Translations
 
-- Languages: en (2517 keys), es (2515 keys), fr (2517 keys)
+- Languages: en (2535 keys), es (2533 keys), fr (2535 keys)
 - es.json: 2 key(s) of en.json missing (shown in English): `Click to rename`, `Click to resize`
 - es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none
 - fr.json: keys unknown to en.json (typo or obsolete): none
-- Used with a literal key in the code but missing from en.json (dynamic keys are not detected): none
+- Used with a literal key in the code but missing from en.json (dynamic keys are not detected): `Clear the search`
 
 ## npm scripts
 
