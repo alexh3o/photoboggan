@@ -111,6 +111,7 @@ export function summarizeSelection(selectedPhotos, deps) {
   const isoRange = createRangeTracker();
 
   const keywordCounts = new Map();
+  let flashUsedCount = 0;
 
   for (const photo of selectedPhotos) {
     const isVideo = isVideoPath(photo.path);
@@ -165,6 +166,7 @@ export function summarizeSelection(selectedPhotos, deps) {
     apertureRange.add(shot.aperture, photo.aperture);
     shutterRange.add(shot.shutter, photo.shutter_speed);
     isoRange.add(shot.iso, photo.iso);
+    if (photo.flash === true) flashUsedCount++;
 
     titleTracker.add(photo.title || '');
     captionTracker.add(photo.caption || '');
@@ -264,8 +266,14 @@ export function summarizeSelection(selectedPhotos, deps) {
   const iso = isoRange.count === 0
     ? '-'
     : isoRange.min === isoRange.max
-      ? String(isoRange.min)
-      : `${isoRange.min} – ${isoRange.max}`;
+      ? `ISO ${isoRange.min}`
+      : `ISO ${isoRange.min} – ${isoRange.max}`;
+
+  const flash = flashUsedCount === 0
+    ? ''
+    : flashUsedCount === total
+      ? t('Flash')
+      : `${t('Flash')} (${flashUsedCount}/${total})`;
 
   const commonKeywords = [];
   const partialKeywords = [];
@@ -297,12 +305,10 @@ export function summarizeSelection(selectedPhotos, deps) {
     camera: cameraTracker.result(t),
     lens: lensTracker.result(t),
     focal,
-    focalMultiple,
     aperture,
-    apertureMultiple,
     shutter,
-    shutterMultiple,
     iso,
+    flash,
     keywords: { common: shownCommon, partial: shownPartial, overflow },
     title,
     caption,

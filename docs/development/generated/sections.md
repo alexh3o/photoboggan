@@ -152,7 +152,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1357–L1630 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1631–L1802 | 172 | Open, close, and refresh API |
 
-## src/main.js (7082 lines)
+## src/main.js (7148 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -163,27 +163,27 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L2297–L2400 | 104 | VIEW SNAPSHOTS & RESULTS NAVIGATION |
 | L2401–L2805 | 405 | VIRTUAL SCROLLING |
 | L2806–L2871 | 66 | NAVIGATION (GRID & FULLSCREEN) |
-| L2872–L3651 | 780 | SELECTION MULTIPLE |
-| L3652–L3806 | 155 | LOSSLESS ROTATION (orientation.rs) |
-| L3807–L4168 | 362 | Keyboard shortcuts Memo |
-| L4169–L4188 | 20 | MODALE PARAMÈTRES |
-| L4189–L4299 | 111 | MODALE PARAMÈTRES (Gestion des dossiers) |
-| L4300–L4356 | 57 | MODALE À PROPOS (ouverte depuis les Paramètres) |
-| L4357–L4410 | 54 | MODALE Guide (ouverte depuis les Paramètres) |
-| L4411–L4530 | 120 | BOUTONS VUES & SIDEBAR |
-| L4531–L4646 | 116 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
-| L4647–L5402 | 756 | TRI DES MINIATURES |
-| L5403–L5764 | 362 | MARQUAGE (note et couleur de la sélection) |
-| L5765–L5924 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
-| L5925–L5944 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
-| L5945–L5988 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
-| L5989–L5994 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
-| L5995–L6570 | 576 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
-| L6571–L6597 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
-| L6598–L6623 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L6624–L6812 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L6813–L7023 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L7024–L7082 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L2872–L3717 | 846 | SELECTION MULTIPLE |
+| L3718–L3872 | 155 | LOSSLESS ROTATION (orientation.rs) |
+| L3873–L4234 | 362 | Keyboard shortcuts Memo |
+| L4235–L4254 | 20 | MODALE PARAMÈTRES |
+| L4255–L4365 | 111 | MODALE PARAMÈTRES (Gestion des dossiers) |
+| L4366–L4422 | 57 | MODALE À PROPOS (ouverte depuis les Paramètres) |
+| L4423–L4476 | 54 | MODALE Guide (ouverte depuis les Paramètres) |
+| L4477–L4596 | 120 | BOUTONS VUES & SIDEBAR |
+| L4597–L4712 | 116 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
+| L4713–L5468 | 756 | TRI DES MINIATURES |
+| L5469–L5830 | 362 | MARQUAGE (note et couleur de la sélection) |
+| L5831–L5990 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
+| L5991–L6010 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
+| L6011–L6054 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
+| L6055–L6060 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
+| L6061–L6636 | 576 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
+| L6637–L6663 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
+| L6664–L6689 | 26 | FIND THE RAW (find-raw-mode.js) |
+| L6690–L6878 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L6879–L7089 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L7090–L7148 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 

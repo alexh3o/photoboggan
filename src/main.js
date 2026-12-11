@@ -2973,9 +2973,55 @@ function resetInfoRowLabels() {
   setInfoRowLabel('exif-filename', 'File');
   setInfoRowLabel('exif-date', 'Date taken');
   setInfoRowLabel('exif-size', 'Filesize');
-  setInfoRowLabel('exif-focal', 'Focal Length');
-  setInfoRowLabel('exif-aperture', 'Aperture');
-  setInfoRowLabel('exif-shutter', 'Shutter Speed');
+}
+
+function renderExposureInfo({ focal = '', aperture = '', shutter = '', iso = '', flashText = '' } = {}) {
+  const el = document.getElementById('exif-exposure');
+  if (!el) return;
+  const groups = [
+    [focal, aperture].filter(v => v && v !== '-').join(' · '),
+    [shutter, iso].filter(v => v && v !== '-').join(' · '),
+  ].filter(Boolean);
+  if (!groups.length && !flashText) {
+    el.textContent = '-';
+    return;
+  }
+  const nodes = [];
+  const appendGroup = content => {
+    if (nodes.length) {
+      const sep = document.createElement('span');
+      sep.className = 'exif-exposure-sep';
+      sep.setAttribute('aria-hidden', 'true');
+      sep.textContent = ' · ';
+      nodes.push(sep);
+    }
+    const group = document.createElement('span');
+    group.className = 'exif-exposure-group';
+    if (typeof content === 'string') {
+      group.textContent = content;
+    } else {
+      group.append(...content);
+    }
+    nodes.push(group);
+  };
+  for (const text of groups) appendGroup(text);
+  if (flashText) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z');
+    svg.append(path);
+    appendGroup([svg, document.createTextNode(flashText)]);
+  }
+  el.replaceChildren(...nodes);
 }
 
 function clearInfoPanel() {
@@ -2984,8 +3030,7 @@ function clearInfoPanel() {
   resetInfoRowLabels();
   for (const id of [
     'exif-filename', 'exif-date', 'exif-camera', 'exif-lens',
-    'exif-focal', 'exif-aperture', 'exif-shutter', 'exif-iso',
-    'exif-dim', 'exif-size', 'exif-title', 'exif-keywords',
+    'exif-exposure', 'exif-dim', 'exif-size', 'exif-title', 'exif-keywords',
   ]) {
     const el = document.getElementById(id);
     if (el) el.textContent = '-';
@@ -3042,10 +3087,13 @@ function renderInfoPanel() {
     // Fabricant et modèle regroupés en un seul champ « Camera », séparés par une espace.
     document.getElementById('exif-camera').textContent = cameraLabel(activePhoto) || '-';
     document.getElementById('exif-lens').textContent = activePhoto.lens_model || '-';
-    document.getElementById('exif-focal').textContent = activePhoto.focal_length || '-';
-    document.getElementById('exif-aperture').textContent = formatAperture(activePhoto.aperture);
-    document.getElementById('exif-shutter').textContent = formatShutterSpeed(activePhoto.shutter_speed);
-    document.getElementById('exif-iso').textContent = activePhoto.iso ? activePhoto.iso.toString() : '-';
+    renderExposureInfo({
+      focal: (activePhoto.focal_length || '').trim(),
+      aperture: activePhoto.aperture ? formatAperture(activePhoto.aperture) : '',
+      shutter: formatShutterSpeed(activePhoto.shutter_speed),
+      iso: activePhoto.iso ? `ISO ${activePhoto.iso}` : '',
+      flashText: activePhoto.flash === true ? t('Flash') : '',
+    });
     showPhotoDimensions(activePhoto);
     document.getElementById('exif-size').textContent = `${(activePhoto.file_size / 1024 / 1024).toFixed(2)} MB`;
     renderInfoKeywords(activePhoto);
@@ -3077,9 +3125,6 @@ function renderInfoPanel() {
     setInfoRowLabel('exif-filename', 'Files');
     setInfoRowLabel('exif-date', 'Dates taken');
     setInfoRowLabel('exif-size', 'Total filesize');
-    setInfoRowLabel('exif-focal', summary.focalMultiple ? 'Focal lengths' : 'Focal Length');
-    setInfoRowLabel('exif-aperture', summary.apertureMultiple ? 'Apertures' : 'Aperture');
-    setInfoRowLabel('exif-shutter', summary.shutterMultiple ? 'Shutter speeds' : 'Shutter Speed');
 
     const folderButton = document.getElementById('exif-folder');
     if (summary.folder.kind === 'single') {
@@ -3111,10 +3156,13 @@ function renderInfoPanel() {
     };
     setSummaryField('exif-camera', summary.camera);
     setSummaryField('exif-lens', summary.lens);
-    document.getElementById('exif-focal').textContent = summary.focal;
-    document.getElementById('exif-aperture').textContent = summary.aperture;
-    document.getElementById('exif-shutter').textContent = summary.shutter;
-    document.getElementById('exif-iso').textContent = summary.iso;
+    renderExposureInfo({
+      focal: summary.focal,
+      aperture: summary.aperture,
+      shutter: summary.shutter,
+      iso: summary.iso,
+      flashText: summary.flash,
+    });
     setSummaryField('exif-dim', summary.dimensions);
     document.getElementById('exif-size').textContent = summary.sizeText;
     renderInfoKeywordsComposite(summary.keywords, selectedPhotos.length);
@@ -3197,19 +3245,17 @@ document.getElementById('exif-sidecar')?.addEventListener('click', () => {
   if (activeSidecarPath) invoke('reveal_in_file_manager', { path: activeSidecarPath }).catch(error => showWriteToast(String(error)));
 });
 
-// Onglet Info : les lignes sans valeur sont masquées (sauf Fichier, Mots-clés, Titre et Description, toujours présents), et un titre de groupe
-// (Appareil photo, Exposition, Métadonnées) disparaît quand aucune de ses lignes n'est affichée.
+// Info tab: rows without a value are hidden (except File, Keywords, Title and Description, always shown), and a group title
+// (Shooting, Metadata, Author and rights) disappears when none of its rows is shown.
 function refreshInfoRows() {
   const rows = [...document.querySelectorAll('#exif-data li:not(.exif-group-title)')];
   const val = id => document.getElementById(id)?.textContent.trim();
   const hasVal = id => { const v = val(id); return Boolean(v && v !== '-'); };
   const hasGear = hasVal('exif-camera') || hasVal('exif-lens');
-  const hasExposureOther = hasVal('exif-aperture') || hasVal('exif-shutter') || hasVal('exif-iso');
   for (const row of rows) {
     const value = row.querySelector('span')?.textContent.trim();
     const keepGear = hasGear && Boolean(row.querySelector('#exif-camera, #exif-lens'));
-    const keepFocal = hasExposureOther && Boolean(row.querySelector('#exif-focal'));
-    row.hidden = !row.hasAttribute('data-always') && !keepGear && !keepFocal && (!value || value === '-');
+    row.hidden = !row.hasAttribute('data-always') && !keepGear && (!value || value === '-');
   }
   for (const heading of document.querySelectorAll('#exif-data .exif-group-title')) {
     heading.hidden = !rows.some(row => !row.hidden && row.dataset.group === heading.dataset.groupTitle);
@@ -3219,14 +3265,28 @@ function refreshInfoRows() {
 
 // Adaptive wrapping for Info tab rows:
 // - label + value fit on 1 line -> 1 line (flex row);
-// - value alone fits on 1 line -> value wraps cleanly onto line 2 (flex wrap);
-// - value itself needs 2+ lines (without explicit newlines) -> starts inline with the label (.exif-inline-flow) to save a line.
+// - value alone fits on 1 line -> wraps onto line 2, right-aligned (.exif-wrap-right);
+// - value needs 2+ lines -> right-aligned inline flow around the floated label (.exif-inline-right) to minimize line count.
 const INFO_WRAP_FIELD_IDS = [
-  'exif-filename', 'exif-date', 'exif-dim', 'exif-lens',
+  'exif-filename', 'exif-date', 'exif-dim', 'exif-camera', 'exif-lens', 'exif-exposure',
   'exif-title', 'exif-caption', 'exif-author', 'exif-copyright',
   'exif-credit', 'exif-usage-terms', 'exif-author-email',
 ];
 let infoWrapRaf = 0;
+function syncExposureSeparators(exposureEl) {
+  if (!exposureEl) return;
+  const seps = [...exposureEl.querySelectorAll('.exif-exposure-sep')];
+  for (const sep of seps) sep.hidden = false;
+  for (const sep of seps) {
+    const prev = sep.previousElementSibling;
+    const next = sep.nextElementSibling;
+    if (!prev || !next) continue;
+    const prevRect = prev.getBoundingClientRect();
+    const nextRect = next.getBoundingClientRect();
+    const sameLine = nextRect.top < prevRect.bottom - 2 && prevRect.top < nextRect.bottom - 2;
+    if (!sameLine) sep.hidden = true;
+  }
+}
 function syncInfoRowWrapping() {
   infoWrapRaf = 0;
   const panel = document.getElementById('exif-panel');
@@ -3241,15 +3301,21 @@ function syncInfoRowWrapping() {
     })
     .filter(Boolean);
   if (!entries.length) return;
-  for (const { row } of entries) row.classList.remove('exif-inline-flow');
+  for (const { row } of entries) row.classList.remove('exif-wrap-right', 'exif-inline-right');
+  const exposureEl = document.getElementById('exif-exposure');
+  if (exposureEl) {
+    for (const sep of exposureEl.querySelectorAll('.exif-exposure-sep')) sep.hidden = false;
+  }
   for (const { row, label, span } of entries) {
     if (span.classList.contains('exif-multiline')) continue;
     const labelRect = label.getBoundingClientRect();
     const spanRect = span.getBoundingClientRect();
-    if (spanRect.top <= labelRect.top + 2) continue;
     const lineHeight = parseFloat(getComputedStyle(span).lineHeight) || 16;
-    if (spanRect.height > lineHeight * 1.5) row.classList.add('exif-inline-flow');
+    const singleLine = spanRect.height <= lineHeight * 1.5;
+    if (spanRect.top <= labelRect.top + 2 && singleLine) continue;
+    row.classList.add(singleLine ? 'exif-wrap-right' : 'exif-inline-right');
   }
+  if (exposureEl && !exposureEl.closest('li')?.hidden) syncExposureSeparators(exposureEl);
 }
 function scheduleInfoRowWrapping() {
   if (infoWrapRaf) return;
@@ -6405,7 +6471,7 @@ initDateEdit({
   const bindings = [
     ['exif-camera', 'camera', 'Click to edit camera'],
     ['exif-lens', 'lens', 'Click to edit lens'],
-    ['exif-focal', 'focal', 'Click to edit focal length'],
+    ['exif-exposure', 'focal', 'Click to edit focal length'],
   ];
   const entries = bindings
     .map(([id, kind, key]) => [document.getElementById(id)?.closest('li'), kind, key])

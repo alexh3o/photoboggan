@@ -8,7 +8,7 @@
 ## 💡 Ideas / Longer term / On hold / Secondary
 
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
-- [ ] *chore* `semantic`: add content search score setting filter to recipes
+- [ ] *chore* `semantic`: add content search score setting filter to development documentation recipes
 
 ## ⚖️ Undecided
 

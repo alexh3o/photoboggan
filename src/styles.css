@@ -738,15 +738,13 @@ body.no-pick-labels .pick-control, body.no-pick-labels .pick-indicator, body.no-
 html[lang="en"] .exif-label::after { content: ":"; }
 .exif-section li { margin-bottom: 0.4rem; font-size: 0.80rem; line-height: 1.35; color: var(--text-faint); }
 .exif-section li span { color: var(--text-strong); display: block; margin-top: 3px; font-size: 0.8rem; overflow-wrap: anywhere; }
-.exif-section li span#exif-camera,
-  .exif-section li span#exif-size, .exif-section li span#exif-shutter,
-  .exif-section li span#exif-aperture, .exif-section li span#exif-focal, .exif-section li span#exif-iso {display: inline;}
-/* Info rows that stay on one line when label + value fit, wrap the whole value when only the value fits on one line,
-   and start inline with the label (.exif-inline-flow, toggled in main.js) when the value itself needs multiple lines. */
-.exif-section li:not([hidden]):not(.exif-inline-flow):has(
-  > #exif-filename, > #exif-date, > #exif-dim, > #exif-lens,
-  > #exif-title, > #exif-caption, > #exif-author, > #exif-copyright,
-  > #exif-credit, > #exif-usage-terms, > #exif-author-email
+.exif-section li span#exif-size { display: inline; }
+/* Info rows: 1 line when label + value fit, right-aligned on line 2 (.exif-wrap-right) when only the value fits on 1 line,
+   and right-aligned inline flow around the floated label (.exif-inline-right) when 2+ lines are needed to minimize line count. */
+.exif-section li:not([hidden]):has(
+  > :where(#exif-filename, #exif-date, #exif-dim, #exif-camera, #exif-lens, #exif-exposure,
+  #exif-title, #exif-caption, #exif-author, #exif-copyright,
+  #exif-credit, #exif-usage-terms, #exif-author-email)
 ) {
   display: flex;
   flex-wrap: wrap;
@@ -754,27 +752,69 @@ html[lang="en"] .exif-label::after { content: ":"; }
   column-gap: 0.35em;
   row-gap: 3px;
 }
-.exif-section li:not(.exif-inline-flow):has(
-  > #exif-filename, > #exif-date, > #exif-dim, > #exif-lens,
-  > #exif-title, > #exif-caption, > #exif-author, > #exif-copyright,
-  > #exif-credit, > #exif-usage-terms, > #exif-author-email
-) > strong.exif-label {
+.exif-section li > strong.exif-label {
   flex: 0 0 auto;
 }
-.exif-section li:not(.exif-inline-flow) > span#exif-filename, .exif-section li:not(.exif-inline-flow) > span#exif-date,
-  .exif-section li:not(.exif-inline-flow) > span#exif-dim, .exif-section li:not(.exif-inline-flow) > span#exif-lens,
-  .exif-section li:not(.exif-inline-flow) > span#exif-title, .exif-section li:not(.exif-inline-flow) > span#exif-caption,
-  .exif-section li:not(.exif-inline-flow) > span#exif-author, .exif-section li:not(.exif-inline-flow) > span#exif-copyright,
-  .exif-section li:not(.exif-inline-flow) > span#exif-credit, .exif-section li:not(.exif-inline-flow) > span#exif-usage-terms,
-  .exif-section li:not(.exif-inline-flow) > span#exif-author-email {
+.exif-section li > :where(#exif-filename, #exif-date, #exif-dim, #exif-camera, #exif-lens, #exif-exposure,
+  #exif-title, #exif-caption, #exif-author, #exif-copyright,
+  #exif-credit, #exif-usage-terms, #exif-author-email) {
   margin-top: 0;
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
 }
-.exif-section li.exif-inline-flow > span {
+.exif-section li.exif-wrap-right > span {
+  flex: 1 0 100%;
+  text-align: right;
+}
+.exif-section li.exif-inline-right {
+  display: block;
+  text-align: right;
+}
+.exif-section li.exif-inline-right::after {
+  content: "";
+  display: table;
+  clear: both;
+}
+.exif-section li.exif-inline-right > strong.exif-label {
+  float: left;
+  margin-right: 0.35em;
+}
+.exif-section li.exif-inline-right > span {
   display: inline;
   margin-top: 0;
+}
+.exif-section li > span#exif-exposure {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.exif-section li.exif-wrap-right > span#exif-exposure {
+  display: flex;
+  justify-content: flex-end;
+}
+.exif-section li.exif-inline-right > span#exif-exposure {
+  display: inline;
+}
+.exif-section li .exif-exposure-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  margin-top: 0;
+  white-space: nowrap;
+}
+.exif-section li .exif-exposure-group svg {
+  width: 0.95em;
+  height: 0.95em;
+  transform: translateY(0.06em);
+}
+.exif-section li .exif-exposure-sep {
+  display: inline;
+  margin-top: 0;
+  white-space: pre;
+}
+.exif-section li .exif-exposure-sep[hidden] {
+  display: none;
 }
 .exif-section li > span#exif-caption.exif-multiline {
   flex-basis: 100%;
