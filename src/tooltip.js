@@ -26,16 +26,17 @@ function removeTitleAttribute(element) {
 }
 
 function appendInlineFormatting(container, text) {
-  // Match **bold** or *italic* (non-space at boundaries so arithmetic like `2 * 3` stays literal).
-  const pattern = /\*\*([^\n]+?)\*\*|\*([^\s*\n](?:[^\n*]*[^\s*\n])?)\*/g;
+  // Match **bold**, *italic*, or `key` (<kbd>); non-space boundaries on *italic* keep arithmetic like `2 * 3` literal.
+  const pattern = /\*\*([^\n]+?)\*\*|\*([^\s*\n](?:[^\n*]*[^\s*\n])?)\*|`([^`\n]+)`/g;
   let lastIndex = 0;
   let match;
   while ((match = pattern.exec(text)) !== null) {
     if (match.index > lastIndex) {
       container.append(document.createTextNode(text.slice(lastIndex, match.index)));
     }
-    const el = document.createElement(match[1] !== undefined ? 'strong' : 'em');
-    el.textContent = match[1] ?? match[2];
+    const tag = match[1] !== undefined ? 'strong' : (match[2] !== undefined ? 'em' : 'kbd');
+    const el = document.createElement(tag);
+    el.textContent = match[1] ?? match[2] ?? match[3];
     container.append(el);
     lastIndex = pattern.lastIndex;
   }

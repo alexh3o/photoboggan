@@ -9,6 +9,7 @@
 - [x] *feat* `info_panel`: add flash info in exposure info
 - [x] *feat* `settings`: add search
 - [x] *style* `settings`: restyle and make uniform
+- [x] *fix* `color_picker`: add custom color picker to avoid webview2 bug leading to freezes
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 

@@ -1984,15 +1984,15 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `suppressNextTitleMutation(element)` · L19
 - `removeTitleAttribute(element)` · L23
 - `appendInlineFormatting(container, text)` · L28
-- `renderTooltipContent(container, text)` · L47
-- `cancelScheduledShow()` · L85
-- `takeTitle(element)` · L92
-- `restoreTitle(element)` · L102
-- `positionTooltip()` · L114
-- `showTooltip(text)` · L133
-- `hideTooltip()` · L142
-- `scheduleShow()` · L151
-- `export initTooltips()` · L169 — Installs global custom tooltip listeners once.
+- `renderTooltipContent(container, text)` · L48
+- `cancelScheduledShow()` · L86
+- `takeTitle(element)` · L93
+- `restoreTitle(element)` · L103
+- `positionTooltip()` · L115
+- `showTooltip(text)` · L134
+- `hideTooltip()` · L143
+- `scheduleShow()` · L152
+- `export initTooltips()` · L170 — Installs global custom tooltip listeners once.
 
 ## src/undo.js (27)
 
