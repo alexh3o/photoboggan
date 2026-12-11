@@ -17,7 +17,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--bg-panel` | styles.css · `:root` · `#1e1e1e`<br>styles.css · (light) `:root[data-theme="light"]` · `#fafafa` | 28 | — |
 | `--border` | styles.css · `:root` · `#333`<br>styles.css · (light) `:root[data-theme="light"]` · `#d0d0d0` | 30 | — |
 | `--btn-text` | styles.css · `:root` · `#fff`<br>styles.css · (light) `:root[data-theme="light"]` · `#222` | 13 | — |
-| `--card-bg` | styles.css · `:root` · `#222`<br>styles.css · (light) `:root[data-theme="light"]` · `#fff` | 17 | — |
+| `--card-bg` | styles.css · `:root` · `#222`<br>styles.css · (light) `:root[data-theme="light"]` · `#fff` | 18 | — |
 | `--clipping-bw-blur` | histogram.css · `:root` · `20px` | 1 | — |
 | `--clipping-bw-highlight-color` | histogram.css · `:root` · `rgba(0, 0, 0, 0.9)` | 0 | — |
 | `--clipping-bw-shadow-color` | histogram.css · `:root` · `rgba(255, 255, 255, 0.9)` | 0 | — |
@@ -29,7 +29,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--col-w` | — | 4 | list-view.js |
 | `--col-w-` | — | 2 | list-view.js |
 | `--control-bg` | styles.css · `:root` · `#2a2a2a`<br>styles.css · (light) `:root[data-theme="light"]` · `#fff` | 64 | — |
-| `--control-border` | styles.css · `:root` · `#444`<br>styles.css · (light) `:root[data-theme="light"]` · `#c4c4c4` | 90 | — |
+| `--control-border` | styles.css · `:root` · `#444`<br>styles.css · (light) `:root[data-theme="light"]` · `#c4c4c4` | 91 | — |
 | `--control-height` | settings-modal.css · `:root` · `2rem` | 5 | — |
 | `--control-hover` | styles.css · `:root` · `#3a3a3a`<br>styles.css · (light) `:root[data-theme="light"]` · `#e8e8e8` | 24 | — |
 | `--danger-text` | styles.css · `:root` · `#ff6b5b`<br>styles.css · (light) `:root[data-theme="light"]` · `#c0392b` | 40 | — |
@@ -128,7 +128,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--separator` | styles.css · `:root` · `#383838`<br>styles.css · (light) `:root[data-theme="light"]` · `#dcdcdc` | 56 | — |
 | `--settings-card-bg` | settings-modal.css · `:root` · `color-mix(in srgb, var(--text-strong) 3…`<br>settings-modal.css · (light) `:root[data-theme="light"]` · `var(--bg-panel)` | 1 | — |
 | `--settings-gap-lg` | settings-modal.css · `:root` · `1rem` | 3 | — |
-| `--settings-gap-md` | settings-modal.css · `:root` · `0.75rem` | 4 | — |
+| `--settings-gap-md` | settings-modal.css · `:root` · `0.75rem` | 5 | — |
 | `--settings-gap-sm` | settings-modal.css · `:root` · `0.5rem` | 2 | — |
 | `--settings-gap-xl` | settings-modal.css · `:root` · `1.25rem` | 0 | — |
 | `--settings-gap-xs` | settings-modal.css · `:root` · `0.35rem` | 0 | — |
@@ -179,7 +179,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--tag-shot-bg` | shooting-filters.css · `:root` · `#865130` | 1 | — |
 | `--tag-shot-border` | shooting-filters.css · `:root` · `#bb7a52` | 1 | — |
 | `--text-dim` | styles.css · `:root` · `#8a8a8a`<br>styles.css · (light) `:root[data-theme="light"]` · `#666` | 38 | — |
-| `--text-faint` | styles.css · `:root` · `#929292`<br>styles.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 53 | — |
+| `--text-faint` | styles.css · `:root` · `#929292`<br>styles.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 51 | — |
 | `--text-light` | styles.css · `:root` · `#e0e0e0`<br>styles.css · (light) `:root[data-theme="light"]` · `#222` | 6 | — |
 | `--text-muted` | styles.css · `:root` · `#bbb`<br>styles.css · (light) `:root[data-theme="light"]` · `#555` | 120 | — |
 | `--text-size-base` | styles.css · `:root` · `0.80rem` | 20 | — |
@@ -250,6 +250,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | 13000 | styles.css | `.drag-ghost` |
 | 12000 | styles.css | `.toast-dock` |
 | 11000 | styles.css | `.context-menu` |
+| 10000 | settings-modal.css | `.sort-popover` |
 | 10000 | styles.css | `.modal` |
 | 9999 | histogram.css | `.histogram-widget.in-fullscreen` |
 | 9999 | styles.css | `#fullscreen-view` |
@@ -539,7 +540,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L52 "Suggestions" block of the Keywords tab (semantic-tagging.js): rem for sizes, thin borders in px
 - L64 Settings > Content search: keywords never suggested (semantic-exclusions.js). Field with its list opened below, chips under it.
 
-### src/settings-modal.css (689 lines)
+### src/settings-modal.css (736 lines)
 
 - L1 Settings modal component kit, unified cards, and header search (settings-search.js).
 - L18 Modal header icon buttons & close button: uniform 2rem square target across all modals
@@ -555,7 +556,8 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L469 Sub-headings inside large conditional cards: hairline-separated, single card level
 - L500 Unified setting rows and unindented inline help text
 - L527 Display modal grids: 2-column layout/spacing, 3-column badges, and thumbnail size slider
-- L619 Settings search mode (settings-search.js): reveals matching options without mutating [hidden]
+- L560 Sort popover anchored to #btn-open-sort (main.js)
+- L666 Settings search mode (settings-search.js): reveals matching options without mutating [hidden]
 
 ### src/setup-wizard.css (79 lines)
 
@@ -590,7 +592,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L266 Colour flag swatch before the name
 - L286 ---- Time chart: one column per day / week / month / year / decade; wide periods scroll sideways. ----
 
-### src/styles.css (1281 lines)
+### src/styles.css (1278 lines)
 
 - L1 Fredoka Font (title, about) embedded : no connection to Google Fonts.
 - L20 Selectable interface fonts (Settings > Appearance), registered in src/app-fonts.js (steps to add one are listed there).
@@ -693,59 +695,59 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L857 Résumé en bas à droite, dans l'angle de l'histogramme : à sa place s'il est masqué, juste au-dessus sinon (son encadré : hauteur …
 - L866 INFORMATIONS SUR LA PHOTO (touche D) : nom en haut au centre, rang en haut à droite, EXIF en bas à gauche, titre / description / …
 - L881 Deux traits encadrent la date (longueur : --fullscreen-date-rule-width), pour qu'elle ne se noie pas dans la description.
-- L887 MODALE DE TRI
-- L895 SÉPARATEURS DE LA GRILLE (tri par date ou par dossier, voir la modale de tri).
-- L909 Élément invisible dont la hauteur sert à mesurer --group-separator-height (toute unité CSS acceptée)
-- L912 Title Bar
-- L916 Linux (WebKitGTK) : -webkit-app-region est ignoré, le glisser repose sur data-tauri-drag-region, qui ne réagit que si le clic tom…
-- L924 Mode immersif (F11) : la fenêtre est en plein écran, la barre de titre personnalisée est masquée.
-- L927 MENU CONTEXTUEL DES MINIATURES
-- L941 En-tête du menu (nom du fichier ou nombre de photos) et raccourcis affichés à droite des actions
-- L945 Titre de groupe d'un sous-menu (non cliquable)
-- L947 Sous-menu Marquage : entrées décorées (étoiles, pastille de couleur, fanion), valeur actuelle cochée
-- L954 FENETRES INFOS ET CONFIRMATION
-- L977 Autocomplétion des fenêtres de saisie (promptDialog dans photo-actions.js) : liste sous le champ
-- L983 Modale des fichiers non gérés lors de la suppression de dossier
-- L989 MODALE DU RAPPORT D'INTÉGRITÉ (liste des fichiers suspects, voir showIntegrityReport dans photo-actions.js)
-- L1005 Dossier en cours d'analyse : seconde ligne du toast de la tâche, et fin de la ligne d'état dans la fenêtre des actions
-- L1008 MODALE PARAMETRES
-- L1018 Taille de la fenêtre
-- L1021 Choix de dossier de l'application
-- L1025 ExifTool : version, chemin (tronqué si trop long) puis boutons, sur une seule ligne.
-- L1033 Barre d'onglets
-- L1034 Onglets de la modale des paramètres
-- L1042 PARAMETRES : PROGRAMMES "OUVRIR AVEC"
-- L1044 Une ligne par programme : nom (saisie) | chemin | Supprimer.
-- L1052 MODALE GUIDE (compatible thème sombre & clair)
-- L1055 Recherche et note, toujours visibles en haut pendant le défilement (guide.js)
-- L1065 Une ligne : les touches à gauche (colonne de largeur fixe, pour que l'œil les suive), l'action à droite avec son détail en gris d…
-- L1072 Contexte où la ligne s'applique (une même touche peut avoir un autre sens ailleurs : D, Ctrl + A, Entrée…)
-- L1076 MODALE À PROPOS
-- L1089 Une ligne par dossier racine : poignée | rang | chemin | ↑ ↓ | Supprimer (mêmes classes que les programmes « Ouvrir avec »).
-- L1096 MODALE REDIMENSIONNER (et question « fichier existant »)
-- L1115 VIDÉOS (voir video.rs et main.js) : tout se règle ici, les variables ci-dessous suffisent pour l'essentiel.
-- L1132 RAW sans JPEG intégré (ex. Panasonic / Leica .RAW) : (::before, car ::after sert au coin de sélection) les lettres de l'extension…
-- L1140 Arborescence vide (aucun dossier suivi) : invitation à ajouter un dossier
-- L1144 Onglet Info : titres de groupe
-- L1146 Zones de clic d'au moins 1,5 rem pour les boutons d'icône
-- L1149 Voile des fenêtres : un peu plus dense en thème clair, où le fond blanc ressort davantage
-- L1152 MARQUAGE : note et couleur de la sélection (main.js, « MARQUAGE »), en bas du panneau Info et/ou en barre flottante sur la grille
-- L1157 Section du panneau Info : épinglée en bas de l'onglet (l'onglet est une colonne dont la liste prend la place libre) et visible mê…
-- L1164 Groupe Lieu (location-panel.js) : coordonnées et lien, message éventuel, puis carte de hauteur fixe sur toute la largeur du panne…
-- L1169 isolation : les contrôles de MapLibre (z-index propres) restent sous le panneau Marquage collé en bas
-- L1172 Titre et cadenas (lieu privé : fermé et accentué ; sinon ouvert et discret), qui ouvre la fenêtre des zones privées
-- L1180 Coordonnées : un clic les copie dans le presse-papiers
-- L1184 FENÊTRE DES ZONES PRIVÉES (private-zones-modal.js) : liste à gauche, détail ou création à droite (texte puis carte)
-- L1227 Barre flottante, sur le modèle de celle de la vue Visages : collée en bas de la zone visible de la grille (ancre « sticky » sans …
-- L1231 Légèrement translucide au repos (la grille reste visible dessous), entièrement opaque au survol et au clavier
-- L1234 Grille étroite (aperçu ouvert, fenêtre réduite) : la barre passe sur deux lignes, le nombre de photos sous les étoiles.
-- L1247 Réserve en bas de la grille pour que la dernière rangée ne reste pas sous la barre ; l'ancre « sticky » se cale au-dessus de ce r…
-- L1250 Pastille multicolore : ouvre la bulle des couleurs ; prend la couleur de la photo quand elle en a une
-- L1256 Bulle centrée au-dessus de la barre (la barre est son repère) ; elle se réduit pour rester dans la grille (100cqw = largeur de la…
-- L1261 Finished duplicate search waiting to be shown: "Show" button in the toast, and "Show" / "Dismiss" in the tasks window.
-- L1268 PAGINATION DE LA GRILLE (main.js, « PAGINATION DE LA GRILLE ») : barre collée en haut, comme les bannières des modes de résultats…
-- L1276 Page change under way (question, then reading the page): the bar is greyed and inert until the new page is shown.
-- L1279 Full sentence ("Page 2 of 3") for screen readers only.
+- L887 POPOVER DE TRI
+- L892 SÉPARATEURS DE LA GRILLE (tri par date ou par dossier, voir la modale de tri).
+- L906 Élément invisible dont la hauteur sert à mesurer --group-separator-height (toute unité CSS acceptée)
+- L909 Title Bar
+- L913 Linux (WebKitGTK) : -webkit-app-region est ignoré, le glisser repose sur data-tauri-drag-region, qui ne réagit que si le clic tom…
+- L921 Mode immersif (F11) : la fenêtre est en plein écran, la barre de titre personnalisée est masquée.
+- L924 MENU CONTEXTUEL DES MINIATURES
+- L938 En-tête du menu (nom du fichier ou nombre de photos) et raccourcis affichés à droite des actions
+- L942 Titre de groupe d'un sous-menu (non cliquable)
+- L944 Sous-menu Marquage : entrées décorées (étoiles, pastille de couleur, fanion), valeur actuelle cochée
+- L951 FENETRES INFOS ET CONFIRMATION
+- L974 Autocomplétion des fenêtres de saisie (promptDialog dans photo-actions.js) : liste sous le champ
+- L980 Modale des fichiers non gérés lors de la suppression de dossier
+- L986 MODALE DU RAPPORT D'INTÉGRITÉ (liste des fichiers suspects, voir showIntegrityReport dans photo-actions.js)
+- L1002 Dossier en cours d'analyse : seconde ligne du toast de la tâche, et fin de la ligne d'état dans la fenêtre des actions
+- L1005 MODALE PARAMETRES
+- L1015 Taille de la fenêtre
+- L1018 Choix de dossier de l'application
+- L1022 ExifTool : version, chemin (tronqué si trop long) puis boutons, sur une seule ligne.
+- L1030 Barre d'onglets
+- L1031 Onglets de la modale des paramètres
+- L1039 PARAMETRES : PROGRAMMES "OUVRIR AVEC"
+- L1041 Une ligne par programme : nom (saisie) | chemin | Supprimer.
+- L1049 MODALE GUIDE (compatible thème sombre & clair)
+- L1052 Recherche et note, toujours visibles en haut pendant le défilement (guide.js)
+- L1062 Une ligne : les touches à gauche (colonne de largeur fixe, pour que l'œil les suive), l'action à droite avec son détail en gris d…
+- L1069 Contexte où la ligne s'applique (une même touche peut avoir un autre sens ailleurs : D, Ctrl + A, Entrée…)
+- L1073 MODALE À PROPOS
+- L1086 Une ligne par dossier racine : poignée | rang | chemin | ↑ ↓ | Supprimer (mêmes classes que les programmes « Ouvrir avec »).
+- L1093 MODALE REDIMENSIONNER (et question « fichier existant »)
+- L1112 VIDÉOS (voir video.rs et main.js) : tout se règle ici, les variables ci-dessous suffisent pour l'essentiel.
+- L1129 RAW sans JPEG intégré (ex. Panasonic / Leica .RAW) : (::before, car ::after sert au coin de sélection) les lettres de l'extension…
+- L1137 Arborescence vide (aucun dossier suivi) : invitation à ajouter un dossier
+- L1141 Onglet Info : titres de groupe
+- L1143 Zones de clic d'au moins 1,5 rem pour les boutons d'icône
+- L1146 Voile des fenêtres : un peu plus dense en thème clair, où le fond blanc ressort davantage
+- L1149 MARQUAGE : note et couleur de la sélection (main.js, « MARQUAGE »), en bas du panneau Info et/ou en barre flottante sur la grille
+- L1154 Section du panneau Info : épinglée en bas de l'onglet (l'onglet est une colonne dont la liste prend la place libre) et visible mê…
+- L1161 Groupe Lieu (location-panel.js) : coordonnées et lien, message éventuel, puis carte de hauteur fixe sur toute la largeur du panne…
+- L1166 isolation : les contrôles de MapLibre (z-index propres) restent sous le panneau Marquage collé en bas
+- L1169 Titre et cadenas (lieu privé : fermé et accentué ; sinon ouvert et discret), qui ouvre la fenêtre des zones privées
+- L1177 Coordonnées : un clic les copie dans le presse-papiers
+- L1181 FENÊTRE DES ZONES PRIVÉES (private-zones-modal.js) : liste à gauche, détail ou création à droite (texte puis carte)
+- L1224 Barre flottante, sur le modèle de celle de la vue Visages : collée en bas de la zone visible de la grille (ancre « sticky » sans …
+- L1228 Légèrement translucide au repos (la grille reste visible dessous), entièrement opaque au survol et au clavier
+- L1231 Grille étroite (aperçu ouvert, fenêtre réduite) : la barre passe sur deux lignes, le nombre de photos sous les étoiles.
+- L1244 Réserve en bas de la grille pour que la dernière rangée ne reste pas sous la barre ; l'ancre « sticky » se cale au-dessus de ce r…
+- L1247 Pastille multicolore : ouvre la bulle des couleurs ; prend la couleur de la photo quand elle en a une
+- L1253 Bulle centrée au-dessus de la barre (la barre est son repère) ; elle se réduit pour rester dans la grille (100cqw = largeur de la…
+- L1258 Finished duplicate search waiting to be shown: "Show" button in the toast, and "Show" / "Dismiss" in the tasks window.
+- L1265 PAGINATION DE LA GRILLE (main.js, « PAGINATION DE LA GRILLE ») : barre collée en haut, comme les bannières des modes de résultats…
+- L1273 Page change under way (question, then reading the page): the bar is greyed and inert until the new page is shown.
+- L1276 Full sentence ("Page 2 of 3") for screen readers only.
 
 ### src/timeline-scrubber.css (163 lines)
 

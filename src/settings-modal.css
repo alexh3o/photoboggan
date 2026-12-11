@@ -556,6 +556,53 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* Sort popover anchored to #btn-open-sort (main.js) */
+.sort-popover {
+  position: fixed;
+  z-index: 10000;
+  width: max-content;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--settings-gap-md);
+  background: var(--card-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.sort-popover[hidden] {
+  display: none;
+}
+.sort-popover .sort-override-notice {
+  margin: 0;
+}
+.sort-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.sort-separators-stack {
+  display: grid;
+}
+.sort-separator-pane {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.sort-separator-pane.inactive {
+  visibility: hidden;
+  pointer-events: none;
+}
+.sort-separator-note.is-inactive {
+  visibility: hidden;
+}
 .setting-text {
   display: flex;
   flex-direction: column;

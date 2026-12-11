@@ -152,7 +152,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1357–L1630 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1631–L1802 | 172 | Open, close, and refresh API |
 
-## src/main.js (7141 lines)
+## src/main.js (7177 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -172,18 +172,18 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L4414–L4469 | 56 | MODALE Guide (ouverte depuis les Paramètres) |
 | L4470–L4589 | 120 | BOUTONS VUES & SIDEBAR |
 | L4590–L4705 | 116 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
-| L4706–L5461 | 756 | TRI DES MINIATURES |
-| L5462–L5823 | 362 | MARQUAGE (note et couleur de la sélection) |
-| L5824–L5983 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
-| L5984–L6003 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
-| L6004–L6047 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
-| L6048–L6053 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
-| L6054–L6629 | 576 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
-| L6630–L6656 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
-| L6657–L6682 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L6683–L6871 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L6872–L7082 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L7083–L7141 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L4706–L5497 | 792 | TRI DES MINIATURES |
+| L5498–L5859 | 362 | MARQUAGE (note et couleur de la sélection) |
+| L5860–L6019 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
+| L6020–L6039 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
+| L6040–L6083 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
+| L6084–L6089 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
+| L6090–L6665 | 576 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
+| L6666–L6692 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
+| L6693–L6718 | 26 | FIND THE RAW (find-raw-mode.js) |
+| L6719–L6907 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L6908–L7118 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L7119–L7177 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 

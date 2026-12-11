@@ -4391,7 +4391,7 @@ for (const link of document.querySelectorAll('#about-modal a[href^="http"]')) {
 
 // Fenêtres de l'interface (Paramètres, À propos, Guide, Affichage, Tri, Tâches) : Tab reste dans la fenêtre du dessus (sinon Tab puis Entrée
 // activerait un bouton de l'interface derrière elle). Les fenêtres créées en JavaScript gèrent Tab elles-mêmes.
-const STATIC_MODALS = '#settings-modal, #about-modal, #update-modal, #guide-modal, #stats-modal, #display-modal, #sort-modal, #tasks-modal, #undo-modal';
+const STATIC_MODALS = '#settings-modal, #about-modal, #update-modal, #guide-modal, #stats-modal, #display-modal, #tasks-modal, #undo-modal';
 document.addEventListener('keydown', event => {
   const top = [...document.querySelectorAll('.modal:not(.hidden)')].at(-1);
   if (top?.matches(STATIC_MODALS)) keepFocusInModal(top, event);
@@ -4921,19 +4921,23 @@ function sortOrderHint(key, order) {
   return t(order === 'asc' ? 'Oldest first' : 'Newest first');
 }
 
-// Boutons radio de la modale, aides de l'ordre selon le critère, et infobulle du bouton de la barre du haut (ordre actif au survol).
+// Boutons segmentés du popover, infobulles d'ordre selon le critère, et infobulle du bouton de la barre du haut.
 function updateSortUI() {
-  sortModal.querySelectorAll('input[name="sort-key"]').forEach(input => { input.checked = input.value === sortKey; });
-  sortModal.querySelectorAll('input[name="sort-order"]').forEach(input => { input.checked = input.value === sortOrder; });
-  sortModal.querySelectorAll('input[name="sort-separator-date"]').forEach(input => { input.checked = input.value === dateSeparator; });
-  sortModal.querySelectorAll('input[name="sort-separator-name"]').forEach(input => { input.checked = input.value === nameSeparator; });
-  document.getElementById('sort-separator-date').hidden = sortKey === 'name'; // les séparateurs proposés dépendent du critère de tri
-  document.getElementById('sort-separator-name').hidden = sortKey !== 'name';
-  document.getElementById('sort-separator-name-note').hidden = nameSeparator !== 'folder';
+  sortModal.querySelectorAll('#sort-key-group button').forEach(btn => { btn.setAttribute('aria-checked', String(btn.dataset.value === sortKey)); });
+  sortModal.querySelectorAll('#sort-order-group button').forEach(btn => { btn.setAttribute('aria-checked', String(btn.dataset.value === sortOrder)); });
+  sortModal.querySelectorAll('#sort-separator-date button').forEach(btn => { btn.setAttribute('aria-checked', String(btn.dataset.value === dateSeparator)); });
+  sortModal.querySelectorAll('#sort-separator-name button').forEach(btn => { btn.setAttribute('aria-checked', String(btn.dataset.value === nameSeparator)); });
+  const sepDate = document.getElementById('sort-separator-date');
+  const sepName = document.getElementById('sort-separator-name');
+  sepDate.classList.toggle('inactive', sortKey === 'name');
+  sepDate.inert = sortKey === 'name';
+  sepName.classList.toggle('inactive', sortKey !== 'name');
+  sepName.inert = sortKey !== 'name';
+  document.getElementById('sort-separator-name-note').classList.toggle('is-inactive', nameSeparator !== 'folder');
   const listOverrideNote = document.getElementById('sort-list-override-note');
   if (listOverrideNote) listOverrideNote.hidden = !isListGridSortActive();
-  document.getElementById('sort-hint-asc').textContent = `(${sortOrderHint(sortKey, 'asc')})`;
-  document.getElementById('sort-hint-desc').textContent = `(${sortOrderHint(sortKey, 'desc')})`;
+  document.getElementById('sort-order-asc').title = sortOrderHint(sortKey, 'asc');
+  document.getElementById('sort-order-desc').title = sortOrderHint(sortKey, 'desc');
   const order = `${t(sortOrder === 'asc' ? 'Ascending' : 'Descending')} (${sortOrderHint(sortKey, sortOrder)})`;
   const description = `${labelWithColon('Sort')} ${t(SORT_KEY_LABELS[sortKey])} · ${order}`;
   sortButton.title = description;
@@ -4969,32 +4973,64 @@ function applySortChange() {
   scrollToPhotoIndex(lastSelectedIndex);
 }
 
+function positionSortPopover() {
+  const margin = 8;
+  const anchor = sortButton.getBoundingClientRect();
+  const rect = sortModal.getBoundingClientRect();
+  const left = Math.max(margin, Math.min(anchor.left, window.innerWidth - rect.width - margin));
+  let top = anchor.bottom + 6;
+  if (top + rect.height > window.innerHeight - margin) {
+    top = Math.max(margin, anchor.top - rect.height - 6);
+  }
+  sortModal.style.left = `${left}px`;
+  sortModal.style.top = `${top}px`;
+}
+
 function openSortModal() {
+  if (!sortModal.hidden) {
+    closeSortModal();
+    return;
+  }
   updateSortUI();
-  sortModal.classList.remove('hidden');
-  // Le focus sur un champ de la modale évite que les raccourcis clavier (SUPPR, C…) visent la grille pendant qu'elle est ouverte.
-  sortModal.querySelector('input[name="sort-key"]:checked')?.focus();
+  sortModal.hidden = false;
+  sortButton.setAttribute('aria-expanded', 'true');
+  positionSortPopover();
+  // Le focus dans le popover évite que les raccourcis clavier (SUPPR, C…) visent la grille pendant qu'il est ouvert.
+  sortModal.querySelector('#sort-key-group button[aria-checked="true"]')?.focus();
 }
 
 function closeSortModal() {
-  sortModal.classList.add('hidden');
+  if (sortModal.hidden) return;
+  sortModal.hidden = true;
+  sortButton.setAttribute('aria-expanded', 'false');
 }
 
 sortButton.addEventListener('click', openSortModal);
-document.getElementById('btn-close-sort').addEventListener('click', closeSortModal);
-sortModal.addEventListener('click', event => { if (event.target === sortModal) closeSortModal(); });
-sortModal.addEventListener('change', event => {
-  const input = event.target;
-  if (!(input instanceof HTMLInputElement)) return;
-  if (input.name === 'sort-key' && SORT_KEYS.includes(input.value)) sortKey = input.value;
-  else if (input.name === 'sort-order') sortOrder = input.value === 'asc' ? 'asc' : 'desc';
-  else if (input.name === 'sort-separator-date' && DATE_SEPARATORS.includes(input.value)) dateSeparator = input.value;
-  else if (input.name === 'sort-separator-name' && NAME_SEPARATORS.includes(input.value)) nameSeparator = input.value;
+document.addEventListener('pointerdown', event => {
+  if (sortModal.hidden) return;
+  const target = event.target;
+  if (target instanceof Node && !sortModal.contains(target) && !sortButton.contains(target)) closeSortModal();
+}, true);
+window.addEventListener('resize', () => {
+  if (!sortModal.hidden) positionSortPopover();
+});
+sortModal.addEventListener('click', event => {
+  const button = event.target instanceof Element ? event.target.closest('button[role="radio"]') : null;
+  if (!button) return;
+  const value = button.dataset.value;
+  if (button.closest('#sort-key-group') && SORT_KEYS.includes(value)) sortKey = value;
+  else if (button.closest('#sort-order-group')) sortOrder = value === 'asc' ? 'asc' : 'desc';
+  else if (button.closest('#sort-separator-date') && DATE_SEPARATORS.includes(value)) dateSeparator = value;
+  else if (button.closest('#sort-separator-name') && NAME_SEPARATORS.includes(value)) nameSeparator = value;
   else return;
   applySortChange();
 });
+sortModal.addEventListener('keydown', event => {
+  if (event.key === 'Tab') keepFocusInModal(sortModal, event);
+  else if (event.key !== 'Escape') event.stopPropagation();
+});
 window.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || sortModal.classList.contains('hidden')) return;
+  if (event.key !== 'Escape' || sortModal.hidden) return;
   event.preventDefault();
   closeSortModal();
 });
