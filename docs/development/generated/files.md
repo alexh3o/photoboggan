@@ -13,7 +13,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `index.html` | 1895 |  |
 | `package.json` | 29 |  |
 | `README.md` | 237 |  |
-| `TODO.md` | 70 |  |
+| `TODO.md` | 51 |  |
 | `vite.config.js` | 15 |  |
 
 ## .github/workflows
@@ -206,7 +206,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `stats.css` | 356 | Collection statistics window (stats.js): filters on top, then data blocks separated by horizontal lines. |
 | `stats.js` | 666 | Collection statistics (window opened from Settings). Spec: dev_tools/Evolutions/feat stats.txt. Filters on top (camera, root folder and file format: multiple choices; period; granularity of the time chart), data blocks … |
 | `sticky-folders.js` | 36 | Sticky folders of the folder tree: which rows stay pinned at the top while the tree is scrolled. Pure code: no state, no DOM. The layer that draws the pinned rows (copies of the real rows, see "STICKY FOLDERS" in main.j… |
-| `styles.css` | 1245 | Fredoka Font (title, about) embedded : no connection to Google Fonts. latin & extended latin sets ; licence: SIL OFL 1.1 in assets/fonts/OFL.txt. |
+| `styles.css` | 1249 | Fredoka Font (title, about) embedded : no connection to Google Fonts. latin & extended latin sets ; licence: SIL OFL 1.1 in assets/fonts/OFL.txt. |
 | `task-queue.js` | 723 | Frontend task queue: sequential main lane (scans, integrity checks, file moves/copies/resizes/renames, keyword batches, model downloads, duplicate searches, updates, private maps) plus a parallel background lane (`seman… |
 | `timeline-scrubber.css` | 163 | Chronological timeline scrubber (timeline-scrubber.js): dedicated gutter beside #grid-view for date-sorted views. |
 | `timeline-scrubber.js` | 650 | Chronological timeline scrubber (Immich-style) in a dedicated gutter beside #grid-view. Active only for date-sorted views when enabled in Display Options (shortcut B). 100% frontend, zero IPC calls, and zero work when d… |

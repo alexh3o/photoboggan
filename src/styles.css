@@ -386,9 +386,9 @@ body.show-geo-badges .thumbnail.has-gps .geo-badge { display: inline-flex; }
 body.show-raw-badges .thumbnail.is-raw .raw-badge { display: inline-flex; }
 body.show-raw-badges .thumbnail.is-raw .geo-badge { right: calc(var(--thumb-badge-right) + var(--raw-badge-size) + var(--thumb-badge-gap)); }
 .filter-tag.tag-location, .filter-tag.tag-analysis, .filter-tag.tag-map-zone { background: var(--tag-date-bg); border-color: var(--tag-date-border); }
-/* Filtre Lieu : trois choix exclusifs, même aspect que les choix segmentés de la fenêtre des zones */
-.location-filter { display: inline-flex; border: 1px solid var(--control-border); border-radius: 4px; overflow: hidden; }
-.location-filter-option { border: 0; border-radius: 0; padding: 4px 10px; background: var(--control-bg); font-size: 0.78rem; }
+/* Shared full-width segmented toggle for Geolocation and Content analysis filters */
+.location-filter { display: flex; width: 100%; border: 1px solid var(--control-border); border-radius: 4px; overflow: hidden; }
+.location-filter-option { flex: 1 1 auto; border: 0; border-radius: 0; padding: 4px 10px; background: var(--control-bg); font-size: 0.78rem; text-align: center; }
 .location-filter-option + .location-filter-option { border-left: 1px solid var(--control-border); }
 .location-filter-option[aria-checked="true"] { background: var(--active-button); color: var(--active-button-text); }
 .filter-tag.tag-color { background: var(--tag-color-bg); border-color: var(--tag-color-border); }
@@ -426,11 +426,15 @@ button.filter-tag.tag-filename:hover { background: var(--tag-filename-hover); }
 .rating-stars { display: flex; flex: 1 1 auto; min-width: 0; gap: 0; }
 .rating-star { flex: 1 1 0; min-width: 0; background: transparent; border: 0; padding: 0; font-size: 1.75rem; line-height: 2rem; height: 2rem; color: var(--text-dim); cursor: pointer; }
 .rating-star:hover, .rating-star.preview { color: #ffd43b; opacity: 0.7; }
-.rating-star.active { color: #ffd43b; opacity: 1; }
-.rating-chip { flex: 0 0 auto; min-width: 1.75rem; height: 1.75rem; padding: 0 4px; border: 1px solid var(--control-border); border-radius: 3px; background: var(--control-bg); color: var(--text-strong); font-size: 1rem; line-height: 1; cursor: pointer; }
+.rating-star.active { background: transparent; color: #ffd43b; opacity: 1; }
+/* Chips (Ø and ≥) reuse .icon-button for size, border, background and radius */
+.rating-chip { font-size: 1rem; line-height: 1; }
 .rating-chip.active { outline: 2px solid var(--btn-text); outline-offset: 1px; }
 .rating-chip:disabled { opacity: 0.4; cursor: default; }
-#keyword-filter-input, #filename-filter-input { width: 100%; background: var(--control-bg); color: var(--text-strong); border: 1px solid var(--control-border); border-radius: 4px; padding: 0.45rem; }
+/* Shared styling for all filter panel inputs (aligned on Keywords) and selects (aligned on Flash) */
+.photo-filters input { min-width: 0; background: var(--control-bg); color: var(--text-strong); border: 1px solid var(--control-border); border-radius: 4px; padding: 0.45rem; }
+.photo-filters select { min-width: 0; background: var(--control-bg); color: var(--text-strong); border: 1px solid var(--control-border); border-radius: 4px; padding: 0.4rem; }
+#keyword-filter-input, #filename-filter-input { width: 100%; }
 .color-bar { display: flex; flex-wrap: nowrap; gap: 2px; }
 .color-square { position: relative; width: 1.25rem; height: 1.25rem; padding: 0; border: 1px solid var(--control-border); border-radius: 3px; background: var(--flag-color); }
 .color-square:hover { background: var(--flag-color); filter: brightness(1.15); }
@@ -694,7 +698,7 @@ body.no-pick-labels .pick-control, body.no-pick-labels .pick-indicator, body.no-
 
 /* FILTRE DE DATE */
 .date-filter { display: flex; align-items: center; gap: 0.375rem; }
-#date-filter-input { flex: 1 1 auto; min-width: 0; background: var(--control-bg); color: var(--text-strong); border: 1px solid var(--control-border); border-radius: 4px; padding: 0.45rem; }
+#date-filter-input { flex: 1 1 auto; }
 #date-filter-input.invalid { border-color: #e74c3c; }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 2rem; height: 2rem; padding: 0; color: var(--text-muted); }
 #date-filter-clear.has-value { color: var(--danger-text); border-color: #e74c3c; }

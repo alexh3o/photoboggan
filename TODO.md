@@ -2,25 +2,7 @@
 
 ## 🚀 Next in line / Done
 
-- [x] *feat* `faces`: re-render faces under a user set dimensions in faces review (RAM only, no disk writes)
-- [x] *feat* `metadata`: option to **write metadata in xmp sidecars** instead of embedded
-- [x] *feat* `metadata`: option to choose xmp sidecar naming between photo.xmp and photo.ext.xmp
-- [x] *refactor* `metadata`: sharing the same xmp for two files with same name different extension is now allowed
-- [x] *feat* `metadata`: **exif time shift** (to fix bad camera settings afterwards)
-- [x] *fix* `metadata`: xmp sidecars are not synced as image embedded metadata when modified
-- [x] *feat* `search`: search in titles and descriptions with search box
-- [x] *refactor* `wizard`: add xmp sidecar choice to xmp wizard
-- [x] *fix* `context_menu`: key I is still mentioned as exif sheet shortcut
-- [x] *feat* `metadata`: add **focal length metadata edition**
-- [x] *feat* `metadata`: add **camera metadata edition**
-- [x] *feat* `UI`: make filename and file dimensions clickable in info panel to launch rename and resize functions
-- [x] *refactor* `UI`: make info panel fields and their value hold on one line when possible
-- [x] *feat* `metadata`: **lens metadata writing** (for manual / old lenses) with autocompletion
-- [x] *feat* `UI`: specific info panel display when multiple photos are selected
-- [x] *feat* `grid`: add chronological scrollbar
-- [x] *feat* `shortcuts`: add a context menu entry to toggle 'include subfolders / empty folders'
-- [x] *refactor* `faces`: immediately write faces to file when they're added outside of faces review
-- [x] *chore* `dev`: shortcut dashboard document with exhaustive list, editing and import export
+- [ ] *feat* `filters`: add filter to see photos without date taken metadata
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
@@ -52,12 +34,11 @@
 
 ## ❌ Ruled out
 
-- [ ] *feat* `faces`: **better resolution for faces** view thumbnails : can be demanding on storage with big collections, goes against staying light principle
+- [ ] *feat* `faces`: **better resolution for faces** view thumbnails : can be demanding on storage with big collections, goes against staying light principle, addressed with on demand render in RAM
 - [ ] *feat* `editing`: **Image editing**, cropping : not a goal of the app
 - [ ] *fix* `dev`: vulnerability npm audit detected by claude: dev problem only
 - [ ] *feat* `faces`: resize / move face area => just delete and add again
 - [ ] *feat* `Controls`: **keyboard shortcuts** and **mouse controls** customizing: adds code & user support complexity
-- [ ] *feat* `Controls`: Add **mouse settings** screen
 
 ---
 
