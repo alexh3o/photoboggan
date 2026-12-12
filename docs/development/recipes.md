@@ -132,3 +132,29 @@ Traced example: the `fr` entry of `LANGUAGES` (`i18n.js`). `es` (`src/locales/es
 - **Sorting**: the collators of `duplicates.js` and `keywords-panel.js` are created with `new Intl.Collator(undefined, …)`, i.e. with the default locale of the web view (the OS language), not the application language. For the Latin languages the difference is small; it may matter for others. The note `dev_tools/Evolutions/feat add language locale (OC-GLM53).md` mentions another one in `main.js`, which was not read (⚠ unverified).
 - **Not translated**: backend messages that are not stable error codes (recipe 1, step 5), the Windows installer unless step 6 is done, and `docs/`.
 - **Bundle**: every locale file is imported statically in `i18n.js`, so each language adds its JSON to the bundle.
+
+## 12. Adjust or add a score threshold tunable in the UI
+
+Two patterns exist depending on whether filtering happens after ranking in the frontend or during evaluation in the backend. Check the existing range and default before editing so UI, validation, and backend stay aligned.
+
+### A. Frontend-only threshold (post-ranking filter)
+
+Traced example: content search relevance slider (`semanticRelevance` in `src/defaults.jsonc`, `src/semantic-results.js`, `#semantic-relevance` in `index.html`).
+
+1. **Default and range comment**: update `src/defaults.jsonc` (full-line comment only; never an inline comment). For `semanticRelevance`, the default is `0.03` and the documented range is `0.005` to `0.08` (`cos >= best - delta`).
+2. **Frontend validation**: update the matching `readNumber(key, min, max)` call (for content search: `semanticDelta()` in `src/semantic-results.js`).
+3. **Slider control**: keep `min`, `max`, and `step` of the `<input>` in `index.html` (`#semantic-relevance`) aligned with `readNumber` and `defaults.jsonc`.
+4. **Filter function**: update the pure predicate (`matchesSemanticCut` in `semantic-results.js`) and any UI text relying on the cut value (`renderSemanticBanner`). Moving the slider should filter locally (`requestAnimationFrame` + `applyPhotoFilters({ keepState: true })`) with no new backend request.
+5. **Backend cap**: confirm the backend still returns enough ranked candidates (e.g. `MAX_RESULTS` in `semantic_search.rs`) for the widest allowed threshold; otherwise the cut silently stops at the cap.
+- Trap: changing `min`/`max` in `index.html` without updating `readNumber()` causes saved values outside the old bounds to fall back to `DEFAULTS[key]`.
+
+### B. Backend-evaluated threshold (shared defaults)
+
+Traced example: face detection and recognition thresholds (`faceSettings` in `src/defaults.jsonc`, `src-tauri/src/face_detect.rs`, `THRESHOLD_INPUTS` in `src/faces-panel.js`).
+
+1. **Default and range**: update the field and its full-line comment in `defaults.jsonc` under `faceSettings` (parsed by both JS and Rust via `include_str!`; see `configuration.md`).
+2. **Rust struct and validation**: update `FaceSettings` in `face_detect.rs` (and any clamping/range checks).
+3. **Frontend input wiring**: update `THRESHOLD_INPUTS` in `faces-panel.js` and the matching `<input>` bounds in `index.html`.
+4. **Re-apply without rescan (if applicable)**: keep `set_face_settings` sending changes at startup and on edit; if existing rows should be reclassified without re-running ONNX, trigger the reclassification command (`apply_face_thresholds`).
+5. **Tests**: run/update `default_face_settings_come_from_the_shared_file_and_are_in_range` (`tests/face_detect.rs`) to guard the shared JSONC parse and bounds.
+- Trap: for hard-coded thresholds not exposed in the UI (e.g. `SUGGESTION_THRESHOLD`, `CANDIDATE_QUANTILE`, `TEXT_THRESHOLD` in `semantic_keywords.rs`, or `maxDistance` presets in `duplicates.md`), update their module doc alongside the constant and check related tests.

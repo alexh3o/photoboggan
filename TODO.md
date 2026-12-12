@@ -11,12 +11,13 @@
 - [x] *style* `settings`: restyle and make uniform
 - [x] *fix* `color_picker`: add custom color picker to avoid webview2 bug leading to freezes
 - [x] *style* `tooltips`: kdb style key shortcuts
+- [x] *refactor* `info_panel`: change click actions to match most usual actions, add context menu
 - [ ] *feat* `resize`: copy/resize to nas is refused because no trash, offer to open destination folder
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
-- [ ] *chore* `semantic`: add content search score setting filter to development documentation recipes
+- [x] *chore* `semantic`: add content search score setting filter to development documentation recipes
 - [ ] *feat* `rename`: get date from filename
 
 ## ⚖️ Undecided
