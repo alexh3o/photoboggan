@@ -1,4 +1,4 @@
-<!-- verified: f35fbde | sources: src-tauri/src/private_maps.rs, src/private-zones.js, src/private-zones-modal.js, src/zone-drawing.js -->
+<!-- verified: 7f7c568 | sources: src-tauri/src/private_maps.rs, src/private-zones.js, src/private-zones-modal.js, src/zone-drawing.js -->
 # Private zones and offline maps
 
 ## Purpose

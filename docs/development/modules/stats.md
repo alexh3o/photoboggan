@@ -1,4 +1,4 @@
-<!-- verified: 4b5d375 | sources: src-tauri/src/stats.rs, src/stats.js, src/stats.css -->
+<!-- verified: 7f7c568 | sources: src-tauri/src/stats.rs, src/stats.js, src/stats.css -->
 # Collection statistics
 
 Spec: `dev_tools/Evolutions/feat stats.txt`.
