@@ -5,14 +5,14 @@
 .privacy-shield-wrap[hidden] { display: none; }
 .privacy-shield { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: 4px; background: transparent; color: currentColor; opacity: 0.4; cursor: pointer; }
 .privacy-shield:hover, .privacy-shield:focus-visible { opacity: 0.75; }
-.privacy-shield.active { color: #3fb950; opacity: 1; background: transparent;}
-.privacy-shield.active svg { fill: rgba(63, 185, 80, 0.50);}
+.privacy-shield.active { color: var(--success-color); opacity: 1; background: transparent; }
+.privacy-shield.active svg { fill: color-mix(in srgb, var(--success-color) 50%, transparent); }
 .privacy-shield.locked { cursor: default; }
 
 /* Liste des ensembles : même aspect que les listes de suggestions des filtres, ouverte sous le bouclier (position fixe : l'en-tête peut rogner). */
 .privacy-menu.keyword-suggestions { position: fixed; z-index: 60; min-width: 13rem; max-width: 22rem; max-height: 16rem; overflow-y: auto; }
 .privacy-menu .keyword-suggestion { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
-.privacy-menu .privacy-check { flex: 0 0 1rem; color: #3fb950; text-align: center; }
+.privacy-menu .privacy-check { flex: 0 0 1rem; color: var(--success-color); text-align: center; }
 .privacy-menu .privacy-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Paramètres > Divers > Photos privées : un seul niveau de carte (la fiche de l'ensemble choisi est un fond teinté sans bordure imbriquée). */

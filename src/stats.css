@@ -80,30 +80,7 @@
   gap: 0.5rem;
 }
 
-.stats-presets {
-  display: inline-flex;
-  border: 1px solid var(--control-border);
-  border-radius: 0.4rem;
-  overflow: hidden;
-}
-
-.stats-preset {
-  padding: 0.3rem 0.75rem;
-  border: 0;
-  border-right: 1px solid var(--control-border);
-  background: var(--control-bg);
-  color: var(--text-light);
-  cursor: pointer;
-}
-
-.stats-preset:last-child {
-  border-right: 0;
-}
-
-.stats-preset[aria-pressed="true"] {
-  background: var(--accent-text);
-  color: var(--bg-panel);
-}
+/* Period presets inherit from .segmented-control (styles.css). */
 
 /* ---- Data blocks ---- */
 
@@ -263,7 +240,7 @@
   white-space: nowrap;
 }
 
-/* Colour flag swatch before the name */
+/* Colour flag swatch before the name (reuses .flag-* palette from styles.css via --flag-color) */
 .stats-swatch {
   display: inline-block;
   width: 0.75rem;
@@ -271,17 +248,9 @@
   margin-right: 0.45rem;
   border-radius: 50%;
   border: 1px solid var(--border);
+  background: var(--flag-color);
   vertical-align: -0.05rem;
 }
-.stats-swatch.red { background: #e5484d; }
-.stats-swatch.orange { background: #f76b15; }
-.stats-swatch.yellow { background: #f5d90a; }
-.stats-swatch.green { background: #30a46c; }
-.stats-swatch.blue { background: #3e63dd; }
-.stats-swatch.magenta { background: #d6409f; }
-.stats-swatch.grey { background: #8b8d98; }
-.stats-swatch.black { background: #1a1a1a; }
-.stats-swatch.white { background: #f5f5f5; }
 
 /* ---- Time chart: one column per day / week / month / year / decade; wide periods scroll sideways. ---- */
 

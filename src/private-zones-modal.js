@@ -149,7 +149,7 @@ export async function openPrivateZonesModal() {
 
   const layout = element('div', 'pz-layout');
   const listPane = element('aside', 'pz-list-pane');
-  const list = element('ul', 'pz-list');
+  const list = element('ul', 'ui-list-box pz-list');
   list.setAttribute('role', 'listbox');
   list.setAttribute('aria-label', t('Offline / private zones'));
   const listActions = element('div', 'pz-list-actions');
@@ -287,7 +287,7 @@ export async function openPrivateZonesModal() {
     const online = isMapNetworkAllowed();
     panel.append(element('p', 'pz-warning', online ? t('Drawing privacy warning') : t('Drawing needs the map enabled and offline mode off (Settings > General). You can still import a file.')));
 
-    const modeRow = element('div', 'pz-segmented');
+    const modeRow = element('div', 'segmented-control pz-segmented');
     modeRow.setAttribute('role', 'radiogroup');
     modeRow.setAttribute('aria-label', t('Shape'));
     const hint = element('p', 'pz-text pz-muted');
@@ -310,7 +310,7 @@ export async function openPrivateZonesModal() {
     nameInput.placeholder = t('Zone name (e.g. Home)');
     nameInput.setAttribute('aria-label', t('Zone name'));
     nameInput.value = draft.name;
-    const levelRow = element('div', 'pz-segmented');
+    const levelRow = element('div', 'segmented-control pz-segmented');
     levelRow.setAttribute('role', 'radiogroup');
     levelRow.setAttribute('aria-label', t('Detail'));
     const estimateLine = element('p', 'pz-estimate');

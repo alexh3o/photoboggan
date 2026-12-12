@@ -260,11 +260,11 @@ export async function openBatchRename(targets) {
   // --- Preview
   const example = element('p', 'batch-example');
   const summary = element('p', 'batch-summary');
-  const previewList = element('ul', 'batch-preview');
-  const previous = button('‹', 'batch-page-button', t('Previous page'));
-  const next = button('›', 'batch-page-button', t('Next page'));
-  const pageLabel = element('span', 'batch-page-label');
-  const pager = element('div', 'batch-pager');
+  const previewList = element('ul', 'ui-list-box batch-preview');
+  const previous = button('‹', 'ui-pager-btn', t('Previous page'));
+  const next = button('›', 'ui-pager-btn', t('Next page'));
+  const pageLabel = element('span', 'ui-pager-label');
+  const pager = element('div', 'ui-pager');
   pager.append(previous, pageLabel, next);
   const previewSection = element('section', 'settings-section');
   previewSection.append(element('h4', '', t('Preview')), example, summary, previewList, pager);

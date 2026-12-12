@@ -1,54 +1,7 @@
-/* Settings modal component kit, unified cards, and header search (settings-search.js).
-   Loaded right after styles.css so shared modal/control rules apply consistently across Settings and sibling modals. */
+/* Settings modal layout, cards, header search (settings-search.js), and modal-specific sizing rules.
+   Theme tokens live in src/tokens.css; global .close-x and .btn-* colors/states live in src/styles.css. */
 
-:root {
-  --settings-gap-xs: 0.35rem;
-  --settings-gap-sm: 0.5rem;
-  --settings-gap-md: 0.75rem;
-  --settings-gap-lg: 1rem;
-  --settings-gap-xl: 1.25rem;
-  --control-height: 2rem;
-  --settings-card-bg: color-mix(in srgb, var(--text-strong) 3%, var(--card-bg));
-}
-
-:root[data-theme="light"] {
-  --settings-card-bg: var(--bg-panel);
-}
-
-/* Modal header icon buttons & close button: uniform 2rem square target across all modals */
-.close-x {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 2rem;
-  height: 2rem;
-  min-width: 2rem;
-  min-height: 2rem;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text-faint);
-  font-size: 1.35rem;
-  line-height: 1;
-  cursor: pointer;
-  transition: background-color 0.12s, color 0.12s;
-}
-.close-x:hover,
-.close-x:focus-visible {
-  background: var(--control-hover);
-  color: var(--text-strong);
-}
-.modal-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  flex: 0 0 auto;
-}
-.modal-header-actions .close-x {
-  padding: 0;
-}
+/* Close button and header icon buttons inherit 2rem square styles from styles.css */
 #settings-modal .modal-header {
   gap: 0.75rem;
 }
@@ -114,25 +67,19 @@
   display: none;
 }
 .settings-search-clear:hover {
-  background: var(--control-hover);
+  background: var(--hover-bg);
   color: var(--text-strong);
 }
 
-/* Tabs bar: wraps cleanly at large text sizes / narrow windows */
+/* Tabs bar wraps cleanly at large text sizes / narrow windows (base styles in .ui-tabs / .ui-tab, styles.css) */
 #settings-modal .settings-tabs {
-  display: flex;
   flex-wrap: wrap;
   row-gap: 0;
   column-gap: 0.2rem;
   padding: 0 1rem;
   background: var(--bg-panel);
-  border-bottom: 1px solid var(--border);
-  flex: 0 0 auto;
 }
 #settings-modal .settings-tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
   padding: 0.55rem 0.6rem;
 }
 .settings-tab-count {
@@ -157,7 +104,7 @@
   color: var(--text-muted);
 }
 
-/* Unified component kit: buttons */
+/* Modal component kit: uniform sizing for buttons (colors/hover/disabled live globally in styles.css) */
 :is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) :is(.btn-primary, .btn-secondary, .btn-danger, .btn-danger-subtle) {
   display: inline-flex;
   align-items: center;
@@ -165,71 +112,47 @@
   gap: 0.35rem;
   min-height: var(--control-height);
   padding: 0.35rem 0.8rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: var(--text-size-control);
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
 }
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-primary {
-  background: var(--accent);
-  border: 1px solid var(--accent);
-  color: #fff;
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) :is(.btn-primary, .btn-danger) {
   font-weight: 600;
 }
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.12);
-}
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-primary:disabled {
-  opacity: 0.5;
-  cursor: default;
-  filter: none;
-}
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-secondary {
-  background: var(--control-bg);
-  border: 1px solid var(--control-border);
-  color: var(--btn-text);
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) :is(.btn-secondary, .btn-danger-subtle) {
   font-weight: 500;
-}
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-secondary:hover:not(:disabled) {
-  background: var(--control-hover);
-}
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-secondary:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-danger {
-  background: #c0392b;
-  border: 1px solid #c0392b;
-  color: #fff;
-  font-weight: 600;
-}
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-danger:hover:not(:disabled) {
-  background: #e74c3c;
-  border-color: #e74c3c;
-}
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-danger:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-danger-subtle {
-  background: transparent;
-  border: 1px solid color-mix(in srgb, var(--danger-text) 45%, var(--control-border));
-  color: var(--danger-text);
-  font-weight: 500;
-}
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-danger-subtle:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--danger-text) 14%, transparent);
-  border-color: var(--danger-text);
-}
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-danger-subtle:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 :is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .btn-compact {
   min-height: 1.7rem;
   padding: 0.2rem 0.55rem;
   font-size: var(--text-size-meta);
+}
+
+/* Shared offline AI model installation instructions (Settings > Faces and Settings > Content search) */
+.model-offline {
+  margin-top: 0.5rem;
+  font-size: var(--text-size-meta);
+  color: var(--text-muted);
+}
+.model-offline summary {
+  cursor: pointer;
+}
+.model-files {
+  list-style: none;
+  margin-top: 0.4rem;
+}
+.model-files li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin-bottom: 0.5rem;
+}
+.model-files code {
+  font-size: 0.65rem;
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 
 /* Unified component kit: text/number/date inputs & selects */
@@ -327,53 +250,9 @@
   white-space: nowrap;
 }
 
-/* Unified component kit: compact segmented control (width: auto so it never crushes sibling labels) */
-.segmented-control,
-.raw-scope-row .location-filter,
-.duplicates-kind-row .location-filter,
-.duplicates-keep-section .location-filter {
-  display: inline-flex;
-  width: auto;
-  flex: 0 0 auto;
-  max-width: 100%;
-  border: 1px solid var(--control-border);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.segmented-control > button,
-.raw-scope-row .location-filter-option,
-.duplicates-kind-row .location-filter-option,
-.duplicates-keep-section .location-filter-option {
-  flex: 0 0 auto;
+/* Unified component kit: compact segmented control height inside modals (base rules live in styles.css) */
+:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) .segmented-control > button {
   min-height: var(--control-height);
-  border: 0;
-  border-radius: 0;
-  padding: 0.3rem 0.7rem;
-  background: var(--control-bg);
-  color: var(--text-muted);
-  font-size: var(--text-size-control);
-  white-space: nowrap;
-}
-.segmented-control > button + button,
-.raw-scope-row .location-filter-option + .location-filter-option,
-.duplicates-kind-row .location-filter-option + .location-filter-option,
-.duplicates-keep-section .location-filter-option + .location-filter-option {
-  border-left: 1px solid var(--control-border);
-}
-.segmented-control > button:hover:not(:disabled),
-.raw-scope-row .location-filter-option:hover:not(:disabled),
-.duplicates-kind-row .location-filter-option:hover:not(:disabled),
-.duplicates-keep-section .location-filter-option:hover:not(:disabled) {
-  background: var(--control-hover);
-  color: var(--text-strong);
-}
-.segmented-control > button[aria-checked="true"],
-.raw-scope-row .location-filter-option[aria-checked="true"],
-.duplicates-kind-row .location-filter-option[aria-checked="true"],
-.duplicates-keep-section .location-filter-option[aria-checked="true"] {
-  background: var(--active-button);
-  color: var(--active-button-text);
-  font-weight: 600;
 }
 
 /* Settings & Display modal layout: unified cards, sub-headings, rows, and help text */
@@ -542,7 +421,7 @@
   white-space: nowrap;
 }
 
-/* Sort popover anchored to #btn-open-sort (main.js) */
+/* Sort popover anchored to #btn-open-sort (main.js); surface tokens shared in styles.css */
 .sort-popover {
   position: fixed;
   z-index: 10000;
@@ -552,10 +431,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--settings-gap-md);
-  background: var(--card-bg);
-  border: 1px solid var(--control-border);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  border-radius: var(--radius-lg);
 }
 .sort-popover[hidden] {
   display: none;
@@ -589,8 +465,8 @@
   visibility: hidden;
 }
 
-/* Custom color picker popover anchored to Display options color buttons (color-picker.js) */
-.color-picker-popover { position: fixed; z-index: 11000; width: 13.5rem; padding: 0.65rem; display: flex; flex-direction: column; gap: 0.55rem; background: var(--card-bg); border: 1px solid var(--control-border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); user-select: none; }
+/* Custom color picker popover anchored to Display options color buttons (color-picker.js); surface tokens shared in styles.css */
+.color-picker-popover { position: fixed; z-index: 11000; width: 13.5rem; padding: 0.65rem; display: flex; flex-direction: column; gap: 0.55rem; border-radius: var(--radius-lg); user-select: none; }
 .color-picker-popover[hidden] { display: none; }
 .color-picker-sv { position: relative; width: 100%; height: 8.5rem; border-radius: 4px; border: 1px solid var(--control-border); background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent); cursor: crosshair; touch-action: none; }
 .color-picker-thumb { position: absolute; width: 0.8rem; height: 0.8rem; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65); transform: translate(-50%, -50%); pointer-events: none; }
@@ -598,7 +474,7 @@
 .color-picker-hue-thumb { position: absolute; top: 50%; width: 0.85rem; height: 0.85rem; border: 2px solid #fff; border-radius: 50%; background: var(--card-bg); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65); transform: translate(-50%, -50%); pointer-events: none; }
 .color-picker-row { display: flex; align-items: center; gap: 0.5rem; }
 .color-picker-preview { flex: 0 0 1.65rem; height: 1.65rem; border-radius: 4px; border: 1px solid var(--control-border); }
-.color-picker-hex { flex: 1 1 auto; min-width: 0; padding: 0.25rem 0.45rem; background: var(--control-bg); color: var(--text-strong); border: 1px solid var(--control-border); border-radius: 4px; font-family: monospace; font-size: var(--text-size-control); user-select: text; }
+.color-picker-hex { flex: 1 1 auto; min-width: 0; padding: 0.25rem 0.45rem; background: var(--control-bg); color: var(--text-strong); border: 1px solid var(--control-border); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--text-size-control); user-select: text; }
 .color-picker-hex:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
 .setting-text {
   display: flex;
@@ -707,7 +583,7 @@
   cursor: pointer;
 }
 .settings-search-crumb:hover {
-  background: var(--control-hover);
+  background: var(--hover-bg);
   color: var(--text-strong);
 }
 #settings-modal.settings-searching .settings-search-crumb {

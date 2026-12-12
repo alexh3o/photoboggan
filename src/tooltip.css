@@ -1,26 +1,4 @@
-/* Custom application tooltips (tooltip.js).
-   All visual characteristics are grouped in :root variables below so they can be edited in one place. */
-:root {
-  --tooltip-bg: var(--card-bg);
-  --tooltip-text: var(--text-strong);
-  --tooltip-border: color-mix(in srgb, var(--control-border) 55%, transparent);
-  --tooltip-radius: 6px;
-  --tooltip-padding-y: 0.4rem;
-  --tooltip-padding-x: 0.65rem;
-  --tooltip-font-family: var(--app-font);
-  --tooltip-font-size: var(--text-size-base);
-  --tooltip-line-height: 1.4;
-  --tooltip-max-width: min(26rem, calc(100vw - 1rem));
-  --tooltip-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  --tooltip-hr-color: var(--separator);
-  --tooltip-hr-margin: 0.35rem 0;
-  --tooltip-list-indent: 1.1rem;
-}
-
-:root[data-theme="light"] {
-  --tooltip-border: color-mix(in srgb, var(--control-border) 65%, transparent);
-  --tooltip-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
-}
+/* Custom application tooltips (tooltip.js). Visual tokens live in src/tokens.css. */
 
 /* Floating tooltip box: sits above modals, context menus, and task toasts */
 .app-tooltip {

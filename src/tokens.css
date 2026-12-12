@@ -1,0 +1,216 @@
+/* Centralized design and theme tokens for photoboggan.
+   Imported first from src/main.js so every stylesheet shares one source of truth for dark and light themes.
+   To add a new theme, add a :root[data-theme="<name>"] block at the bottom overriding the same token names. */
+
+/* Dark theme (default base) */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-dark: #121212;
+  --bg-panel: #1e1e1e;
+  --card-bg: #222;
+  --row-bg: #181818;
+  --settings-card-bg: color-mix(in srgb, var(--text-strong) 3%, var(--card-bg));
+  --grid-bg: #0a0a0a;
+  --thumb-bg: #1a1a1a;
+  --preview-bg: #111;
+  --resizer-bg: #292929;
+  --toast-bg: #252525;
+  --toast-text: #f4f4f4;
+  --modal-backdrop: rgba(0, 0, 0, 0.5);
+
+  /* Borders and controls */
+  --border: #333;
+  --separator: #383838;
+  --control-bg: #2a2a2a;
+  --control-hover: #3a3a3a;
+  --control-border: #444;
+  --control-height: 2rem;
+
+  /* Text hierarchy */
+  --text-light: #e0e0e0;
+  --text-strong: #eee;
+  --btn-text: #fff;
+  --text-muted: #bbb;
+  --text-soft: #999;
+  --text-faint: #929292;
+  --text-dim: #8a8a8a;
+  --star-off: #666;
+
+  /* Accent and user-customizable colors (applyAppearance in main.js updates --selected-border, --selected-contrast, --active-button, --active-button-text) */
+  --accent: #1e72ad;
+  --accent-text: #4aa3df;
+  --accent-on: #fff;
+  --selected-border: #15932a;
+  --active-button: #1e72ad;
+  --active-button-text: #fff;
+
+  /* Semantic status colors */
+  --danger-text: #ff6b5b;
+  --danger-bg: #c0392b;
+  --danger-hover: #e74c3c;
+  --danger-on: #fff;
+  --danger-hover-bg: color-mix(in srgb, var(--danger-text) 14%, transparent);
+  --danger-hover-border: color-mix(in srgb, var(--danger-text) 35%, transparent);
+  --success-color: #3cb371;
+  --success-solid: #2ecc71;
+  --warning-color: #d6a900;
+  --pending-color: #f59e0b;
+  --pending-on: #000;
+  --star-color: #ffd43b;
+  --face-origin-active-text: #fff;
+
+  /* Interactive surfaces and states */
+  --hover-surface: var(--control-bg); /* subtle hover on --bg-panel (sidebar rows, filter headers, info editable rows, tabs, keyword rows) */
+  --hover-bg: var(--control-hover);   /* hover on menus, list rows, popovers, close buttons, import items */
+  --tab-hover-bg: var(--hover-surface);
+  --row-active-bg: color-mix(in srgb, var(--active-button) 50%, transparent);
+  --row-selected-bg: color-mix(in srgb, var(--selected-border) 20%, transparent);
+  --row-selected-hover-bg: color-mix(in srgb, var(--selected-border) 30%, transparent);
+  --drop-target-bg: color-mix(in srgb, var(--accent) 35%, transparent);
+
+  /* Radii and shadows */
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 0.75rem;
+  --radius-pill: 999px;
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --shadow-toast: 0 5px 1.25rem rgba(0, 0, 0, 0.53);
+  --shadow-bar: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.45);
+
+  /* Typography and font stacks (main.js overrides --app-font on <html> from app-fonts.js) */
+  --app-font: Tahoma, 'Segoe UI', Geneva, Verdana, sans-serif;
+  --font-display: 'Fredoka', 'Quicksand', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
+  --text-size-title: 1rem;       /* modal titles and major section blocks */
+  --text-size-subtitle: 0.9rem;  /* normal-case sub-headings */
+  --text-size-base: 0.80rem;     /* normal body text (dialogs, paragraphs, descriptions) */
+  --text-size-control: 0.77rem;  /* controls, buttons, inputs, settings rows */
+  --text-size-meta: 0.75rem;     /* notes, hints, metadata */
+
+  /* Sidebar scale */
+  --side-title-size: 0.85rem;
+  --side-row-size: 0.8rem;
+  --side-meta-size: 0.7rem;
+  --side-row-height: 1.9rem;
+  --side-block-gap: 1rem;
+
+  /* Settings modal spacing */
+  --settings-gap-xs: 0.35rem;
+  --settings-gap-sm: 0.5rem;
+  --settings-gap-md: 0.75rem;
+  --settings-gap-lg: 1rem;
+  --settings-gap-xl: 1.25rem;
+
+  /* Layout and timing */
+  --item-size: 160px;
+  --top-bar-slide-duration: 0.2s;
+  --top-bar-slide-out-duration: 0.2s;
+
+  /* File type badge and import folder icon colors (shared by list-view.css and import-view.css) */
+  --kind-raster: #266b3a;
+  --kind-video: #a82c2c;
+  --kind-raw: #2563a8;
+  --kind-mixed: #c98a12;
+  --kind-empty: #6c7077;
+
+  /* Persistent update toast uses an inverted light surface against the dark app so it cannot be missed */
+  --update-toast-bg: #f4f7fa;
+  --update-toast-text: #161b22;
+  --update-toast-border: #2b8bd0;
+  --update-toast-close: #4a5568;
+  --update-toast-close-hover: #111;
+  --update-toast-close-hover-bg: rgba(0, 0, 0, 0.08);
+
+  /* Sliding toggle switches (all <input type="checkbox"> controls) and matching circular radios */
+  --toggle-width: 1.9rem;
+  --toggle-height: 1.05rem;
+  --toggle-pad: 0.14rem;
+  --toggle-bg: var(--control-bg);
+  --toggle-bg-hover: var(--control-hover);
+  --toggle-border: color-mix(in srgb, var(--text-strong) 24%, var(--control-bg));
+  --toggle-knob-bg: #d0d0d0;
+  --toggle-knob-hover: #f0f0f0;
+  --toggle-knob-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --toggle-hover-tint: #fff;
+  --radio-size: var(--toggle-height);
+
+  /* Custom application tooltips (tooltip.css / tooltip.js) */
+  --tooltip-bg: var(--card-bg);
+  --tooltip-text: var(--text-strong);
+  --tooltip-border: color-mix(in srgb, var(--control-border) 55%, transparent);
+  --tooltip-radius: var(--radius-md);
+  --tooltip-padding-y: 0.4rem;
+  --tooltip-padding-x: 0.65rem;
+  --tooltip-font-family: var(--app-font);
+  --tooltip-font-size: var(--text-size-base);
+  --tooltip-line-height: 1.4;
+  --tooltip-max-width: min(26rem, calc(100vw - 1rem));
+  --tooltip-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --tooltip-hr-color: var(--separator);
+  --tooltip-hr-margin: 0.35rem 0;
+  --tooltip-list-indent: 1.1rem;
+}
+
+/* Light theme overrides (single centralized location for all light-mode token tweaks) */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-dark: #f0f0f0;
+  --bg-panel: #fafafa;
+  --card-bg: #fff;
+  --row-bg: #f0f0f0;
+  --settings-card-bg: var(--bg-panel);
+  --grid-bg: #e4e4e4;
+  --thumb-bg: #d4d4d4;
+  --preview-bg: #dadada;
+  --resizer-bg: #cfcfcf;
+  --toast-bg: #fff;
+  --toast-text: #222;
+  --modal-backdrop: rgba(0, 0, 0, 0.65);
+
+  --border: #d0d0d0;
+  --separator: #dcdcdc;
+  --control-bg: #fff;
+  --control-hover: #e8e8e8;
+  --control-border: #c4c4c4;
+
+  --text-light: #222;
+  --text-strong: #111;
+  --btn-text: #222;
+  --text-muted: #555;
+  --text-soft: #6a6a6a;
+  --text-faint: #6a6a6a;
+  --text-dim: #666;
+  --star-off: #b8b8b8;
+
+  --accent-text: #1a6aa3;
+  --danger-text: #c0392b;
+  --success-color: #1e7e45;
+  --pending-color: #b45309; /* darker on light surface for >= 4.5:1 contrast */
+  --pending-on: #fff;
+  --face-origin-active-text: #1a1a1a;
+
+  /* Persistent update toast uses an inverted dark surface against the light app */
+  --update-toast-bg: #1c2229;
+  --update-toast-text: #f5f7fa;
+  --update-toast-border: #1e72ad;
+  --update-toast-close: #b8c2cc;
+  --update-toast-close-hover: #fff;
+  --update-toast-close-hover-bg: rgba(255, 255, 255, 0.14);
+
+  --toggle-bg: #d4d4d4;
+  --toggle-bg-hover: #c4c4c4;
+  --toggle-border: #b5b5b5;
+  --toggle-knob-bg: #fff;
+  --toggle-knob-hover: #fff;
+  --toggle-knob-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --toggle-hover-tint: #000;
+
+  --tooltip-border: color-mix(in srgb, var(--control-border) 65%, transparent);
+  --tooltip-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+}

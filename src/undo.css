@@ -11,7 +11,7 @@
 .undo-item { display: flex; align-items: center; gap: 0.65rem; padding: 0.55rem 0.75rem; border-radius: 0.35rem; background: var(--row-bg); border: 1px solid transparent; font-size: 0.82rem; }
 .undo-item.latest { border-color: var(--control-border); box-shadow: inset 3px 0 0 var(--active-button); }
 .undo-item-icon { flex: 0 0 1.4rem; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); }
-.undo-item-icon.stars { color: #ffd43b; font-size: 0.95rem; line-height: 1; }
+.undo-item-icon.stars { color: var(--star-color); font-size: 0.95rem; line-height: 1; }
 .undo-item-icon.stars.removed { color: var(--text-faint); }
 .undo-item-icon .flag-indicator { width: 0.85rem; height: 0.85rem; }
 .undo-item-icon .undo-color-none { width: 0.85rem; height: 0.85rem; border-radius: 50%; border: 1px dashed var(--text-faint); }

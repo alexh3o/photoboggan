@@ -44,8 +44,7 @@
 .wizard-feature-action { flex: 0 1 15rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.45rem; font-size: var(--text-size-meta); color: var(--text-muted); text-align: right; }
 .wizard-feature-action button:disabled { opacity: 0.45; cursor: default; }
 .wizard-feature-row.inactive .wizard-feature-action { opacity: 0.55; }
-.wizard-status-ok { color: #3cb371; font-weight: 600; }
-:root[data-theme="light"] .wizard-status-ok { color: #1e7e45; }
+.wizard-status-ok { color: var(--success-color); font-weight: 600; }
 
 /* Step 2 footnotes and conditional info / privacy callouts. */
 .wizard-notes { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.15rem; }

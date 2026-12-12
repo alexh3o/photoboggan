@@ -287,19 +287,19 @@ export async function openDateEdit(targets) {
   let page = 0;
   let lastPlan = null;
 
-  const tabs = el('div', 'settings-tabs date-edit-tabs');
+  const tabs = el('div', 'ui-tabs settings-tabs date-edit-tabs');
   tabs.setAttribute('role', 'tablist');
   const modeContainer = el('div', 'date-edit-mode-wrap');
   const commonContainer = el('div', 'date-edit-common');
   const errorBox = el('p', 'date-edit-error');
   errorBox.hidden = true;
   const summaryEl = el('p', 'date-edit-summary');
-  const previewList = el('ul', 'date-edit-preview');
-  const pager = el('div', 'date-edit-pager');
-  const prevBtn = el('button', 'date-edit-page-btn', '‹');
+  const previewList = el('ul', 'ui-list-box date-edit-preview');
+  const pager = el('div', 'ui-pager');
+  const prevBtn = el('button', 'ui-pager-btn', '‹');
   prevBtn.type = 'button';
-  const pageLabel = el('span', 'date-edit-page-label');
-  const nextBtn = el('button', 'date-edit-page-btn', '›');
+  const pageLabel = el('span', 'ui-pager-label');
+  const nextBtn = el('button', 'ui-pager-btn', '›');
   nextBtn.type = 'button';
   pager.append(prevBtn, pageLabel, nextBtn);
 
@@ -323,7 +323,7 @@ export async function openDateEdit(targets) {
   ];
   const tabButtons = new Map();
   for (const [id, label, tip] of MODE_DEFS) {
-    const btn = el('button', 'settings-tab-btn date-edit-tab', label);
+    const btn = el('button', 'ui-tab settings-tab-btn date-edit-tab', label);
     btn.type = 'button';
     btn.title = tip;
     btn.setAttribute('role', 'tab');
@@ -374,7 +374,7 @@ export async function openDateEdit(targets) {
   }
 
   function buildSegmented(options, value, onChange) {
-    const group = el('div', 'date-edit-segmented');
+    const group = el('div', 'segmented-control date-edit-segmented');
     group.setAttribute('role', 'radiogroup');
     const buttons = [];
     for (const [val, label, tip] of options) {

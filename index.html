@@ -308,7 +308,7 @@
               </div>
               <div class="filter-subgroup">
                 <div class="filter-subtitle" data-i18n="Geolocation"></div>
-                <div id="location-filter" class="location-filter" role="radiogroup" data-i18n-aria-label="Geolocation">
+                <div id="location-filter" class="segmented-control segmented-full location-filter" role="radiogroup" data-i18n-aria-label="Geolocation">
                   <button type="button" class="location-filter-option" data-value="all" role="radio" data-i18n="All"></button>
                   <button type="button" class="location-filter-option" data-value="geolocated" role="radio" data-i18n="Geolocated"></button>
                   <button type="button" class="location-filter-option" data-value="not-geolocated" role="radio" data-i18n="Not geolocated"></button>
@@ -317,7 +317,7 @@
               <!-- Content analysis status (main.js, section "CONTENT ANALYSIS FILTER"): only shown while content search is on -->
               <div class="filter-subgroup semantic-only">
                 <div class="filter-subtitle" data-i18n="Content analysis"></div>
-                <div id="analysis-filter" class="location-filter" role="radiogroup" data-i18n-aria-label="Content analysis">
+                <div id="analysis-filter" class="segmented-control segmented-full location-filter" role="radiogroup" data-i18n-aria-label="Content analysis">
                   <button type="button" class="location-filter-option" data-value="all" role="radio" data-i18n="All"></button>
                   <button type="button" class="location-filter-option" data-value="analysed" role="radio" data-i18n="Analysed"></button>
                   <button type="button" class="location-filter-option" data-value="not-analysed" role="radio" data-i18n="Not analysed"></button>
@@ -336,23 +336,23 @@
       <div id="grid-stage" class="grid-stage">
       <section id="grid-view" class="grid-section">
         <!-- Bannière du mode « Trouver le RAW » (main.js, section du même nom) : rappel de la recherche et retour à la vue d'avant -->
-        <div id="raw-search-banner" class="raw-search-banner" hidden>
+        <div id="raw-search-banner" class="grid-banner raw-search-banner" hidden>
           <button id="raw-search-back" type="button" class="raw-search-back" data-i18n-title="Back to the previous view" data-i18n="Back">← Retour</button>
-          <span id="raw-search-text" class="raw-search-text" role="status"></span>
+          <span id="raw-search-text" class="grid-banner-text raw-search-text" role="status"></span>
         </div>
         <!-- Bannière de la recherche de doublons (main.js, section « DOUBLONS ») : retour à la vue d'avant, résumé et tri des groupes -->
-        <div id="duplicates-banner" class="duplicates-banner" hidden>
+        <div id="duplicates-banner" class="grid-banner duplicates-banner" hidden>
           <button id="duplicates-back" type="button" class="duplicates-back" data-i18n-title="Back to the previous view" data-i18n="Back">← Retour</button>
-          <span id="duplicates-text" class="duplicates-text" role="status"></span>
+          <span id="duplicates-text" class="grid-banner-text duplicates-text" role="status"></span>
           <button id="duplicates-keep" type="button" class="duplicates-keep"></button>
           <button id="duplicates-select" type="button" class="duplicates-select"></button>
           <button id="duplicates-sort" type="button" class="duplicates-sort"></button>
         </div>
         <!-- Content search results (main.js, section "CONTENT SEARCH RESULTS"): close, summary, relevance slider, and the "not analysed yet" line -->
-        <div id="semantic-banner" class="semantic-banner" hidden>
+        <div id="semantic-banner" class="grid-banner semantic-banner" hidden>
           <div class="semantic-banner-row">
             <button id="semantic-close" type="button" class="semantic-close" data-i18n-title="Back to the previous view" data-i18n="Close"></button>
-            <span id="semantic-text" class="semantic-text" role="status"></span>
+            <span id="semantic-text" class="grid-banner-text semantic-text" role="status"></span>
             <!-- Only when some results carry the typed keyword or text match with AI enabled: order of those photos (Grid = the sort options, Score = content score) -->
             <button id="semantic-sort" type="button" class="faces-sort" hidden data-i18n-title="Order of keyword and title/description matches: as the main grid, or by decreasing content score"></button>
             <label class="semantic-relevance" data-i18n-title="A wider relevance keeps more results">
@@ -364,15 +364,15 @@
           <div id="semantic-keyword-row" class="semantic-banner-row semantic-keyword-actions" hidden>
             <button id="semantic-keyword-add" type="button" class="active"></button>
             <button id="semantic-keyword-reject" type="button" data-i18n-title="These photos will no longer be suggested for this keyword" data-i18n="Not this keyword"></button>
-            <span id="semantic-keyword-hint" class="semantic-text semantic-hint"></span>
+            <span id="semantic-keyword-hint" class="grid-banner-text semantic-text semantic-hint"></span>
           </div>
           <div id="semantic-pending-row" class="semantic-banner-row semantic-pending-row" hidden>
-            <span id="semantic-pending-text" class="semantic-text"></span>
+            <span id="semantic-pending-text" class="grid-banner-text semantic-text"></span>
             <button id="semantic-analyse" type="button" class="semantic-analyse" data-i18n="Analyse"></button>
           </div>
         </div>
         <!-- Pagination des très grandes vues (main.js, section « PAGINATION DE LA GRILLE ») : masquée tant que la vue tient dans PHOTO_LOAD_LIMIT -->
-        <nav id="photo-pager" class="photo-pager" data-i18n-aria-label="Photo pages" hidden>
+        <nav id="photo-pager" class="grid-banner photo-pager" data-i18n-aria-label="Photo pages" hidden>
           <button id="photo-pager-prev" type="button" class="photo-pager-btn" aria-keyshortcuts="Alt+PageUp" data-i18n-title="Previous page of photos" data-i18n-aria-label="Previous page of photos label">‹</button>
           <select id="photo-pager-select" class="photo-pager-select" data-i18n-title="Go to photo page" data-i18n-aria-label="Go to photo page"></select>
           <span id="photo-pager-label" class="photo-pager-label" aria-hidden="true"></span>
@@ -490,7 +490,7 @@
             <div class="map-toolbar-row">
               <div class="map-group">
                 <span class="map-group-label" data-i18n="Grid View"></span>
-                <div class="map-filter" role="group" data-i18n-aria-label="Photos shown in the grid">
+                <div class="segmented-control map-filter" role="group" data-i18n-aria-label="Photos shown in the grid">
                   <button type="button" data-filter="all" aria-pressed="true" data-i18n="All" data-i18n-title="Show all the photos of the selected folders and filters in the grid"></button>
                   <button type="button" data-filter="visible" aria-pressed="false" data-i18n="This zone" data-i18n-title="Show only visible map photos"></button>
                 </div>
@@ -533,13 +533,13 @@
       <div id="exif-resizer" class="panel-resizer" role="separator" aria-orientation="vertical" data-i18n-aria-label="Resize info panel" tabindex="0"></div>
       <aside id="exif-panel" class="exif-section">
         <!-- Left panel tabs : Info (I), Keywords (K) & Description (D), see keywords-panel.js & description-panel.js -->
-        <div class="side-tabs" role="tablist" data-i18n-aria-label="Side panel tabs">
-          <button type="button" id="side-tab-info" class="side-tab-btn active" role="tab" aria-selected="true" aria-controls="exif-tab-info" data-i18n="Info"></button>
-          <button type="button" id="side-tab-keywords" class="side-tab-btn" role="tab" aria-selected="false" aria-controls="exif-tab-keywords" data-i18n="Keywords"></button>
-          <button type="button" id="side-tab-description" class="side-tab-btn" role="tab" aria-selected="false" aria-controls="exif-tab-description" data-i18n="Description"></button>
+        <div class="ui-tabs side-tabs" role="tablist" data-i18n-aria-label="Side panel tabs">
+          <button type="button" id="side-tab-info" class="ui-tab side-tab-btn active" role="tab" aria-selected="true" aria-controls="exif-tab-info" data-i18n="Info"></button>
+          <button type="button" id="side-tab-keywords" class="ui-tab side-tab-btn" role="tab" aria-selected="false" aria-controls="exif-tab-keywords" data-i18n="Keywords"></button>
+          <button type="button" id="side-tab-description" class="ui-tab side-tab-btn" role="tab" aria-selected="false" aria-controls="exif-tab-description" data-i18n="Description"></button>
         </div>
         <div id="exif-tab-info" class="side-tab-pane" role="tabpanel">
-        <div id="info-selection-mode" class="info-selection-mode" role="radiogroup" data-i18n-aria-label="Info panel mode for multiple selection" data-i18n-title="Switch between selection summary and active photo (Ctrl+I)" hidden>
+        <div id="info-selection-mode" class="segmented-control segmented-full info-selection-mode" role="radiogroup" data-i18n-aria-label="Info panel mode for multiple selection" data-i18n-title="Switch between selection summary and active photo (Ctrl+I)" hidden>
           <button type="button" id="info-mode-selection" class="info-mode-btn" role="radio" aria-checked="true" data-mode="selection"></button>
           <button type="button" id="info-mode-active" class="info-mode-btn" role="radio" aria-checked="false" data-mode="active" data-i18n="Active photo"></button>
         </div>
@@ -704,7 +704,7 @@
             <div class="import-toolbar">
               <div class="import-sel-group">
                 <span class="import-group-label" data-i18n="Select"></span>
-                <div class="import-segmented" role="group" data-i18n-aria-label="Select">
+                <div class="segmented-control import-segmented" role="group" data-i18n-aria-label="Select">
                   <button type="button" id="btn-import-select-all" data-i18n="All" aria-pressed="false"></button>
                   <button type="button" id="btn-import-select-new" data-i18n="New"  data-i18n-title="Select files that are not in collection and never imported" aria-pressed="false"></button>
                   <button type="button" id="btn-import-select-recent" data-i18n="Recent selection" data-i18n-title="Select files taken since the last import from this media (same dates as “Since last import”)" aria-pressed="false" disabled></button>
@@ -719,7 +719,7 @@
                   <option value="square" data-i18n="Square"></option>
                   <option value="framed" data-i18n="Framed"></option>
                 </select>
-                <div class="import-view-switch" role="group" data-i18n-aria-label="View">
+                <div class="segmented-control import-view-switch" role="group" data-i18n-aria-label="View">
                   <button type="button" id="btn-import-view-grid" data-i18n-title="Thumbnails" data-i18n-aria-label="Thumbnails"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span data-i18n="Grid"></span></button>
                   <button type="button" id="btn-import-view-list" class="active" data-i18n-title="List" data-i18n-aria-label="List"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg><span data-i18n="List"></span></button>
                 </div>
@@ -901,15 +901,15 @@
         </div>
 
         <!-- Barre des onglets -->
-        <div class="settings-tabs" role="tablist" data-i18n-aria-label="Settings tabs">
-          <button type="button" class="settings-tab-btn active" role="tab" aria-selected="true" data-tab="general"><span data-i18n="General"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="data"><span data-i18n="Storage"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="open-with"><span data-i18n="Applications"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="metadata"><span data-i18n="Metadata"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="maps"><span data-i18n="Maps"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="faces"><span data-i18n="Faces"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="semantic"><span data-i18n="Search tab"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="misc"><span data-i18n="Misc"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+        <div class="ui-tabs settings-tabs" role="tablist" data-i18n-aria-label="Settings tabs">
+          <button type="button" class="ui-tab settings-tab-btn active" role="tab" aria-selected="true" data-tab="general"><span data-i18n="General"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="ui-tab settings-tab-btn" role="tab" aria-selected="false" data-tab="data"><span data-i18n="Storage"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="ui-tab settings-tab-btn" role="tab" aria-selected="false" data-tab="open-with"><span data-i18n="Applications"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="ui-tab settings-tab-btn" role="tab" aria-selected="false" data-tab="metadata"><span data-i18n="Metadata"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="ui-tab settings-tab-btn" role="tab" aria-selected="false" data-tab="maps"><span data-i18n="Maps"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="ui-tab settings-tab-btn" role="tab" aria-selected="false" data-tab="faces"><span data-i18n="Faces"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="ui-tab settings-tab-btn" role="tab" aria-selected="false" data-tab="semantic"><span data-i18n="Search tab"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
+          <button type="button" class="ui-tab settings-tab-btn" role="tab" aria-selected="false" data-tab="misc"><span data-i18n="Misc"></span><span class="settings-tab-count" aria-hidden="true"></span></button>
         </div>
 
         <div class="modal-body">
@@ -1152,10 +1152,10 @@
                   <button id="btn-face-model-download" class="btn-primary" type="button"></button>
                   <button id="btn-face-model-import" class="btn-secondary" type="button" data-i18n="Install from a folder…"></button>
                 </div>
-                <details class="face-model-offline" hidden>
+                <details class="model-offline" hidden>
                   <summary data-i18n="Installing without Internet"></summary>
                   <p class="setting-help" data-i18n="Face model offline help"></p>
-                  <ul id="face-model-files" class="face-model-files"></ul>
+                  <ul id="face-model-files" class="model-files"></ul>
                 </details>
               </div>
               <h4 data-i18n="Detection thresholds"></h4>
@@ -1196,7 +1196,7 @@
               <div class="settings-row raw-scope-row" data-search-item data-i18n-title="Search from help">
                 <span id="raw-scope-title" class="setting-label" data-i18n="Search from"></span>
                 <div class="raw-scope-control">
-                  <div id="raw-scope" class="segmented-control location-filter" role="radiogroup" aria-labelledby="raw-scope-title">
+                  <div id="raw-scope" class="segmented-control" role="radiogroup" aria-labelledby="raw-scope-title">
                     <button type="button" class="location-filter-option" role="radio" data-value="parent" data-i18n="Scope parent"></button>
                     <button type="button" class="location-filter-option" role="radio" data-value="current" data-i18n="Scope current"></button>
                     <button type="button" class="location-filter-option" role="radio" data-value="children" data-i18n="Scope sub"></button>
@@ -1262,10 +1262,10 @@
                     <button id="btn-semantic-model-download" class="btn-primary" type="button"></button>
                     <button id="btn-semantic-model-import" class="btn-secondary" type="button" data-i18n="Install from a folder…"></button>
                   </div>
-                  <details class="semantic-model-offline" hidden>
+                  <details class="model-offline" hidden>
                     <summary data-i18n="Installing without Internet"></summary>
                     <p class="setting-help" data-i18n="Content search model offline help"></p>
-                    <ul id="semantic-model-files" class="semantic-model-files"></ul>
+                    <ul id="semantic-model-files" class="model-files"></ul>
                   </details>
                 </div>
                 <h4 data-i18n="Analysis"></h4>
@@ -1536,7 +1536,7 @@
           <!-- Type : « Images » suivi de deux boutons formant un bloc (même style que le filtre Lieu), un seul actif à la fois -->
           <div class="settings-row duplicates-kind-row">
             <span id="dup-kind-title" data-i18n="Images"></span>
-            <div id="dup-kind" class="segmented-control location-filter" role="radiogroup" aria-labelledby="dup-kind-title">
+            <div id="dup-kind" class="segmented-control" role="radiogroup" aria-labelledby="dup-kind-title">
               <button type="button" class="location-filter-option" role="radio" data-value="identical" data-i18n="Identical"></button>
               <button type="button" class="location-filter-option" role="radio" data-value="similar" data-i18n="Similar"></button>
             </div>
@@ -1609,7 +1609,7 @@
       <!-- Réglages hors de la liste : direction de la date, puis texte du chemin (appliqué avant les critères de la liste) -->
       <div class="duplicates-keep-section">
         <span id="dup-keep-date-label" data-i18n="Date priority label"></span>
-        <div id="dup-keep-date" class="segmented-control location-filter" role="radiogroup" aria-labelledby="dup-keep-date-label">
+        <div id="dup-keep-date" class="segmented-control" role="radiogroup" aria-labelledby="dup-keep-date-label">
           <button type="button" class="location-filter-option" role="radio" data-value="oldest" data-i18n="Oldest (date)"></button>
           <button type="button" class="location-filter-option" role="radio" data-value="newest" data-i18n="Newest (date)"></button>
         </div>
@@ -1619,7 +1619,7 @@
           <input id="dup-keep-path" type="text" autocomplete="off" spellcheck="false" placeholder="originals" /></label>
         <div class="duplicates-keep-path-row">
           <span id="dup-keep-path-mode-label" data-i18n="A path containing this text is"></span>
-          <div id="dup-keep-path-mode" class="segmented-control location-filter" role="radiogroup" aria-labelledby="dup-keep-path-mode-label">
+          <div id="dup-keep-path-mode" class="segmented-control" role="radiogroup" aria-labelledby="dup-keep-path-mode-label">
             <button type="button" class="location-filter-option" role="radio" data-value="prefer" data-i18n="Path preferred"></button>
             <button type="button" class="location-filter-option" role="radio" data-value="avoid" data-i18n="Path to avoid"></button>
           </div>
@@ -1773,7 +1773,7 @@
             <div class="stats-filter-row">
               <span class="stats-filter-label" data-i18n="Period"></span>
               <div class="stats-period">
-                <div class="stats-presets" role="group" data-i18n-aria-label="Period">
+                <div class="segmented-control stats-presets" role="group" data-i18n-aria-label="Period">
                   <button type="button" class="stats-preset" data-preset="month" data-i18n="Last month"></button>
                   <button type="button" class="stats-preset" data-preset="year" data-i18n="Last year"></button>
                   <button type="button" class="stats-preset" data-preset="all" data-i18n="All time"></button>

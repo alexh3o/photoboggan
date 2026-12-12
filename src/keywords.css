@@ -10,21 +10,19 @@
 /* Resize handle on the left of the panel (shared styles in .panel-resizer, styles.css) */
 #exif-resizer:has(+ #exif-panel.hidden) { display: none; }
 
-.side-tabs { display: flex; flex: 0 0 auto; border-bottom: 1px solid var(--border); }
-.side-tab-btn { flex: 1 1 0; padding: 0.55rem 0.5rem; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; }
-.side-tab-btn:hover { background: var(--control-bg); }
-.side-tab-btn.active { background: transparent; color: var(--text-strong); border-bottom-color: var(--active-button); }
-.side-tab-btn:disabled { opacity: 0.45; cursor: default; background: transparent; }
-/* Pastille : l'onglet porte des modifications pas encore écrites dans les fichiers */
+/* Tab bar inherits from .ui-tabs / .ui-tab (styles.css). */
+.side-tab-btn { flex: 1 1 0; padding: 0.55rem 0.5rem; font-size: 0.75rem; }
+/* Pending indicator: tab carries changes not yet written to files */
 .side-tab-btn.pending::after { content: "●"; margin-left: 0.3rem; font-size: 0.6rem; vertical-align: 0.1em; color: var(--pending-color); }
-/* Info tab rows that lead to an editing tab. The hover / focus highlight is a pseudo-element wider than the row (0.4rem on each side, 0.2rem above and
-   below): it overflows the text without changing the layout. The section title of author-rights.css uses the same highlight. */
-#exif-data li.exif-editable, #exif-data li.exif-has-menu { position: relative; isolation: isolate; }
+/* Info tab rows that lead to an editing tab (and the Author section title in author-rights.css).
+   The hover/focus highlight is a pseudo-element wider than the row so it overflows without shifting layout. */
+#exif-data li.exif-editable, #exif-data li.exif-has-menu, #exif-data .exif-author-title { position: relative; isolation: isolate; }
 #exif-data li.exif-editable { cursor: pointer; }
 #exif-data li.exif-has-menu { cursor: default; }
-#exif-data li.exif-editable::before, #exif-data li.exif-has-menu::before { content: ""; position: absolute; z-index: -1; inset: -0.2rem -0.4rem; border-radius: 4px; pointer-events: none; }
+#exif-data li.exif-editable::before, #exif-data li.exif-has-menu::before, #exif-data .exif-author-title::before { content: ""; position: absolute; z-index: -1; inset: -0.2rem -0.4rem; border-radius: var(--radius-sm); pointer-events: none; }
 #exif-data li.exif-editable:hover::before, #exif-data li.exif-editable:focus-visible::before,
-#exif-data li.exif-has-menu:hover::before, #exif-data li.exif-has-menu:focus-visible::before { background: var(--control-bg); }
+#exif-data li.exif-has-menu:hover::before, #exif-data li.exif-has-menu:focus-visible::before,
+#exif-data .exif-author-title:not(.no-details):hover::before, #exif-data .exif-author-title:not(.no-details):focus-visible::before { background: var(--hover-surface); }
 #exif-data li.exif-editable:focus-visible, #exif-data li.exif-has-menu:focus-visible { outline: none; }
 .side-tab-pane { flex: 1 1 auto; min-height: 0; padding: 1rem; overflow-y: auto; }
 .side-tab-pane[hidden] { display: none; }
@@ -37,12 +35,11 @@
 .keyword-filter-mode[aria-pressed="true"] { background: color-mix(in srgb, var(--active-button) 35%, var(--control-bg)); border-color: var(--active-button); }
 .keyword-tree { list-style: none; flex: 1 1 auto; min-height: 0; overflow: auto; }
 .keyword-row { display: flex; align-items: center; gap: 0.3rem; min-width: 100%; width: max-content; padding: 0px 4px; border-radius: 4px; font-size: 0.78rem; line-height: 1.1; }
-.keyword-row:hover { background: var(--control-bg); }
+.keyword-row:hover { background: var(--hover-surface); }
 .keyword-row.keyword-root { color: var(--text-muted); font-weight: 600; }
 /* Mot-clé dont l'état a été modifié et pas encore écrit dans les fichiers */
 .keyword-row.pending { box-shadow: inset 2px 0 0 var(--pending-color); font-style: italic; }
-.keyword-toggle { flex: 0 0 1rem; width: 1rem; padding: 0; border: 0; background: transparent; color: var(--text-soft); font-size: 0.7rem; }
-.keyword-toggle:hover { background: transparent; color: var(--btn-text); }
+.keyword-toggle { flex: 0 0 1rem; width: 1rem; font-size: 0.7rem; }
 .keyword-name { white-space: nowrap; }
 .keyword-empty { padding: 0.5rem 0.25rem; color: var(--text-faint); font-size: 0.75rem; }
 
@@ -97,9 +94,9 @@
 .keyword-dialog p.dialog-scroll-list { max-height: 55vh; overflow-y: auto; padding-right: 0.25rem; }
 .keyword-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 /* Boutons colorés des questions d'écriture : écrire (bleu), écrire plus tard (orange), abandonner / quitter sans écrire (rouge) */
-.keyword-dialog-actions button.tone-blue { background: var(--accent); border-color: var(--accent); color: #fff; }
+.keyword-dialog-actions button.tone-blue { background: var(--accent); border-color: var(--accent); color: var(--accent-on); }
 .keyword-dialog-actions button.tone-orange { background: #e67e22; border-color: #e67e22; color: #fff; }
-.keyword-dialog-actions button.tone-red { background: #c0392b; border-color: #c0392b; color: #fff; }
+.keyword-dialog-actions button.tone-red { background: var(--danger-bg); border-color: var(--danger-bg); color: var(--danger-on); }
 .keyword-dialog-actions button.tone-blue:hover { filter: brightness(1.1); }
 .keyword-dialog-actions button.tone-orange:hover { filter: brightness(1.1); }
 .keyword-dialog-actions button.tone-red:hover { filter: brightness(1.15); }
@@ -109,15 +106,13 @@
 .failure-summary { color: var(--text-muted); font-size: 0.85rem; }
 .failure-pending-note { margin-top: 0.35rem; color: var(--pending-color); font-size: 0.8rem; }
 .failure-sidecar-banner { margin-top: 0.65rem; padding: 0.55rem 0.7rem; border: 1px solid color-mix(in srgb, var(--pending-color) 55%, var(--border)); border-radius: 4px; background: color-mix(in srgb, var(--pending-color) 10%, var(--row-bg)); color: var(--text-strong); font-size: 0.78rem; line-height: 1.4; }
-.failure-list { max-height: 50vh; margin-top: 0.75rem; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--control-border); border-radius: 4px; background: var(--row-bg); }
+.failure-list { max-height: 50vh; margin-top: 0.75rem; padding: 0; overflow-y: auto; }
 .failure-item { padding: 0.45rem 0.65rem; font-size: 0.78rem; }
-.failure-item + .failure-item { border-top: 1px solid var(--separator); }
 .failure-item-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .failure-name { color: var(--text-strong); overflow-wrap: anywhere; }
 .failure-sidecar-btn { flex: 0 0 auto; padding: 0.15rem 0.5rem; font-size: 0.72rem; }
 .failure-error { margin-top: 0.2rem; color: var(--danger-text); overflow-wrap: anywhere; }
 .failure-path { margin-top: 0.15rem; color: var(--text-faint); font-size: 0.72rem; overflow-wrap: anywhere; user-select: text; }
-.failure-pager { display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin-top: 0.5rem; }
 .failure-note { margin-top: 0.6rem; color: var(--text-muted); font-size: 0.78rem; }
 
 /* Pastille du filtre « fichiers en échec » */
@@ -127,14 +122,14 @@
 /* Fenêtre de saisie du nom d'un mot-clé */
 .keyword-dialog .keyword-input-wrap { margin-top: 0.75rem; }
 .keyword-dialog-input { font-size: 0.85rem; }
-.keyword-dialog-error { min-height: 1.2em; margin: 0.35rem 0 0; color: #e07a75; font-size: 0.78rem; }
+.keyword-dialog-error { min-height: 1.2em; margin: 0.35rem 0 0; color: var(--danger-text); font-size: 0.78rem; }
 
 /* Paramètres : liste ordonnable de la priorité de lecture des formats hiérarchiques */
 /* Tableau à hauteur fixe de 6 lignes : changer de type de métadonnée ne décale pas le reste de la fenêtre. */
 .keyword-format-order { --format-row-height: 2.1rem; list-style: none; display: flex; flex-direction: column; box-sizing: content-box; height: calc(6 * var(--format-row-height)); margin: 0.6rem 0 0; padding: 0; overflow-y: auto; border-top: 1px solid var(--separator); }
 .keyword-format-item { display: flex; align-items: center; gap: 0.5rem; box-sizing: border-box; height: var(--format-row-height); flex: 0 0 var(--format-row-height); padding: 0 0.4rem; border-bottom: 1px solid var(--separator); background: transparent; }
 .keyword-format-item:hover { background: var(--row-bg); }
-.keyword-format-item.dragging { background: var(--row-bg); box-shadow: inset 2px 0 0 var(--active-button); }
+.keyword-format-item.dragging { background: var(--row-bg); }
 .keyword-format-handle { flex: 0 0 auto; cursor: grab; touch-action: none; color: var(--text-faint); user-select: none; }
 .keyword-format-item.dragging .keyword-format-handle { cursor: grabbing; }
 .keyword-format-rank { flex: 0 0 auto; min-width: 1.2rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
@@ -152,5 +147,5 @@
 .keyword-format-static { padding-left: 1.6rem; }
 /* Flèches discrètes, sans cadre ni fond : elles ne s'accentuent qu'au survol. */
 .keyword-format-move { flex: 0 0 auto; width: 1.5rem; height: 1.5rem; padding: 0; font-size: 0.75rem; line-height: 1; color: var(--text-faint); background: transparent; border: none; border-radius: 4px; }
-.keyword-format-move:hover:not(:disabled) { color: var(--text-strong); background: var(--control-bg); }
+.keyword-format-move:hover:not(:disabled) { color: var(--text-strong); background: var(--hover-surface); }
 .keyword-format-move:disabled { opacity: 0.3; cursor: default; }

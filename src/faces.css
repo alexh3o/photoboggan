@@ -3,33 +3,7 @@
 /* Éléments masqués par l'attribut hidden, même quand leur classe fixe un display */
 .persons-section[hidden], #filter-group-persons[hidden], .face-overlay[hidden], .persons-list[hidden], .persons-empty[hidden] { display: none !important; }
 
-/* Titres repliables (Dossiers, Personnes) : le bouton occupe le titre, chevron à gauche */
-.sidebar-block-title { display: flex; align-items: center; }
-.sidebar-block-toggle { display: flex; align-items: center; gap: 0.3rem; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
-.sidebar-block-toggle:hover { background: transparent; color: var(--text-muted); }
-.sidebar-block-chevron { width: 0.7rem; font-size: 0.7rem; }
-.sidebar-block-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.sidebar-block-header .sidebar-block-title { margin-bottom: 0; margin-right: auto; } /* the tools (search, "+", sort) stay at the right whatever their number */
-/* Dossiers : le titre est dans un en-tête comme celui des Albums (la loupe de recherche y est posée), qui garde la place de l'ancien titre seul */
-#folders-header { flex: 0 0 auto; margin-bottom: 0.25rem; }
-
-/* Outils discrets de la ligne de titre d'un bloc (loupe de recherche, "+" des Albums) : même cadre, mêmes dimensions et même survol ; invisibles tant que
-   la ligne n'est pas survolée, sauf au focus clavier (ils restent dans l'ordre de tabulation). */
-.sidebar-block-tool { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 1.5rem; min-height: 1.5rem; padding: 0; border: 1px solid var(--separator); border-radius: 4px; background: transparent; color: var(--text-dim); font-size: 1rem; line-height: 1; cursor: pointer; opacity: 0; transition: opacity 0.12s; }
-.sidebar-block-tool[hidden] { display: none; }
-.sidebar-block-header:hover .sidebar-block-tool, .sidebar-block-tool:focus-visible { opacity: 1; }
-.sidebar-block-tool:hover, .sidebar-block-tool:focus-visible { background: var(--control-bg); color: var(--text-strong); outline: none; }
-
-/* Recherche rapide (sidebar-search.js) : le champ s'étend à gauche des outils, entre le titre et eux, sans jamais passer sur le titre (min-width: 0).
-   La croix à son extrémité droite ferme la recherche. */
-.sidebar-search { position: relative; flex: 1 1 0; min-width: 0; transform-origin: right center; animation: sidebar-search-open 0.12s ease-out; }
-.sidebar-search[hidden] { display: none; }
-@keyframes sidebar-search-open { from { opacity: 0; transform: scaleX(0.4); } to { opacity: 1; transform: none; } }
-.sidebar-search-input { width: 100%; min-height: 1.5rem; padding: 0 1.5rem 0 0.5rem; border: 1px solid var(--control-border); border-radius: 4px; background: var(--control-bg); color: var(--text-strong); font-size: var(--side-row-size); user-select: text; }
-.sidebar-search-input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
-.sidebar-search-clear { position: absolute; top: 0; right: 0; width: 1.5rem; height: 100%; padding: 0; border: 0; border-radius: 0 4px 4px 0; background: transparent; color: var(--text-dim); font-size: 1rem; line-height: 1; }
-.sidebar-search-clear:hover, .sidebar-search-clear:focus-visible { background: transparent; color: var(--text-strong); }
-.sidebar-search-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Sidebar collapsible headers, tools, and quick search live in styles.css so Folders, Albums, and People share them. */
 
 /* Section Personnes */
 .persons-section { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 7rem; margin-top: var(--side-block-gap); padding-top: 0.75rem; border-top: 1px solid var(--separator); }
@@ -38,14 +12,14 @@
 .persons-section .sidebar-block-header { margin-bottom: 0.5rem; }
 /* Bouton de tri : cible d'au moins 1,5 rem de haut */
 .persons-sort { min-height: 1.5rem; padding: 0 0.5rem; border: 1px solid var(--separator); border-radius: 4px; background: transparent; color: var(--text-dim); font-size: var(--side-meta-size); }
-.persons-sort:hover { background: var(--control-bg); }
+.persons-sort:hover { background: var(--hover-surface); }
 /* Liste : cinq personnes environ avant de défiler (le reste de la hauteur revient aux dossiers) ; elle se réduit aussi avant que le bloc ne passe sous 7 rem (titre + deux personnes) */
 .persons-list { list-style: none; flex: 1 1 auto; min-height: 0; max-height: 10.5rem; overflow-y: auto; }
 .persons-empty { color: var(--text-dim); font-size: var(--side-meta-size); }
 /* Ligne de personne : 2 rem de haut, comme une ligne de dossier (avatar de 1,75 rem + 0,125 rem de marge en haut et en bas) */
 .person-item { box-sizing: border-box; display: flex; align-items: center; gap: 0.5rem; min-height: var(--side-row-height); padding: 0.125rem 0.65rem; margin-bottom: 0.125rem; border-radius: 4px; cursor: pointer; font-size: var(--side-row-size); }
-.person-item:hover { background: var(--control-bg); }
-.person-item.active { background: color-mix(in srgb, var(--active-button) 50%, transparent); box-shadow: inset 3px 0 0 var(--accent); font-weight: bold; }
+.person-item:hover { background: var(--hover-surface); }
+.person-item.active { background: var(--row-active-bg); box-shadow: inset 3px 0 0 var(--accent); font-weight: bold; }
 .person-avatar { flex: 0 0 1.75rem; width: 1.75rem; height: 1.75rem; border-radius: 50%; background-color: var(--control-bg); background-repeat: no-repeat; }
 .person-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .person-count { color: var(--text-dim); font-size: var(--side-meta-size); }
@@ -56,13 +30,8 @@
 button.filter-tag.tag-person:hover { background: var(--tag-person-hover); }
 #filter-body-persons input { width: 100%; }
 
-/* Paramètres > Visages : réglages de détection, fichiers du modèle */
+/* Settings > Faces: detection settings (offline model instructions share .model-offline / .model-files in settings-modal.css) */
 .face-detection-settings[hidden], #btn-face-model-download[hidden], #btn-face-model-import[hidden] { display: none !important; }
-.face-model-offline { margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted); }
-.face-model-offline summary { cursor: pointer; }
-.face-model-files { list-style: none; margin-top: 0.4rem; }
-.face-model-files li { display: flex; flex-direction: column; gap: 0.1rem; margin-bottom: 0.5rem; }
-.face-model-files code { font-size: 0.65rem; overflow-wrap: anywhere; user-select: text; }
 /* Fenêtre de lancement d'un scan */
 .face-scan-card .settings-row { margin-top: 0.4rem; }
 .face-scan-question { font-weight: bold; }
@@ -84,8 +53,8 @@ button.filter-tag.tag-person:hover { background: var(--tag-person-hover); }
 /* Pastille de statut : contour à la couleur du statut ; remplie de cette couleur quand le statut est affiché. */
 .faces-status-chip { padding: 0.125rem 0.5rem; border-radius: 1rem; font-size: var(--face-chip-font-size); border-color: var(--face-status-color); opacity: 0.55; }
 .faces-status-chip.active { opacity: 1; background: var(--face-status-color); border-color: var(--face-status-color); color: #fff; }
-/* Pastilles d'origine actives : sans couleur de statut, leur fond reste celui de la barre ; le texte blanc y disparaît en thème clair */
-:root[data-theme="light"] .faces-origin-chip.active { color: #1a1a1a; }
+/* Active origin chips have no status color, so their text adapts per theme via --face-origin-active-text (tokens.css) */
+.faces-origin-chip.active { color: var(--face-origin-active-text); }
 /* Pastilles d'un même filtre (statuts, origines) : collées en un seul bloc, seuls les coins extérieurs arrondis. Le bloc reste d'un seul tenant
    tant que la place le permet ; trop étroit, il passe à la ligne en entier avant de se couper. */
 .faces-status-filters { gap: 0; }
@@ -240,10 +209,10 @@ body.face-drawing #fullscreen-view, body.face-drawing #fullscreen-view *, body.f
 .faces-separator-sticky.level-1 { z-index: 4; }
 /* Bouton « Regrouper les inconnus » dans le titre « Visages inconnus » */
 .faces-cluster-button { flex: none; margin-left: 0.6rem; padding: 0.1rem 0.6rem; font-size: 0.75rem; line-height: 1.2; cursor: pointer; }
-.faces-cluster-button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.faces-cluster-button.active { background: var(--accent); border-color: var(--accent); color: var(--accent-on); }
 
-/* Barre d'actions flottante (faces-grid.js) : en bas de la vue, visible seulement avec une sélection. Boutons d'icône (infobulle + libellé pour les lecteurs d'écran). */
-.faces-action-bar { position: absolute; left: 50%; bottom: 1rem; z-index: 5; transform: translateX(-50%); display: flex; align-items: center; gap: 0.3rem; max-width: calc(100% - 2rem); padding: 0.4rem 0.5rem 0.4rem 0.9rem; background: var(--card-bg); border: 1px solid var(--control-border); border-radius: 0.75rem; box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.45); }
+/* Floating action bar (faces-grid.js): border, radius, and shadow shared with .marking-bar in styles.css */
+.faces-action-bar { position: absolute; left: 50%; bottom: 1rem; z-index: 5; transform: translateX(-50%); display: flex; align-items: center; gap: 0.3rem; max-width: calc(100% - 2rem); padding: 0.4rem 0.5rem 0.4rem 0.9rem; background: var(--card-bg); }
 .faces-action-bar[hidden] { display: none; }
 .faces-selection-label { margin-right: 0.4rem; color: var(--text-muted); font-size: 0.8rem; white-space: nowrap; }
 .faces-action-bar { flex-wrap: wrap; justify-content: center; }
@@ -252,11 +221,10 @@ body.face-drawing #fullscreen-view, body.face-drawing #fullscreen-view *, body.f
 .faces-action-label.struck { text-decoration: line-through; }
 .faces-action-bar button svg { width: 1.2rem; height: 1.2rem; }
 .faces-action-bar button:disabled { opacity: 0.35; cursor: default; }
-.faces-action-separator { align-self: stretch; width: 1px; margin: 0.25rem 0.2rem; background: var(--separator); }
-/* Couleurs d'icône : valider en vert (comme le statut Confirmé), refus en rouge, le reste neutre */
-#btn-faces-confirm:not(:disabled), #btn-faces-confirm:not(:disabled):hover { color: var(--face-color-confirmed); }
+.faces-action-separator { margin: 0.25rem 0.2rem; }
+/* Icon colors: confirm uses --success-color (adapts in light theme), reject uses --danger-text */
+#btn-faces-confirm:not(:disabled), #btn-faces-confirm:not(:disabled):hover { color: var(--success-color); }
 #btn-faces-not-face:not(:disabled) { color: var(--danger-text); }
-:root[data-theme="light"] #btn-faces-confirm:not(:disabled), :root[data-theme="light"] #btn-faces-confirm:not(:disabled):hover { color: #1e7e4a; }
 
 /* Barre d'actions verticale (faces-grid.js : plus de 5 vignettes en largeur) : à droite, le haut aligné avec la dernière vignette sélectionnée (top posé par
    faces-grid.js) ; la grille lui réserve une marge de sa largeur. */

@@ -2,14 +2,8 @@
 body.no-semantic .semantic-only { display: none !important; }
 body:not(.no-semantic) .no-semantic-only { display: none !important; }
 
-/* Settings > Content search */
+/* Settings > Content search (offline model instructions share .model-offline / .model-files in settings-modal.css) */
 .semantic-settings[hidden], #btn-semantic-model-download[hidden], #btn-semantic-model-import[hidden] { display: none !important; }
-
-.semantic-model-offline { margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted); }
-.semantic-model-offline summary { cursor: pointer; }
-.semantic-model-files { list-style: none; margin-top: 0.4rem; }
-.semantic-model-files li { display: flex; flex-direction: column; gap: 0.1rem; margin-bottom: 0.5rem; }
-.semantic-model-files code { font-size: 0.65rem; overflow-wrap: anywhere; user-select: text; }
 
 /* Toolbar field "Search by content" (semantic.js): rem for sizes, thin borders in px */
 .semantic-search { position: relative; display: flex; align-items: center; align-self: stretch; gap: 0.4rem; padding: 0 0.3rem 0 0.6rem; min-width: 0; background: var(--control-bg); border: 1px solid var(--control-border); border-radius: 4px; }
@@ -23,13 +17,11 @@ body:not(.no-semantic) .no-semantic-only { display: none !important; }
 .semantic-spinner[hidden] { display: none; }
 @keyframes semantic-spin { to { transform: rotate(360deg); } }
 
-/* Results banner (main.js, "CONTENT SEARCH RESULTS"): sticky at the top of the grid, like the duplicates banner */
-.semantic-banner { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 0.35rem; padding: 0.4rem 0.75rem; background: var(--control-bg); color: var(--text-strong); border-bottom: 1px solid var(--control-border); font-size: 0.8rem; }
-.semantic-banner[hidden] { display: none; }
+/* Results banner (main.js, "CONTENT SEARCH RESULTS"): inherits base rules from .grid-banner / .grid-banner-text (styles.css). */
+.semantic-banner { flex-direction: column; align-items: stretch; gap: 0.35rem; }
 .semantic-banner-row { display: flex; align-items: center; gap: 0.75rem; }
 .semantic-banner-row[hidden] { display: none; }
 .semantic-close, .semantic-analyse { flex: 0 0 auto; padding: 0.32rem 0.7rem; font-size: 0.8rem; }
-.semantic-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
 .semantic-relevance { flex: 0 0 auto; display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); }
 .semantic-relevance[hidden] { display: none; }
 .semantic-relevance input { width: 8rem; accent-color: var(--accent); }

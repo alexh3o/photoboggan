@@ -160,7 +160,7 @@ function listRow(name, countText, share, { rank = '', path = '', swatch = '', ti
   if (title) row.title = title;
   const label = span('stats-rank-label');
   const nameLine = span('stats-rank-name');
-  if (swatch) nameLine.append(span(`stats-swatch ${swatch}`));
+  if (swatch) nameLine.append(span(`stats-swatch flag-${swatch}`));
   nameLine.append(name);
   label.append(nameLine);
   if (path) label.append(span('stats-rank-path', path));

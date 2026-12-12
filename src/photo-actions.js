@@ -1335,7 +1335,7 @@ export function showIntegrityReport(report, stopped = false) {
   modal.body.append(verdict, summary, ...notes);
 
   if (suspects.length) {
-    const list = makeElement('ul', 'integrity-list');
+    const list = makeElement('ul', 'ui-list-box integrity-list');
     const rows = document.createDocumentFragment();
     for (const suspect of suspects) {
       const row = makeElement('li', 'integrity-row');

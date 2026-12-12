@@ -6,6 +6,4 @@
 button.filter-tag.tag-format:hover { background: var(--tag-format-hover); }
 
 #format-filter-input { width: 100%; min-width: 0; box-sizing: border-box; }
-#format-filter-input.invalid { border-color: #e74c3c; }
-.format-error { margin-top: 0.2rem; color: var(--danger-text); font-size: 0.7rem; }
-.format-error:empty { display: none; }
+.format-error { margin-top: 0.2rem; }

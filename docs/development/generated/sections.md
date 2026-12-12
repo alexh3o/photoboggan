@@ -152,38 +152,38 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1357–L1630 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1631–L1802 | 172 | Open, close, and refresh API |
 
-## src/main.js (7583 lines)
+## src/main.js (7584 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L692–L732 | 41 | SYNCHRONISATION « PARESSEUSE » AVEC LE DISQUE |
-| L733–L916 | 184 | CHARGEMENT PHOTOS & DOSSIERS |
-| L917–L1374 | 458 | PAGINATION DE LA GRILLE |
-| L1375–L2302 | 928 | ALBUMS INTELLIGENTS : ÉTAT DES FILTRES ENREGISTRÉ (voir albums-panel.js) |
-| L2303–L2406 | 104 | VIEW SNAPSHOTS & RESULTS NAVIGATION |
-| L2407–L2811 | 405 | VIRTUAL SCROLLING |
-| L2812–L2877 | 66 | NAVIGATION (GRID & FULLSCREEN) |
-| L2878–L3961 | 1084 | SELECTION MULTIPLE |
-| L3962–L4116 | 155 | LOSSLESS ROTATION (orientation.rs) |
-| L4117–L4478 | 362 | Keyboard shortcuts Memo |
-| L4479–L4483 | 5 | MODALE PARAMÈTRES |
-| L4484–L4597 | 114 | MODALE PARAMÈTRES (Gestion des dossiers) |
-| L4598–L4655 | 58 | MODALE À PROPOS (ouverte depuis les Paramètres) |
-| L4656–L4711 | 56 | MODALE Guide (ouverte depuis les Paramètres) |
-| L4712–L4831 | 120 | BOUTONS VUES & SIDEBAR |
-| L4832–L4947 | 116 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
-| L4948–L5752 | 805 | TRI DES MINIATURES |
-| L5753–L6114 | 362 | MARQUAGE (note et couleur de la sélection) |
-| L6115–L6274 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
-| L6275–L6294 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
-| L6295–L6338 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
-| L6339–L6344 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
-| L6345–L7071 | 727 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
-| L7072–L7098 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
-| L7099–L7124 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L7125–L7313 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L7314–L7524 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L7525–L7583 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L693–L733 | 41 | SYNCHRONISATION « PARESSEUSE » AVEC LE DISQUE |
+| L734–L917 | 184 | CHARGEMENT PHOTOS & DOSSIERS |
+| L918–L1375 | 458 | PAGINATION DE LA GRILLE |
+| L1376–L2303 | 928 | ALBUMS INTELLIGENTS : ÉTAT DES FILTRES ENREGISTRÉ (voir albums-panel.js) |
+| L2304–L2407 | 104 | VIEW SNAPSHOTS & RESULTS NAVIGATION |
+| L2408–L2812 | 405 | VIRTUAL SCROLLING |
+| L2813–L2878 | 66 | NAVIGATION (GRID & FULLSCREEN) |
+| L2879–L3962 | 1084 | SELECTION MULTIPLE |
+| L3963–L4117 | 155 | LOSSLESS ROTATION (orientation.rs) |
+| L4118–L4479 | 362 | Keyboard shortcuts Memo |
+| L4480–L4484 | 5 | MODALE PARAMÈTRES |
+| L4485–L4598 | 114 | MODALE PARAMÈTRES (Gestion des dossiers) |
+| L4599–L4656 | 58 | MODALE À PROPOS (ouverte depuis les Paramètres) |
+| L4657–L4712 | 56 | MODALE Guide (ouverte depuis les Paramètres) |
+| L4713–L4832 | 120 | BOUTONS VUES & SIDEBAR |
+| L4833–L4948 | 116 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
+| L4949–L5753 | 805 | TRI DES MINIATURES |
+| L5754–L6115 | 362 | MARQUAGE (note et couleur de la sélection) |
+| L6116–L6275 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
+| L6276–L6295 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
+| L6296–L6339 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
+| L6340–L6345 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
+| L6346–L7072 | 727 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
+| L7073–L7099 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
+| L7100–L7125 | 26 | FIND THE RAW (find-raw-mode.js) |
+| L7126–L7314 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L7315–L7525 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L7526–L7584 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 

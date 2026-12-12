@@ -6,6 +6,4 @@
 button.filter-tag.tag-author:hover { background: var(--tag-author-hover); }
 
 #author-filter-input { width: 100%; min-width: 0; box-sizing: border-box; }
-#author-filter-input.invalid { border-color: #e74c3c; }
-.author-error { margin-top: 0.2rem; color: var(--danger-text); font-size: 0.7rem; }
-.author-error:empty { display: none; }
+.author-error { margin-top: 0.2rem; }

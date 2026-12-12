@@ -589,7 +589,7 @@ export function openSetupWizard() {
         const li = el('li', 'settings-folder-item');
         const pathSpan = el('span', 'settings-folder-path', folder.path);
         pathSpan.title = folder.path;
-        const remove = el('button', 'btn-remove-folder', t('Remove'));
+        const remove = el('button', 'btn-danger-subtle btn-compact', t('Remove'));
         remove.type = 'button';
         remove.addEventListener('click', () => host.removeFolder(folder));
         li.append(pathSpan, remove);

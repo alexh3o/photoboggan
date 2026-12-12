@@ -554,7 +554,7 @@ function failureListDialog({ title, summary, pendingNote = '', failures, notes =
     }
 
     const list = document.createElement('ul');
-    list.className = 'failure-list';
+    list.className = 'ui-list-box failure-list';
     card.append(list);
 
     let page = 0;
@@ -605,19 +605,19 @@ function failureListDialog({ title, summary, pendingNote = '', failures, notes =
 
     if (paged) {
       const pager = document.createElement('div');
-      pager.className = 'failure-pager';
+      pager.className = 'ui-pager';
       prevBtn = document.createElement('button');
       prevBtn.type = 'button';
-      prevBtn.className = 'batch-page-button';
+      prevBtn.className = 'ui-pager-btn';
       prevBtn.textContent = '‹';
       prevBtn.title = t('Previous page');
       prevBtn.setAttribute('aria-label', prevBtn.title);
       prevBtn.addEventListener('click', () => { if (page > 0) { page -= 1; renderPage(); } });
       pageLabel = document.createElement('span');
-      pageLabel.className = 'batch-page-label';
+      pageLabel.className = 'ui-pager-label';
       nextBtn = document.createElement('button');
       nextBtn.type = 'button';
-      nextBtn.className = 'batch-page-button';
+      nextBtn.className = 'ui-pager-btn';
       nextBtn.textContent = '›';
       nextBtn.title = t('Next page');
       nextBtn.setAttribute('aria-label', nextBtn.title);

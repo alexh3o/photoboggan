@@ -2,10 +2,9 @@
    rights-presets.js: preset line and presets window). */
 
 /* --- Info tab: section title (the whole row folds / unfolds) and author and rights rows --- */
-#exif-data .exif-author-title { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; cursor: pointer; user-select: none; }
-/* Same hover highlight as the editable rows (keywords.css): a pseudo-element wider than the row. It starts under the separator line, so the line keeps the width of the other section titles. */
-#exif-data .exif-author-title::before { content: ""; position: absolute; z-index: -1; inset: 0 -0.4rem -0.2rem; border-radius: 0 0 4px 4px; pointer-events: none; }
-#exif-data .exif-author-title:not(.no-details):hover::before, #exif-data .exif-author-title:not(.no-details):focus-visible::before { background: var(--control-bg); }
+#exif-data .exif-author-title { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; cursor: pointer; user-select: none; }
+/* Shares the base pseudo-element highlight with editable Info rows (keywords.css); starts under the separator line so the line keeps full width. */
+#exif-data .exif-author-title::before { inset: 0 -0.4rem -0.2rem; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 /* Nothing to unfold (no copyright, credit, usage terms or e-mail): plain heading, no chevron. The chevron keeps its room, so the title does not move. */
 #exif-data .exif-author-title.no-details { cursor: default; }
 .exif-author-title.no-details .exif-author-chevron { visibility: hidden; }
@@ -19,7 +18,7 @@
 
 /* --- Description tab: author and rights --- */
 /* Column of labels and fields: same rhythm as the title / description block above (gap, plus the top margin of `.description-field`). */
-.description-rights { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--border-color, rgba(128, 128, 128, 0.35)); }
+.description-rights { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
 .rights-preset-line { display: flex; align-items: center; gap: 0.3rem; }
 .rights-preset-field { flex: 1; min-width: 0; }
 .rights-preset-field .description-input { width: 100%; box-sizing: border-box; }
@@ -38,4 +37,4 @@
   flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   background: none; border: none; color: inherit; font: inherit; padding: 0.25rem 0.4rem; cursor: pointer; border-radius: 4px;
 }
-.rights-preset-name:hover, .rights-preset-name:focus-visible { background: rgba(128, 128, 128, 0.2); }
+.rights-preset-name:hover, .rights-preset-name:focus-visible { background: var(--hover-bg); }

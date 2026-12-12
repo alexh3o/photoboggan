@@ -7,30 +7,15 @@
   position: relative;
 }
 .import-detected-btn.active,
-.import-segmented button[aria-pressed="true"],
-.import-view-switch button.active,
 .import-report-tabs button.active {
   background: var(--active-button);
   border-color: var(--active-button);
   color: var(--active-button-text);
 }
+/* Base badge pill styles are shared with .tasks-count-badge in styles.css */
 .import-detected-badge {
-  position: absolute;
-  top: 0;
-  right: -4px;
-  min-width: 1rem;
-  height: 1rem;
-  padding: 0 4px;
-  box-sizing: border-box;
-  border-radius: 0.5rem;
-  background: var(--accent);
   color: var(--active-button-text);
   font-size: var(--side-meta-size);
-  font-weight: 600;
-  line-height: 1rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
 }
 .import-detected-badge.is-dot {
   top: 2px;
@@ -75,7 +60,7 @@
   --import-dest-min: 17.5rem;
   --import-preview-min: 14rem;
   --import-preview-max: 40vw;
-  --import-control-h: 2rem;
+  --import-control-h: var(--control-height);
   --import-toolbar-control-h: var(--import-control-h);
   flex: 1 1 auto;
   min-width: 0;
@@ -181,14 +166,7 @@
   justify-content: space-between;
   gap: 0.4rem;
 }
-/* Same style as the block titles of the main sidebar (.sidebar-section h3); the 0.5rem gap of .import-block replaces its margin-bottom */
-.import-block-title {
-  font-size: var(--side-title-size);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
+/* Block titles inherit uppercase heading styles from styles.css (.sidebar-section h3, .import-block-title). */
 
 /* Media type pill and eject button, right under the "Source" title; the row disappears while both are hidden (no source) */
 .import-media-row {
@@ -234,7 +212,7 @@
   cursor: pointer;
 }
 .import-tree-tool:hover {
-  background: var(--control-hover);
+  background: var(--hover-bg);
   color: var(--text-strong);
 }
 .import-tree-tool[aria-pressed="true"] {
@@ -245,18 +223,12 @@
   flex: 0 0 auto;
   width: 1rem;
   height: 1rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-dim);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: var(--side-meta-size);
   line-height: 1;
-  cursor: pointer;
 }
-.import-folder-chevron:hover { background: transparent; color: var(--text-strong); }
 .import-folder-chevron.leaf { visibility: hidden; pointer-events: none; }
 .import-note {
   margin: 0;
@@ -286,7 +258,7 @@
   color: var(--text-light);
   user-select: none;
 }
-.import-folder-item:hover { background: var(--control-hover); }
+.import-folder-item:hover { background: var(--hover-bg); }
 .import-folder-item.active {
   background: color-mix(in srgb, var(--active-button) 28%, transparent);
   color: var(--text-strong);
@@ -387,26 +359,17 @@
   font-size: var(--text-size-base);
   color: var(--text-muted);
 }
+/* Segmented selection strip inherits from .segmented-control (styles.css). */
 .import-segmented {
-  display: inline-flex;
-  border-radius: 4px;
-  overflow: hidden;
   height: var(--import-toolbar-control-h);
   box-sizing: border-box;
 }
-.import-segmented button {
-  border-radius: 0;
-  margin: 0;
+.import-segmented > button {
   padding: 0 0.65rem;
   height: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-.import-segmented button + button { border-left-width: 0; }
-.import-segmented button:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 .import-view-controls {
   display: flex;
@@ -429,15 +392,12 @@
   border-radius: 4px;
   padding: 0 0.45rem;
 }
+/* View mode switch inherits from .segmented-control (styles.css). */
 .import-view-switch {
-  display: inline-flex;
-  border: 1px solid var(--control-border);
-  border-radius: 4px;
-  overflow: hidden;
   height: var(--import-toolbar-control-h);
   box-sizing: border-box;
 }
-.import-view-switch button { display: flex; align-items: center; gap: 1rem; }
+.import-view-switch > button { display: flex; align-items: center; gap: 1rem; height: 100%; }
 .import-sort-btn {
   padding: 0 0.55rem;
   white-space: nowrap;
@@ -502,7 +462,7 @@
   overflow: hidden;
   white-space: nowrap;
 }
-.import-col-header:hover { background: var(--control-hover); color: var(--text-strong); }
+.import-col-header:hover { background: var(--hover-bg); color: var(--text-strong); }
 .import-col-header.sorted { color: var(--text-strong); }
 .import-col-header.col-sel { flex: 0 0 var(--imp-col-sel); justify-content: center; }
 .import-col-header.col-ext { flex: 0 0 var(--imp-col-ext); }
@@ -517,10 +477,6 @@
 .import-files-empty {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
   margin: 0;
 }
 
@@ -539,9 +495,9 @@
   cursor: pointer;
   user-select: none;
 }
-.import-list-row:hover { background: var(--control-hover); }
+.import-list-row:hover { background: var(--hover-bg); }
 .import-list-row.active { box-shadow: inset 3px 0 0 var(--selected-border); }
-.import-list-row.selected { background: color-mix(in srgb, var(--selected-border) 18%, transparent); }
+.import-list-row.selected { background: var(--row-selected-bg); }
 .import-list-cell-sel {
   flex: 0 0 var(--imp-col-sel);
   display: inline-flex;
@@ -739,8 +695,8 @@
   align-items: center;
   justify-content: center;
 }
-/* Vertical rule between the two groups (same look as .faces-action-separator) */
-.import-dest-sep { flex: 0 0 1px; align-self: stretch; margin: 0.25rem auto; background: var(--separator); }
+/* Vertical rule between the two groups (shared base in styles.css) */
+.import-dest-sep { flex: 0 0 1px; margin: 0.25rem auto; }
 .import-privacy-warning {
   margin: 0;
   padding: 0.4rem 0.5rem;
@@ -820,7 +776,7 @@
   padding: 0.35rem 0.5rem;
   border-radius: 4px;
   background: var(--row-bg);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: var(--side-meta-size);
   word-break: break-all;
 }
