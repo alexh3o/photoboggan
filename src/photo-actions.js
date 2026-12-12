@@ -1646,6 +1646,20 @@ function buildFacesItem(scope, { source } = {}) {
   return buildSubmenuItem(t('Faces'), items);
 }
 
+// Plain submenu items for "Open with" so other menus (e.g. Info panel via openContextMenuAt) reuse the exact same program list and actions.
+export function getOpenWithSubmenuItems(targets) {
+  if (!targets?.length) return [];
+  const programs = loadPrograms(programSection(targets[0].path));
+  const items = programs.map((program, index) => ({
+    label: program.name,
+    shortcut: index === 0 ? 'O' : undefined,
+    onSelect: () => openWith(program.path, targets, program.name),
+  }));
+  if (programs.length) items.push({ separator: true });
+  items.push({ label: t('Choose…'), onSelect: () => chooseProgramAndOpen(targets) });
+  return items;
+}
+
 // « Ouvrir avec » : programmes de la section du fichier (Paramètres), dans leur ordre, puis toujours « Choisir… » en fin de liste.
 function buildOpenWithItem(targets, section) {
   const wrapper = document.createElement('div');
@@ -2192,6 +2206,8 @@ function onContextMenu(event) {
   if (target?.closest('#list-panel') && !target?.closest('.list-row')) return;
   // Import view folder tree and list headers open their own context menu (import-view.js).
   if (target?.closest('#import-folders-head, #import-folder-tree, #import-list-header')) return;
+  // Info tab rows: their own context menu is opened by main.js / file-dates.js (openContextMenuAt).
+  if (target?.closest('#exif-data')) return;
 
   // Arborescence des dossiers : menu propre aux dossiers (« Toutes les photos » n'en a pas, le menu du navigateur reste simplement masqué).
   const folderItem = target?.closest('#folder-tree .folder-tree-item');

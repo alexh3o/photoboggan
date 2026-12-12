@@ -13,7 +13,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `index.html` | 1914 |  |
 | `package.json` | 29 |  |
 | `README.md` | 237 |  |
-| `TODO.md` | 58 |  |
+| `TODO.md` | 61 |  |
 | `vite.config.js` | 15 |  |
 
 ## .github/workflows
@@ -37,7 +37,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `FEATURES.md` | 221 |  |
 | `SHORTCUTS.html` | 474 |  |
 | `SHORTCUTS.md` | 88 |  |
-| `USER_GUIDE.md` | 673 |  |
+| `USER_GUIDE.md` | 680 |  |
 
 ## docs/development
 
@@ -69,7 +69,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `ipc-commands.md` | 232 |  |
 | `module-deps.md` | 141 |  |
 | `sections.md` | 507 |  |
-| `symbols-js.md` | 2059 |  |
+| `symbols-js.md` | 2073 |  |
 | `symbols-rust.md` | 1880 |  |
 | `tests.md` | 669 |  |
 
@@ -126,7 +126,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `date-edit-engine.js` | 399 | Pure planning and calendar/timezone math for editing and shifting shooting dates. Zero DOM or Tauri imports so it can be unit-tested directly with Node. |
 | `date-edit.css` | 64 | DATE EDIT DIALOG (date-edit.js): 4 modes, common options, paginated before -> after preview. |
 | `date-edit.js` | 828 | Date Edit dialog: set fixed date, shift (manual or reference photo), initialize from OS file date, or adjust UTC timezone offset, with live paginated preview and session Undo. |
-| `date-filter.js` | 328 | Date filter of the Filters block (date taken, from the EXIF date): text field (YYYYMMDD or YYYYMMDD-YYYYMMDD), calendar pop-up (single day or range) and clear button, plus the helpers that turn the date of a photo into … |
+| `date-filter.js` | 333 | Date filter of the Filters block (date taken, from the EXIF date): text field (YYYYMMDD or YYYYMMDD-YYYYMMDD), calendar pop-up (single day or range) and clear button, plus the helpers that turn the date of a photo into … |
 | `defaults.jsonc` | 309 |  |
 | `description-panel.js` | 414 | Onglet Description du panneau de droite (touche D) : titre et description des photos sélectionnées. Comme pour les mots-clés, la saisie reste « en attente » jusqu'à « Appliquer », Ctrl+Entrée, le changement de sélection… |
 | `drag-drop.js` | 522 | Grid drag-scroll (with exponential inertia and click suppression) and photo drag-and-drop from the thumbnail grid onto the folder tree (including sticky pinned rows), manual albums, and the map, plus the queued folder m… |
@@ -139,7 +139,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `faces-grid.js` | 1385 | Vue Visages (lot 3) : grille virtuelle des visages des photos affichées, à la place de la grille des photos (spec §9.3). - Vignettes carrées découpées dans les miniatures en cache (CSS), regroupées : à valider (par pers… |
 | `faces-panel.js` | 2106 | Visages (lot 1, lecture seule) : réglage « Lire les données de visages » (Paramètres > Visages), section Personnes de la barre latérale, filtre « Personnes (&) » et zones de visage en plein écran (touche V). Les section… |
 | `faces.css` | 267 | Visages (faces-panel.js) : sections repliables de la barre latérale, section Personnes, filtre Personnes, zones en plein écran. |
-| `file-dates.js` | 78 | Info tab "Date taken" row: - hover tooltip showing OS file creation and modification dates (read on hover via `get_file_dates`); - live UTC timezone offset badge read on demand (`get_photo_date_offset`) and appended nex… |
+| `file-dates.js` | 114 | Info tab "Date taken" row: - hover tooltip showing OS file creation and modification dates (read on hover via `get_file_dates`) + click/right-click help; - live UTC timezone offset badge read on demand (`get_photo_date_… |
 | `file-kinds.js` | 16 | File kinds from the extension: RAW and video. Pure code: no state, no DOM. The extension lists themselves live in format-filters.js. Leaf module (imports nothing from main.js), so that modules such as photo-actions.js d… |
 | `filter-suggest.js` | 150 | Suggestion list of a filter field (keywords, people): same look and keys as the quick keyword input of the keyword panel (keywords-panel.js, keywords.css), opened below the field. Entries whose text contains the typed t… |
 | `filter-tags.js` | 58 | Étiquettes des filtres affichées sur les lignes repliées du bloc Filtres et dans ses badges : un texte coloré par type de filtre et, quand on sait comment le retirer, une petite croix qui l'efface d'un clic sans déplier… |
@@ -163,11 +163,11 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `info-author.js` | 196 | "Author and rights" section of the Info tab: the author of the active photo and, when unfolded, its copyright notice, credit, usage terms and the author's e-mail (see rights.rs and exif::Rights). - The section title (sa… |
 | `info-composite.js` | 318 | Pure single-pass summary of a multi-photo selection for the Info tab ("Selection (N)" mode). Zero IPC calls and zero tooltip frequency maps: everything is derived from the already-loaded `Photo` objects. |
 | `keywords-panel.js` | 1292 | Panneau latéral droit à onglets (Info / Mots-clés / Description) et onglet Mots-clés : arborescence hiérarchique éditable. Les mots-clés ne sont pas écrits dans les fichiers à chaque clic : les cases modifient un état «… |
-| `keywords.css` | 154 | PANNEAU DE DROITE À ONGLETS (Info / Mots-clés / Description), REDIMENSIONNABLE, ET ONGLETS MOTS-CLÉS ET DESCRIPTION : voir keywords-panel.js. Les couleurs viennent des variables de styles.css, pour suivre le thème clair… |
+| `keywords.css` | 157 | PANNEAU DE DROITE À ONGLETS (Info / Mots-clés / Description), REDIMENSIONNABLE, ET ONGLETS MOTS-CLÉS ET DESCRIPTION : voir keywords-panel.js. Les couleurs viennent des variables de styles.css, pour suivre le thème clair… |
 | `list-view.css` | 64 | List panel (list-view.js): sortable virtual table sharing the preview panel height with the preview stage. |
 | `list-view.js` | 1802 | List panel (toolbar "List" button / L key): virtualized, multi-column sortable, customizable table of the displayed photos. Shares `photos`, `selectedIndices`, `lastSelectedIndex`, and context menus with the grid. Zero … |
 | `location-panel.js` | 256 | Panneau Info, groupe « Lieu » : coordonnées GPS de la sélection (lues en base, jamais modifiées ; un clic les copie) et petite carte. Le cadenas après le titre indique un lieu privé (fermé) et ouvre la fenêtre des zones… |
-| `main.js` | 7194 |  |
+| `main.js` | 7583 |  |
 | `map-config.js` | 58 | Configuration des cartes (panneau Info, zones privées, future vue carte) : fournisseur de tuiles, styles, adresses et limites de zoom, réunis ici pour pouvoir changer de fournisseur sans toucher au reste. Le même hôte f… |
 | `map-mode.css` | 60 | Mode Carte (map-mode.js) : carte à côté de l'aperçu, qui partage avec lui la hauteur du panneau. |
 | `map-mode.js` | 516 | Mode Carte (bouton « Carte » de la barre du haut) : une carte à la place de l'aperçu (ou sous lui, les deux se partagent la hauteur) qui montre où sont les photos affichées et permet de géolocaliser la sélection. - Cart… |
@@ -180,7 +180,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `order-list.js` | 135 | Tableau ordonnable des Paramètres (onglet Métadonnées) : priorité de lecture des formats d'un type de métadonnée (mots-clés, titre, description, note, couleur). Plusieurs tableaux peuvent partager le même élément : seul… |
 | `orientation.js` | 23 | Orientation helpers of the lossless rotation (orientation.rs). Pure code: no state, no DOM. The webview turns an original it shows by its EXIF tag only. When the orientation that wins is an XMP one (internal writer, sid… |
 | `persons-view.js` | 211 | Vue Personnes (lot 5a) : une grosse vignette par personne, à la place de la grille des photos (bouton « Visages » de la barre du haut). - Vignette : le visage représentatif recadré depuis la photo d'origine, à la résolu… |
-| `photo-actions.js` | 2234 |  |
+| `photo-actions.js` | 2250 |  |
 | `place-search.js` | 68 | Recherche d'un lieu par son nom dans la barre du mode Carte (commande search_places, voir place_search.rs). Disponible seulement avec Internet (mode hors ligne désactivé) : en mode hors ligne le champ est absent. Lancée… |
 | `preview-zoom.js` | 729 | Preview panel (zoom, pan, compare mode up to 4 photos, sub-selection) and instant zoom (hold Z), plus the shared slot layout and zoom primitives reused by fullscreen. `main.js` wires host callbacks via `initPreviewZoom(… |
 | `privacy.css` | 46 | Photos privées (privacy.js) : bouclier du panneau Filtres, liste des ensembles et zone de réglage de Paramètres > Divers. |
@@ -203,13 +203,13 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `setup-wizard.css` | 79 | First-launch setup wizard modal (setup-wizard.js): sized in rem and themed with global tokens. |
 | `setup-wizard.js` | 681 | First-launch setup wizard: guides new users through language, Internet access, metadata, optional features, and watched folders. Reuses existing settings handlers, model downloads, private zones modal, and folder manage… |
 | `shooting-filters.css` | 22 | Filtres Matériel et Prise de vue (shooting-filters.js). Étiquettes : fond foncé et texte clair dans les deux thèmes, comme les autres. |
-| `shooting-filters.js` | 474 | Filtres « Matériel » (appareil photo, objectif) et « Prise de vue » (focale, vitesse, ouverture, ISO, flash) du panneau de filtres. Les valeurs viennent des champs déjà chargés avec chaque photo (manufacturer, camera_mo… |
+| `shooting-filters.js` | 513 | Filtres « Matériel » (appareil photo, objectif) et « Prise de vue » (focale, vitesse, ouverture, ISO, flash) du panneau de filtres. Les valeurs viennent des champs déjà chargés avec chaque photo (manufacturer, camera_mo… |
 | `sidebar-search.js` | 56 | Quick search field in the title row of a sidebar block (Folders, Albums). A magnifier button (shown when the title row is hovered, like the "+" of the Albums block) opens a text field that grows to the left of the butto… |
 | `slideshow.js` | 311 | Diaporama : un état du plein écran (pas un mode à part). Un minuteur fait passer le plein écran à la photo suivante ; tout le reste (chargement, préchargement, zoom, notes, Échap) est assuré par le plein écran lui-même.… |
 | `stats.css` | 356 | Collection statistics window (stats.js): filters on top, then data blocks separated by horizontal lines. |
 | `stats.js` | 666 | Collection statistics (window opened from Settings). Spec: dev_tools/Evolutions/feat stats.txt. Filters on top (camera, root folder and file format: multiple choices; period; granularity of the time chart), data blocks … |
 | `sticky-folders.js` | 36 | Sticky folders of the folder tree: which rows stay pinned at the top while the tree is scrolled. Pure code: no state, no DOM. The layer that draws the pinned rows (copies of the real rows, see "STICKY FOLDERS" in main.j… |
-| `styles.css` | 1280 | Fredoka Font (title, about) embedded : no connection to Google Fonts. latin & extended latin sets ; licence: SIL OFL 1.1 in assets/fonts/OFL.txt. |
+| `styles.css` | 1295 | Fredoka Font (title, about) embedded : no connection to Google Fonts. latin & extended latin sets ; licence: SIL OFL 1.1 in assets/fonts/OFL.txt. |
 | `task-queue.js` | 723 | Frontend task queue: sequential main lane (scans, integrity checks, file moves/copies/resizes/renames, keyword batches, model downloads, duplicate searches, updates, private maps) plus a parallel background lane (`seman… |
 | `timeline-scrubber.css` | 163 | Chronological timeline scrubber (timeline-scrubber.js): dedicated gutter beside #grid-view for date-sorted views. |
 | `timeline-scrubber.js` | 650 | Chronological timeline scrubber (Immich-style) in a dedicated gutter beside #grid-view. Active only for date-sorted views when enabled in Display Options (shortcut B). 100% frontend, zero IPC calls, and zero work when d… |
@@ -367,9 +367,9 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `en.json` | 2536 |  |
+| `en.json` | 2581 |  |
 | `es.json` | 2534 |  |
-| `fr.json` | 2536 |  |
+| `fr.json` | 2581 |  |
 
 ## webpage
 

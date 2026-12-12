@@ -152,7 +152,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L1357–L1630 | 274 | Columns picker menu (stays open until Esc or outside click) |
 | L1631–L1802 | 172 | Open, close, and refresh API |
 
-## src/main.js (7194 lines)
+## src/main.js (7583 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -163,27 +163,27 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L2303–L2406 | 104 | VIEW SNAPSHOTS & RESULTS NAVIGATION |
 | L2407–L2811 | 405 | VIRTUAL SCROLLING |
 | L2812–L2877 | 66 | NAVIGATION (GRID & FULLSCREEN) |
-| L2878–L3723 | 846 | SELECTION MULTIPLE |
-| L3724–L3878 | 155 | LOSSLESS ROTATION (orientation.rs) |
-| L3879–L4240 | 362 | Keyboard shortcuts Memo |
-| L4241–L4245 | 5 | MODALE PARAMÈTRES |
-| L4246–L4359 | 114 | MODALE PARAMÈTRES (Gestion des dossiers) |
-| L4360–L4417 | 58 | MODALE À PROPOS (ouverte depuis les Paramètres) |
-| L4418–L4473 | 56 | MODALE Guide (ouverte depuis les Paramètres) |
-| L4474–L4593 | 120 | BOUTONS VUES & SIDEBAR |
-| L4594–L4709 | 116 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
-| L4710–L5514 | 805 | TRI DES MINIATURES |
-| L5515–L5876 | 362 | MARQUAGE (note et couleur de la sélection) |
-| L5877–L6036 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
-| L6037–L6056 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
-| L6057–L6100 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
-| L6101–L6106 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
-| L6107–L6682 | 576 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
-| L6683–L6709 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
-| L6710–L6735 | 26 | FIND THE RAW (find-raw-mode.js) |
-| L6736–L6924 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
-| L6925–L7135 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
-| L7136–L7194 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
+| L2878–L3961 | 1084 | SELECTION MULTIPLE |
+| L3962–L4116 | 155 | LOSSLESS ROTATION (orientation.rs) |
+| L4117–L4478 | 362 | Keyboard shortcuts Memo |
+| L4479–L4483 | 5 | MODALE PARAMÈTRES |
+| L4484–L4597 | 114 | MODALE PARAMÈTRES (Gestion des dossiers) |
+| L4598–L4655 | 58 | MODALE À PROPOS (ouverte depuis les Paramètres) |
+| L4656–L4711 | 56 | MODALE Guide (ouverte depuis les Paramètres) |
+| L4712–L4831 | 120 | BOUTONS VUES & SIDEBAR |
+| L4832–L4947 | 116 | REDIMENSIONNEMENT DU PANNEAU LATÉRAL GAUCHE |
+| L4948–L5752 | 805 | TRI DES MINIATURES |
+| L5753–L6114 | 362 | MARQUAGE (note et couleur de la sélection) |
+| L6115–L6274 | 160 | FILE AND FOLDER OPERATIONS (delete, rename, path updates) |
+| L6275–L6294 | 20 | FILTRE LIEU : toutes les photos, seulement les géolocalisées, ou seulement les autres |
+| L6295–L6338 | 44 | CONTENT ANALYSIS FILTER: photos analysed by the content search, or not yet (never saved in smart albums) |
+| L6339–L6344 | 6 | FILTRE DE DATE (date de prise de vue EXIF) |
+| L6345–L7071 | 727 | MENU CONTEXTUEL DES MINIATURES (voir photo-actions.js) |
+| L7072–L7098 | 27 | CONTENT SEARCH RESULTS (semantic-results.js) |
+| L7099–L7124 | 26 | FIND THE RAW (find-raw-mode.js) |
+| L7125–L7313 | 189 | FEATURE VIEWS & MODULE INITIALIZATION |
+| L7314–L7524 | 211 | SYNCHRONISATION AVEC LES MODIFICATIONS EXTERNES (ajouts, éditions, métadonnées, suppressions) |
+| L7525–L7583 | 59 | EMPLACEMENT DES DONNÉES ET DU CACHE |
 
 ## src/map-mode.js (516 lines)
 
@@ -204,7 +204,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L242–L728 | 487 | Écriture dans les fichiers |
 | L729–L897 | 169 | Changement de sélection et fermeture de l'application |
 
-## src/photo-actions.js (2234 lines)
+## src/photo-actions.js (2250 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -214,8 +214,8 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L551–L739 | 189 | SUPPRIMER, COPIER VERS, OUVRIR AVEC |
 | L740–L1241 | 502 | REDIMENSIONNER PAR LOT |
 | L1242–L1376 | 135 | VÉRIFICATION D'INTÉGRITÉ (rapport final) |
-| L1377–L2095 | 719 | MENUS CONTEXTUELS (miniatures, aperçu, plein écran et arborescence des dossiers) |
-| L2096–L2234 | 139 | MENU DES CHAMPS DE SAISIE |
+| L1377–L2109 | 733 | MENUS CONTEXTUELS (miniatures, aperçu, plein écran et arborescence des dossiers) |
+| L2110–L2250 | 141 | MENU DES CHAMPS DE SAISIE |
 
 ## src/preview-zoom.js (729 lines)
 
@@ -268,7 +268,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 |---|---:|---|
 | L45–L161 | 117 | Photo -> keywords: the "Suggestions" block of the Keywords tab |
 
-## src/shooting-filters.js (474 lines)
+## src/shooting-filters.js (513 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
@@ -276,7 +276,7 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L69–L113 | 45 | Champs numériques : lecture dans la photo et comparaison |
 | L114–L155 | 42 | Matériel |
 | L156–L248 | 93 | État enregistré -> critères prêts à comparer |
-| L249–L474 | 226 | Interface |
+| L249–L513 | 265 | Interface |
 
 ## src/slideshow.js (311 lines)
 

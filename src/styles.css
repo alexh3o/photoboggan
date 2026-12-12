@@ -798,6 +798,21 @@ html[lang="en"] .exif-label::after { content: ":"; }
   margin-top: 0;
   white-space: nowrap;
 }
+.exif-section li .exif-exposure-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  margin-top: 0;
+}
+.exif-section li .exif-editable-part {
+  border-radius: 3px;
+  cursor: pointer;
+}
+.exif-section li .exif-editable-part:hover,
+.exif-section li .exif-editable-part:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
 .exif-section li .exif-exposure-group svg {
   width: 0.95em;
   height: 0.95em;

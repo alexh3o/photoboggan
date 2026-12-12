@@ -18,6 +18,11 @@ export function setDateFilter(next) {
   mainControl?.setFilter(next);
 }
 
+/** Sets the date filter text programmatically (updating the input, parsing, and re-filtering the grid). */
+export function setDateFilterText(text) {
+  mainControl?.setValue(text);
+}
+
 // Extracts the date and time from an EXIF text whatever the separator (« 2026:08:12 14:30:00 », « 2026-08-12 14:30:00 »…).
 // Returns a number YYYYMMDDHHmmss (time at 00:00:00 when missing), or null.
 export function extractTimeKey(text) {

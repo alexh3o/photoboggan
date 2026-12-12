@@ -8,7 +8,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { DEFAULTS, readBool, readChoice, readNumber, readStored } from './settings-defaults.js';
 import { APP_FONTS, APP_FONT_IDS, fontStack } from './app-fonts.js';
 import { LANGUAGES, getLanguage, setLanguage, applyTranslations, t, tp, labelWithColon, onLanguageChange, normalizeSearch } from './i18n.js';
-import { initPhotoActions, showPhotoInfo, copyPhotosTo, copyPhotosToClipboard, resizePhotos, confirmAndDelete, renamePhoto, revealInFileManager, openWithFirstProgram, confirmDialog, openContextMenuAt, showIntegrityReport } from './photo-actions.js';
+import { initPhotoActions, showPhotoInfo, copyPhotosTo, copyPhotosToClipboard, resizePhotos, confirmAndDelete, renamePhoto, revealInFileManager, openWithFirstProgram, getOpenWithSubmenuItems, confirmDialog, openContextMenuAt, showIntegrityReport } from './photo-actions.js';
 import { initMetadataSettings, topPickFormat, onPickOrderChange } from './metadata-settings.js';
 import { initSettingsSearch, resetSettingsSearch } from './settings-search.js';
 import { openColorPicker, closeColorPicker } from './color-picker.js';
@@ -83,7 +83,7 @@ import {
   forgetDeletedFolder, renameFolderInTree,
 } from './folder-tree.js';
 import { isRawPath, isVideoPath } from './file-kinds.js';
-import { dateFilter, dateFilterInput, setDateFilter, matchesDateFilter, matchesDateValue, parseDateFilter, photoTimeKey, photoDateKey, isValidDateKey, updateDateFilterUI, closeDatePicker, isDatePickerOpen, refreshDatePickerLanguage, initDateFilter } from './date-filter.js';
+import { dateFilter, dateFilterInput, setDateFilter, setDateFilterText, matchesDateFilter, matchesDateValue, parseDateFilter, photoTimeKey, photoDateKey, isValidDateKey, updateDateFilterUI, closeDatePicker, isDatePickerOpen, refreshDatePickerLanguage, initDateFilter } from './date-filter.js';
 import {
   initTaskQueue, enqueueScanTask, folderBaseName, foregroundTaskCount, hasFileTask,
   queuedPathsBeingChanged, pausedScanFolders, dropScanTasksForFolder, stopSemanticTasks, stopHashPrecomputeTasks,
@@ -2981,36 +2981,180 @@ function resetInfoRowLabels() {
   setInfoRowLabel('exif-size', 'Filesize');
 }
 
-function renderExposureInfo({ focal = '', aperture = '', shutter = '', iso = '', flashText = '' } = {}) {
+const emptyInfoPanelState = () => ({
+  composite: false,
+  folderPath: '',
+  dateRange: null, // { min, max } as YYYYMMDD numbers, or null
+  camera: '',
+  lens: '',
+  exposure: { focal: null, aperture: null, shutter: null, iso: null, flash: null },
+});
+let infoPanelState = emptyInfoPanelState();
+
+async function copyInfoText(text, successMessage) {
+  if (!text) return;
+  try {
+    await invoke('write_clipboard_text', { text });
+    showWriteToast(successMessage);
+  } catch (error) {
+    console.error('Clipboard unavailable', error);
+    showWriteToast(t('Could not copy to clipboard.'));
+  }
+}
+
+function shiftDateKey(dateKey, deltaDays) {
+  const year = Math.floor(dateKey / 10000);
+  const month = Math.floor(dateKey / 100) % 100;
+  const day = dateKey % 100;
+  const d = new Date(year, month - 1, day + deltaDays);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+}
+
+function parseShutterSeconds(raw) {
+  const clean = String(raw ?? '').trim().replace(/\s*s+$/i, '');
+  const fraction = /^(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)$/.exec(clean);
+  if (fraction) {
+    const num = Number(fraction[1].replace(',', '.'));
+    const den = Number(fraction[2].replace(',', '.'));
+    return den > 0 ? num / den : null;
+  }
+  const value = Number(clean.replace(',', '.'));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function formatShutterBound(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '';
+  if (seconds < 1) {
+    const den = 1 / seconds;
+    const rounded = den >= 10 ? Math.round(den) : Number(den.toFixed(1));
+    return `1/${rounded}`;
+  }
+  return String(seconds >= 10 ? Math.round(seconds) : Number(seconds.toFixed(2)));
+}
+
+function shutterEvFilterValue(rawShutter) {
+  const sec = parseShutterSeconds(rawShutter);
+  if (!sec) return null;
+  const fast = formatShutterBound(sec / 2);
+  const slow = formatShutterBound(sec * 2);
+  if (!fast || !slow) return null;
+  return { expr: `${fast}-${slow}`, label: `${fast} – ${slow} s` };
+}
+
+function dateKeyRange(selectedPhotos) {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const photo of selectedPhotos) {
+    const current = photoDateKey(photo);
+    if (current === null) continue;
+    if (current < min) min = current;
+    if (current > max) max = current;
+  }
+  return min <= max ? { min, max } : null;
+}
+
+function parseCompositeRange(text, clean) {
+  if (!text || text === '-') return null;
+  const parts = text.split('–').map(part => clean(part.trim())).filter(Boolean);
+  if (parts.length === 1) return { expr: parts[0], label: text, isRange: false };
+  if (parts.length === 2) return { expr: `${parts[0]}-${parts[1]}`, label: text, isRange: true };
+  return null;
+}
+
+function updateGearRowInteractive(id, hasFilterValue) {
+  const row = document.getElementById(id)?.closest('li');
+  if (!row) return;
+  const hasSelection = selectedIndices.size > 0;
+  row.classList.toggle('exif-editable', hasFilterValue);
+  row.classList.toggle('exif-has-menu', hasSelection && !hasFilterValue);
+  if (hasFilterValue) {
+    row.tabIndex = 0;
+    row.setAttribute('role', 'button');
+    row.title = `${t('`Click`: filter · `Ctrl+Click`: add · `Alt+Click`: exclude')}\n${t('`Right-click`: edit')}`;
+  } else {
+    row.removeAttribute('tabindex');
+    row.removeAttribute('role');
+    row.title = hasSelection ? t('`Right-click`: edit') : '';
+  }
+}
+
+function syncInfoRowTooltips() {
+  const hasSelection = selectedIndices.size > 0;
+  const fileRow = document.getElementById('exif-filename')?.closest('li');
+  if (fileRow) {
+    fileRow.title = hasSelection
+      ? `${t('`Click`: copy name')}\n${t('`Right-click`: rename (`F2`), reveal (`E`), open with')}`
+      : '';
+  }
+  const dimRow = document.getElementById('exif-dim')?.closest('li');
+  if (dimRow) {
+    dimRow.classList.toggle('exif-has-menu', hasSelection);
+    dimRow.title = hasSelection ? t('`Right-click`: resize (`S`)') : '';
+  }
+  updateGearRowInteractive('exif-camera', Boolean(infoPanelState.camera));
+  updateGearRowInteractive('exif-lens', Boolean(infoPanelState.lens));
+  const exposureRow = document.getElementById('exif-exposure')?.closest('li');
+  if (exposureRow) {
+    exposureRow.classList.toggle('exif-has-menu', hasSelection);
+    // Avoid nesting a [title] on <li> around sub-spans with their own [title], which triggers a duplicate native OS tooltip.
+    const hasFilterable = Object.values(infoPanelState.exposure).some(v => v !== null);
+    const label = exposureRow.querySelector('strong.exif-label');
+    if (hasFilterable) {
+      exposureRow.removeAttribute('title');
+      if (label) {
+        label.title = `${t('`Click` a value: filter on it')}\n${t('`Right-click`: filter or edit focal length')}`;
+      }
+    } else {
+      if (label) label.removeAttribute('title');
+      exposureRow.title = hasSelection ? t('`Right-click`: edit focal length') : '';
+    }
+  }
+}
+
+function renderExposureInfo({ focal = '', aperture = '', shutter = '', iso = '', flashText = '', filterValues = {} } = {}) {
   const el = document.getElementById('exif-exposure');
   if (!el) return;
-  const groups = [
-    [focal, aperture].filter(v => v && v !== '-').join(' · '),
-    [shutter, iso].filter(v => v && v !== '-').join(' · '),
-  ].filter(Boolean);
-  if (!groups.length && !flashText) {
-    el.textContent = '-';
-    return;
-  }
-  const nodes = [];
-  const appendGroup = content => {
-    if (nodes.length) {
-      const sep = document.createElement('span');
-      sep.className = 'exif-exposure-sep';
-      sep.setAttribute('aria-hidden', 'true');
-      sep.textContent = ' · ';
-      nodes.push(sep);
+  const makePart = (key, content, titleText = '') => {
+    const hasFilter = filterValues[key] !== null && filterValues[key] !== undefined;
+    const node = document.createElement('span');
+    node.className = hasFilter ? 'exif-exposure-part exif-editable-part' : 'exif-exposure-part';
+    if (hasFilter) {
+      node.dataset.shotKey = key;
+      node.tabIndex = 0;
+      node.setAttribute('role', 'button');
+      if (titleText) node.title = titleText;
     }
+    if (typeof content === 'string') node.textContent = content;
+    else node.append(...content);
+    return node;
+  };
+  const makePair = (items) => {
+    const active = items.filter(Boolean);
+    if (!active.length) return null;
     const group = document.createElement('span');
     group.className = 'exif-exposure-group';
-    if (typeof content === 'string') {
-      group.textContent = content;
-    } else {
-      group.append(...content);
-    }
-    nodes.push(group);
+    active.forEach((item, index) => {
+      if (index > 0) group.append(document.createTextNode(' · '));
+      group.append(item);
+    });
+    return group;
   };
-  for (const text of groups) appendGroup(text);
+
+  const shutterVal = filterValues.shutter;
+  const evInfo = shutterVal && !shutterVal.isRange ? shutterEvFilterValue(shutterVal.expr) : null;
+  const rcEdit = t('`Right-click`: filter or edit focal length');
+  const shutterTip = shutterVal
+    ? (shutterVal.isRange
+      ? `${t('`Click`: filter on this range')}\n${rcEdit}`
+      : evInfo ? `${t('`Click`: filter on {range} (±1 EV)', { range: evInfo.label })}\n${rcEdit}` : '')
+    : '';
+  const focalPart = focal && focal !== '-' ? makePart('focal', focal, `${t('`Click`: filter on this focal length')}\n${rcEdit}`) : null;
+  const aperturePart = aperture && aperture !== '-' ? makePart('aperture', aperture, `${t('`Click`: filter on this aperture')}\n${rcEdit}`) : null;
+  const shutterPart = shutter && shutter !== '-' ? makePart('shutter', shutter, shutterTip) : null;
+  const isoPart = iso && iso !== '-' ? makePart('iso', iso, `${t('`Click`: filter on this ISO')}\n${rcEdit}`) : null;
+
+  const groups = [makePair([focalPart, aperturePart]), makePair([shutterPart, isoPart])].filter(Boolean);
   if (flashText) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', '14');
@@ -3025,12 +3169,29 @@ function renderExposureInfo({ focal = '', aperture = '', shutter = '', iso = '',
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', 'M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z');
     svg.append(path);
-    appendGroup([svg, document.createTextNode(flashText)]);
+    const flashGroup = makePair([makePart('flash', [svg, document.createTextNode(flashText)], `${t('`Click`: filter on flash')}\n${rcEdit}`)]);
+    if (flashGroup) groups.push(flashGroup);
   }
+  if (!groups.length) {
+    el.textContent = '-';
+    return;
+  }
+  const nodes = [];
+  groups.forEach((group, index) => {
+    if (index > 0) {
+      const sep = document.createElement('span');
+      sep.className = 'exif-exposure-sep';
+      sep.setAttribute('aria-hidden', 'true');
+      sep.textContent = ' · ';
+      nodes.push(sep);
+    }
+    nodes.push(group);
+  });
   el.replaceChildren(...nodes);
 }
 
 function clearInfoPanel() {
+  infoPanelState = emptyInfoPanelState();
   if (infoSelectionModeBar) infoSelectionModeBar.hidden = true;
   clearMultipleStyles();
   resetInfoRowLabels();
@@ -3050,6 +3211,7 @@ function clearInfoPanel() {
   renderInfoSidecar(null);
   renderFileDates(null);
   renderInfoAuthor(null);
+  syncInfoRowTooltips();
   refreshInfoRows();
 }
 
@@ -3089,17 +3251,40 @@ function renderInfoPanel() {
     updateInfoFolder(activePhoto);
     renderInfoSidecar(activePhoto);
     document.getElementById('exif-date').textContent = activePhoto.date_taken || '-';
-    renderFileDates(activePhoto);
+    const singleDateKey = photoDateKey(activePhoto);
+    renderFileDates(activePhoto, { hasSingleDate: singleDateKey !== null });
     // Fabricant et modèle regroupés en un seul champ « Camera », séparés par une espace.
-    document.getElementById('exif-camera').textContent = cameraLabel(activePhoto) || '-';
-    document.getElementById('exif-lens').textContent = activePhoto.lens_model || '-';
+    const camLabel = cameraLabel(activePhoto) || '';
+    const lnsLabel = (activePhoto.lens_model || '').trim();
+    document.getElementById('exif-camera').textContent = camLabel || '-';
+    document.getElementById('exif-lens').textContent = lnsLabel || '-';
+    const sv = shotValues(activePhoto);
+    const rawFocal = sv.focal !== null ? String(Math.round(sv.focal * 100) / 100) : null;
+    const rawAperture = sv.aperture !== null ? String(Math.round(sv.aperture * 10) / 10) : null;
+    const rawShutter = sv.shutter !== null ? String(activePhoto.shutter_speed || '').trim().replace(/\s*s+$/i, '') : null;
+    const singleExposure = {
+      focal: rawFocal ? { expr: rawFocal, label: `${rawFocal} mm`, isRange: false } : null,
+      aperture: rawAperture ? { expr: rawAperture, label: `f/${rawAperture}`, isRange: false } : null,
+      shutter: rawShutter ? { expr: rawShutter, label: formatShutterSpeed(rawShutter), isRange: false } : null,
+      iso: sv.iso !== null ? { expr: String(sv.iso), label: String(sv.iso), isRange: false } : null,
+      flash: typeof activePhoto.flash === 'boolean' ? { expr: activePhoto.flash ? 'with' : 'without', label: activePhoto.flash ? t('Yes') : t('No'), isRange: false } : null,
+    };
     renderExposureInfo({
       focal: (activePhoto.focal_length || '').trim(),
       aperture: activePhoto.aperture ? formatAperture(activePhoto.aperture) : '',
       shutter: formatShutterSpeed(activePhoto.shutter_speed),
       iso: activePhoto.iso ? `ISO ${activePhoto.iso}` : '',
       flashText: activePhoto.flash === true ? t('Flash') : '',
+      filterValues: singleExposure,
     });
+    infoPanelState = {
+      composite: false,
+      folderPath: (currentFolderFilter === null || includeSubfolders || getSelectedAlbum()) ? folderOf(activePhoto.path) : '',
+      dateRange: singleDateKey !== null ? { min: singleDateKey, max: singleDateKey } : null,
+      camera: camLabel,
+      lens: lnsLabel,
+      exposure: singleExposure,
+    };
     showPhotoDimensions(activePhoto);
     document.getElementById('exif-size').textContent = `${(activePhoto.file_size / 1024 / 1024).toFixed(2)} MB`;
     renderInfoKeywords(activePhoto);
@@ -3135,7 +3320,7 @@ function renderInfoPanel() {
     const folderButton = document.getElementById('exif-folder');
     if (summary.folder.kind === 'single') {
       folderButton.textContent = summary.folder.name || '-';
-      folderButton.title = summary.folder.name ? summary.folder.path : '';
+      folderButton.title = summary.folder.name ? `${summary.folder.path}\n---\n${t('`Click`: go to folder')}\n${t('`Right-click`: reveal (`E`), copy path')}` : '';
       folderButton.disabled = !summary.folder.name;
       folderButton.classList.remove('exif-multiple');
     } else if (summary.folder.kind === 'multiple') {
@@ -3152,7 +3337,9 @@ function renderInfoPanel() {
 
     renderInfoSidecar(null);
     document.getElementById('exif-date').textContent = summary.dateText;
-    renderFileDates(null, { multi: true });
+    const compDateRange = dateKeyRange(selectedPhotos);
+    const isSingleCompDate = Boolean(compDateRange && compDateRange.min === compDateRange.max);
+    renderFileDates(null, { multi: true, hasSingleDate: isSingleCompDate, hasDateRange: Boolean(compDateRange && !isSingleCompDate) });
 
     const setSummaryField = (id, field) => {
       const el = document.getElementById(id);
@@ -3162,13 +3349,33 @@ function renderInfoPanel() {
     };
     setSummaryField('exif-camera', summary.camera);
     setSummaryField('exif-lens', summary.lens);
+    const compExposure = {
+      focal: parseCompositeRange(summary.focal, v => v.replace(/\s*mm$/i, '').trim()),
+      aperture: parseCompositeRange(summary.aperture, v => v.replace(/^f\/?/i, '').trim()),
+      shutter: parseCompositeRange(summary.shutter, v => v.replace(/\s*s+$/i, '').trim()),
+      iso: parseCompositeRange(summary.iso, v => { const s = v.replace(/^ISO\s*/i, '').trim(); return /^\d+$/.test(s) ? s : ''; }),
+      flash: summary.flash === t('Flash')
+        ? { expr: 'with', label: t('Yes'), isRange: false }
+        : selectedPhotos.every(p => p.flash === false)
+          ? { expr: 'without', label: t('No'), isRange: false }
+          : null,
+    };
     renderExposureInfo({
       focal: summary.focal,
       aperture: summary.aperture,
       shutter: summary.shutter,
       iso: summary.iso,
       flashText: summary.flash,
+      filterValues: compExposure,
     });
+    infoPanelState = {
+      composite: true,
+      folderPath: summary.folder.kind === 'single' ? summary.folder.path : '',
+      dateRange: compDateRange,
+      camera: !summary.camera.multiple && summary.camera.text !== '-' ? summary.camera.text : '',
+      lens: !summary.lens.multiple && summary.lens.text !== '-' ? summary.lens.text : '',
+      exposure: compExposure,
+    };
     setSummaryField('exif-dim', summary.dimensions);
     document.getElementById('exif-size').textContent = summary.sizeText;
     renderInfoKeywordsComposite(summary.keywords, selectedPhotos.length);
@@ -3178,6 +3385,7 @@ function renderInfoPanel() {
     renderInfoAuthorSelection(selectedPhotos, summary.author);
     refreshLocation(selectedPhotos, activePhoto);
   }
+  syncInfoRowTooltips();
   refreshInfoRows();
 }
 
@@ -3212,7 +3420,7 @@ function updateInfoFolder(photo) {
   const folder = photo && (currentFolderFilter === null || includeSubfolders || getSelectedAlbum()) ? folderOf(photo.path) : '';
   const name = folder.split(/[\\/]/).filter(Boolean).pop() || '';
   button.textContent = name || '-';
-  button.title = name ? folder : '';
+  button.title = name ? `${folder}\n---\n${t('`Click`: go to folder')}\n${t('`Right-click`: reveal (`E`), copy path')}` : '';
   button.disabled = !name;
 }
 document.getElementById('exif-folder').addEventListener('click', async () => {
@@ -3221,6 +3429,36 @@ document.getElementById('exif-folder').addEventListener('click', async () => {
   // Same guard as a folder change: an edited smart album is left only after Save / Discard / Cancel.
   if (isSelectedAlbumDirty() && !(await confirmLeaveAlbum())) return;
   showPhotoInItsFolder(photo, { anyView: true });
+});
+document.getElementById('exif-folder').closest('li')?.addEventListener('contextmenu', event => {
+  const folderPath = infoPanelState.folderPath;
+  if (!folderPath) return;
+  event.preventDefault();
+  const alreadySelected = !includeSubfolders && !getSelectedAlbum() && currentFolderFilter === folderPath;
+  const items = [];
+  if (!alreadySelected) {
+    items.push({
+      label: t('Go to folder'),
+      onSelect: async () => {
+        const photo = photos[lastSelectedIndex];
+        if (!photo) return;
+        if (isSelectedAlbumDirty() && !(await confirmLeaveAlbum())) return;
+        showPhotoInItsFolder(photo, { anyView: true });
+      },
+    });
+  }
+  items.push(
+    {
+      label: t('Show in file explorer'),
+      shortcut: 'E',
+      onSelect: () => invoke('reveal_in_file_manager', { path: folderPath }).catch(error => showWriteToast(String(error))),
+    },
+    {
+      label: t('Copy path'),
+      onSelect: () => copyInfoText(folderPath, t('Path copied')),
+    },
+  );
+  openContextMenuAt(event, items);
 });
 
 // Info tab "XMP sidecar" row: shown only when an active `.xmp` sidecar exists for the photo; clicking it reveals the sidecar in the file explorer.
@@ -6451,8 +6689,53 @@ initKeywordsPanel({
 initDescriptionPanel({ getSelectedPhotos, showToast: message => showWriteToast(message) });
 // Section « Auteur » de l'onglet Info : un clic sur une valeur ouvre l'onglet Description.
 initInfoAuthor({ openDescription: () => openSideTab('description'), refreshRows: () => refreshInfoRows() });
-// Tooltip of the "Date taken" row: creation and modification dates of the file (read from the disk on hover), plus live edit & offset.
-initFileDates({ onEditDate: () => openDateEdit(getSelectedPhotos()), onLayoutChange: scheduleInfoRowWrapping });
+// Info tab "Date taken" row: OS file dates tooltip on hover, left-click filters on that day/range, right-click opens date filter ranges + Edit date.
+initFileDates({
+  onFilterDate: () => {
+    const r = infoPanelState.dateRange;
+    if (!r) return;
+    setDateFilterText(r.min === r.max ? String(r.min) : `${r.min}-${r.max}`);
+  },
+  onContextMenu: event => {
+    const selected = getSelectedPhotos();
+    if (!selected.length) return;
+    const items = [];
+    const r = infoPanelState.dateRange;
+    if (r) {
+      const minStr = String(r.min);
+      const maxStr = String(r.max);
+      const minMonth = minStr.slice(0, 6);
+      const maxMonth = maxStr.slice(0, 6);
+      const minYear = minStr.slice(0, 4);
+      const maxYear = maxStr.slice(0, 4);
+      items.push({ header: t('Filter by date') });
+      if (r.min === r.max) {
+        items.push(
+          { label: t('This day'), onSelect: () => setDateFilterText(minStr) },
+          { label: t('±3 days'), onSelect: () => setDateFilterText(`${shiftDateKey(r.min, -3)}-${shiftDateKey(r.min, 3)}`) },
+          { label: t('This month'), onSelect: () => setDateFilterText(minMonth) },
+          { label: t('This year'), onSelect: () => setDateFilterText(minYear) },
+        );
+      } else {
+        items.push(
+          { label: t('This range'), onSelect: () => setDateFilterText(`${minStr}-${maxStr}`) },
+          {
+            label: minMonth === maxMonth ? t('This month') : t('These months'),
+            onSelect: () => setDateFilterText(minMonth === maxMonth ? minMonth : `${minMonth}-${maxMonth}`),
+          },
+          {
+            label: minYear === maxYear ? t('This year') : t('These years'),
+            onSelect: () => setDateFilterText(minYear === maxYear ? minYear : `${minYear}-${maxYear}`),
+          },
+        );
+      }
+      items.push({ separator: true });
+    }
+    items.push({ label: t('Edit date taken…'), onSelect: () => openDateEdit(selected) });
+    openContextMenuAt(event, items);
+  },
+  onLayoutChange: scheduleInfoRowWrapping,
+});
 initDateEdit({
   showToast: (message, action) => showWriteToast(message, false, action),
   isBusy: () => photoMoveRunning || foregroundTaskCount() > 0,
@@ -6475,8 +6758,22 @@ initDateEdit({
     else { updateUIOnSelection(); refreshListView({ dataChanged: true }); }
   },
 });
-// Info tab "File" and "Dimensions" rows: clickable to launch rename (F2) and resize (S) for the current selection.
+// Info tab "File" row: left-click copies filename(s); right-click opens rename/reveal/open-with/copy menu.
+// Info tab "Dimensions" row: no left-click; right-click offers "Resize… (S)".
 (() => {
+  const nameOf = photo => photo.filename || baseName(photo.path);
+  const copySelectedNames = () => {
+    const selected = getSelectedPhotos();
+    if (!selected.length) return;
+    const text = selected.map(nameOf).join('\n');
+    copyInfoText(text, selected.length > 1 ? t('Names copied') : t('Name copied'));
+  };
+  const copySelectedPaths = () => {
+    const selected = getSelectedPhotos();
+    if (!selected.length) return;
+    const text = selected.map(p => p.path).join('\n');
+    copyInfoText(text, selected.length > 1 ? t('Paths copied') : t('Path copied'));
+  };
   const triggerRename = () => {
     const targetPhotos = commandTargetPhotos();
     if (targetPhotos.length === 1) renamePhoto(targetPhotos[0]);
@@ -6488,61 +6785,153 @@ initDateEdit({
     if (targetPhotos.length > 0) resizePhotos(targetPhotos);
     else if (isCompareMultiple()) notifyNoCompareTarget();
   };
-  const entries = [
-    ['exif-filename', 'Click to rename', triggerRename],
-    ['exif-dim', 'Click to resize', triggerResize],
-  ]
-    .map(([id, key, action]) => [document.getElementById(id)?.closest('li'), key, action])
-    .filter(([row]) => row);
-  const updateTitles = () => {
-    for (const [row, key] of entries) row.title = t(key);
-  };
-  for (const [row, , action] of entries) {
-    row.classList.add('exif-editable');
-    row.tabIndex = 0;
-    row.setAttribute('role', 'button');
-    row.addEventListener('click', action);
-    row.addEventListener('keydown', event => {
+
+  const fileRow = document.getElementById('exif-filename')?.closest('li');
+  if (fileRow) {
+    fileRow.classList.add('exif-editable');
+    fileRow.tabIndex = 0;
+    fileRow.setAttribute('role', 'button');
+    fileRow.addEventListener('click', copySelectedNames);
+    fileRow.addEventListener('keydown', event => {
       if (event.key === 'Enter') {
         event.preventDefault();
-        action();
+        copySelectedNames();
       }
     });
-  }
-  updateTitles();
-  onLanguageChange(updateTitles);
-})();
-// Info tab "Camera", "Lens", and "Focal Length" rows: clickable to edit for the current selection.
-(() => {
-  const bindings = [
-    ['exif-camera', 'camera', 'Click to edit camera'],
-    ['exif-lens', 'lens', 'Click to edit lens'],
-    ['exif-exposure', 'focal', 'Click to edit focal length'],
-  ];
-  const entries = bindings
-    .map(([id, kind, key]) => [document.getElementById(id)?.closest('li'), kind, key])
-    .filter(([row]) => row);
-  const updateTitles = () => {
-    for (const [row, , key] of entries) row.title = t(key);
-  };
-  for (const [row, kind] of entries) {
-    row.classList.add('exif-editable');
-    row.tabIndex = 0;
-    row.setAttribute('role', 'button');
-    row.addEventListener('click', () => {
+    fileRow.addEventListener('contextmenu', event => {
       const selected = getSelectedPhotos();
-      if (selected.length) openGearEdit(kind, selected);
-    });
-    row.addEventListener('keydown', event => {
-      if (event.key === 'Enter') {
-        const selected = getSelectedPhotos();
-        if (selected.length) { event.preventDefault(); openGearEdit(kind, selected); }
-      }
+      if (!selected.length) return;
+      event.preventDefault();
+      const active = photos[lastSelectedIndex] ?? selected[0];
+      const isMulti = selected.length > 1;
+      openContextMenuAt(event, [
+        { label: t('Rename…'), shortcut: 'F2', onSelect: triggerRename },
+        { separator: true },
+        { label: t('Show in file explorer'), shortcut: 'E', onSelect: () => revealInFileManager(active) },
+        { label: isMulti ? t('Copy names') : t('Copy name'), onSelect: copySelectedNames },
+        { label: isMulti ? t('Copy paths') : t('Copy path'), onSelect: copySelectedPaths },
+        { label: t('Open with'), submenu: getOpenWithSubmenuItems(selected) },
+      ]);
     });
   }
-  updateTitles();
-  onLanguageChange(updateTitles);
+
+  const dimRow = document.getElementById('exif-dim')?.closest('li');
+  if (dimRow) {
+    dimRow.addEventListener('contextmenu', event => {
+      const selected = getSelectedPhotos();
+      if (!selected.length) return;
+      event.preventDefault();
+      openContextMenuAt(event, [
+        { label: t('Resize…'), shortcut: 'S', onSelect: triggerResize },
+      ]);
+    });
+  }
 })();
+// Info tab "Camera" and "Lens" rows: left-click filters (replace/Ctrl add/Alt exclude); right-click offers filter modes + edit.
+(() => {
+  const gearSpecs = [
+    { id: 'exif-camera', kind: 'camera', filterKey: 'cameras', headerKey: 'Filter by camera', editKey: 'Edit camera…' },
+    { id: 'exif-lens', kind: 'lens', filterKey: 'lenses', headerKey: 'Filter by lens', editKey: 'Edit lens…' },
+  ];
+  for (const spec of gearSpecs) {
+    const row = document.getElementById(spec.id)?.closest('li');
+    if (!row) continue;
+    const applyClickFilter = event => {
+      const value = infoPanelState[spec.kind];
+      if (!value) return;
+      const mode = event.altKey ? 'exclude' : (event.ctrlKey || event.metaKey) ? 'add' : 'replace';
+      shootingFilters.setGearFilter(spec.filterKey, value, mode);
+    };
+    row.addEventListener('click', applyClickFilter);
+    row.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && infoPanelState[spec.kind]) {
+        event.preventDefault();
+        applyClickFilter(event);
+      }
+    });
+    row.addEventListener('contextmenu', event => {
+      const selected = getSelectedPhotos();
+      if (!selected.length) return;
+      event.preventDefault();
+      const value = infoPanelState[spec.kind];
+      const items = [];
+      if (value) {
+        items.push(
+          { header: t(spec.headerKey) },
+          { label: t('Filter on this value'), onSelect: () => shootingFilters.setGearFilter(spec.filterKey, value, 'replace') },
+          { label: t('Add to filter'), onSelect: () => shootingFilters.setGearFilter(spec.filterKey, value, 'add') },
+          { label: t('Exclude from filter'), onSelect: () => shootingFilters.setGearFilter(spec.filterKey, value, 'exclude') },
+          { separator: true },
+        );
+      }
+      items.push({ label: t(spec.editKey), onSelect: () => openGearEdit(spec.kind, selected) });
+      openContextMenuAt(event, items);
+    });
+  }
+})();
+// Info tab "Exposure" row: left-click on a sub-span filters that single parameter; right-click offers one item per parameter + Edit focal length.
+(() => {
+  const exposureEl = document.getElementById('exif-exposure');
+  const row = exposureEl?.closest('li');
+  if (!exposureEl || !row) return;
+
+  const applyShotKey = key => {
+    const info = infoPanelState.exposure[key];
+    if (!info) return;
+    if (key === 'shutter' && !info.isRange) {
+      const ev = shutterEvFilterValue(info.expr);
+      if (ev) shootingFilters.setShotFilter('shutter', ev.expr);
+      return;
+    }
+    shootingFilters.setShotFilter(key, info.expr);
+  };
+
+  exposureEl.addEventListener('click', event => {
+    const part = event.target instanceof Element ? event.target.closest('.exif-editable-part[data-shot-key]') : null;
+    if (!part) return;
+    event.stopPropagation();
+    applyShotKey(part.dataset.shotKey);
+  });
+  exposureEl.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    const part = event.target instanceof Element ? event.target.closest('.exif-editable-part[data-shot-key]') : null;
+    if (!part) return;
+    event.preventDefault();
+    event.stopPropagation();
+    applyShotKey(part.dataset.shotKey);
+  });
+  row.addEventListener('contextmenu', event => {
+    const selected = getSelectedPhotos();
+    if (!selected.length) return;
+    event.preventDefault();
+    const exp = infoPanelState.exposure;
+    const filterItems = [];
+    if (exp.focal) {
+      filterItems.push({ label: `${labelWithColon('Focal length')} ${exp.focal.label}`, onSelect: () => applyShotKey('focal') });
+    }
+    if (exp.aperture) {
+      filterItems.push({ label: `${labelWithColon('Aperture')} ${exp.aperture.label}`, onSelect: () => applyShotKey('aperture') });
+    }
+    if (exp.shutter) {
+      const ev = !exp.shutter.isRange ? shutterEvFilterValue(exp.shutter.expr) : null;
+      const text = ev ? `${ev.label} (±1 EV)` : exp.shutter.label;
+      filterItems.push({ label: `${labelWithColon('Shutter speed')} ${text}`, onSelect: () => applyShotKey('shutter') });
+    }
+    if (exp.iso) {
+      filterItems.push({ label: `${labelWithColon('ISO')} ${exp.iso.label}`, onSelect: () => applyShotKey('iso') });
+    }
+    if (exp.flash) {
+      filterItems.push({ label: `${labelWithColon('Flash')} ${exp.flash.label}`, onSelect: () => applyShotKey('flash') });
+    }
+    const items = [];
+    if (filterItems.length) {
+      items.push({ header: t('Filter by') }, ...filterItems, { separator: true });
+    }
+    items.push({ label: t('Edit focal length…'), onSelect: () => openGearEdit('focal', selected) });
+    openContextMenuAt(event, items);
+  });
+})();
+onLanguageChange(syncInfoRowTooltips);
 initGearEdit({
   showToast: (message, action) => showWriteToast(message, false, action),
   isBusy: () => photoMoveRunning || foregroundTaskCount() > 0,

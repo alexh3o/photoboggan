@@ -162,12 +162,12 @@ Every `#[tauri::command]` of the backend, with its frontend callers. "Runs on": 
 | `pick_program` | `main.rs` | `title: String, filter_name: String` | `Option<String>` | async pool | photo-actions.js |
 | `register_existing_programs` | `main.rs` | `paths: Vec<String>` | `()` | async pool | photo-actions.js |
 | `open_with` | `main.rs` | `program: String, paths: Vec<String>` | `()` | async pool | photo-actions.js |
-| `reveal_in_file_manager` | `main.rs` | `path: String` | `()` | async pool | main.js ×3, metadata-writes.js ×3, photo-actions.js ×2 |
+| `reveal_in_file_manager` | `main.rs` | `path: String` | `()` | async pool | main.js ×4, metadata-writes.js ×3, photo-actions.js ×2 |
 | `take_write_recoveries` | `main.rs` | — | `Option<WriteRecoveryReport>` | async pool | metadata-writes.js |
 | `open_video_externally` | `main.rs` | `path: String` | `()` | async pool | fullscreen.js |
 | `copy_files_to_clipboard` | `main.rs` | `paths: Vec<String>, include_sidecars: Option<bool>` | `ClipboardCopyResult` | async pool | photo-actions.js |
 | `read_clipboard_text` | `main.rs` | — | `String` | async pool | photo-actions.js |
-| `write_clipboard_text` | `main.rs` | `text: String` | `()` | async pool | location-panel.js |
+| `write_clipboard_text` | `main.rs` | `text: String` | `()` | async pool | location-panel.js, main.js |
 | `get_storage_location` | `main.rs` | — | `StorageLocationInfo` | main thread | main.js |
 | `change_storage_location` | `main.rs` | `new_path: Option<String>` | `StorageLocationInfo` | async pool | main.js ×2 |
 | `search_places` | `place_search.rs` | `query: String` | `Vec<Place>` | async pool | place-search.js |

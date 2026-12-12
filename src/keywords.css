@@ -19,10 +19,13 @@
 .side-tab-btn.pending::after { content: "●"; margin-left: 0.3rem; font-size: 0.6rem; vertical-align: 0.1em; color: var(--pending-color); }
 /* Info tab rows that lead to an editing tab. The hover / focus highlight is a pseudo-element wider than the row (0.4rem on each side, 0.2rem above and
    below): it overflows the text without changing the layout. The section title of author-rights.css uses the same highlight. */
-#exif-data li.exif-editable { position: relative; isolation: isolate; cursor: pointer; }
-#exif-data li.exif-editable::before { content: ""; position: absolute; z-index: -1; inset: -0.2rem -0.4rem; border-radius: 4px; pointer-events: none; }
-#exif-data li.exif-editable:hover::before, #exif-data li.exif-editable:focus-visible::before { background: var(--control-bg); }
-#exif-data li.exif-editable:focus-visible { outline: none; }
+#exif-data li.exif-editable, #exif-data li.exif-has-menu { position: relative; isolation: isolate; }
+#exif-data li.exif-editable { cursor: pointer; }
+#exif-data li.exif-has-menu { cursor: default; }
+#exif-data li.exif-editable::before, #exif-data li.exif-has-menu::before { content: ""; position: absolute; z-index: -1; inset: -0.2rem -0.4rem; border-radius: 4px; pointer-events: none; }
+#exif-data li.exif-editable:hover::before, #exif-data li.exif-editable:focus-visible::before,
+#exif-data li.exif-has-menu:hover::before, #exif-data li.exif-has-menu:focus-visible::before { background: var(--control-bg); }
+#exif-data li.exif-editable:focus-visible, #exif-data li.exif-has-menu:focus-visible { outline: none; }
 .side-tab-pane { flex: 1 1 auto; min-height: 0; padding: 1rem; overflow-y: auto; }
 .side-tab-pane[hidden] { display: none; }
 

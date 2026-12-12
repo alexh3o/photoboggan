@@ -466,8 +466,47 @@ export function initShootingFilters({ getPhotos, onChange }) {
     renderShotSummary();
   }
 
+  /** Applies a gear filter directly (`mode`: `'replace' | 'add' | 'exclude'`). Leaves all other filter types untouched. */
+  function setGearFilter(key, value, mode = 'replace') {
+    const text = String(value ?? '').trim();
+    if (!text || !GEAR_FIELDS[key]) return;
+    const known = gearOptions[key].find(option => option.value.toLowerCase() === text.toLowerCase());
+    const entry = known ? { text: known.value, exact: true } : { text, exact: false };
+    if (mode === 'exclude') entry.exclude = true;
+    if (mode === 'replace') {
+      gear[key] = [entry];
+    } else if (gear[key].some(item => sameEntry(item, entry) && Boolean(item.exclude) === Boolean(entry.exclude))) {
+      return;
+    } else {
+      gear[key] = [...gear[key].filter(item => !sameEntry(item, entry)), entry];
+    }
+    changed();
+  }
+
+  /** Applies a single shooting parameter (`focal`, `shutter`, `aperture`, `iso`, or `flash`), leaving the others untouched. */
+  function setShotFilter(key, value) {
+    if (key === 'flash') {
+      const next = FLASH_VALUES.includes(value) ? value : 'all';
+      if (shot.flash === next) return;
+      shot.flash = next;
+      flashSelect.value = next;
+      changed();
+      return;
+    }
+    if (!RANGE_FIELDS[key]) return;
+    const text = String(value ?? '').trim();
+    const range = parseRange(text, RANGE_FIELDS[key].parse);
+    if (range === undefined) return;
+    shotInputs[key].value = text;
+    setError(key, '');
+    if (applied[key] === text) return;
+    applied[key] = text;
+    changed();
+  }
+
   return {
     matches: photo => matchesShootingState(photo, currentState()),
     hasGear, hasShot, capture, apply, reset, clearGear, clearShot, refreshOptions, renderSummaries,
+    setGearFilter, setShotFilter,
   };
 }
