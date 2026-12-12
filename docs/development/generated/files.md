@@ -13,7 +13,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `index.html` | 1914 |  |
 | `package.json` | 29 |  |
 | `README.md` | 237 |  |
-| `TODO.md` | 61 |  |
+| `TODO.md` | 62 |  |
 | `vite.config.js` | 15 |  |
 
 ## .github/workflows
@@ -52,7 +52,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `glossary.md` | 83 |  |
 | `invariants.md` | 90 |  |
 | `README.md` | 57 |  |
-| `recipes.md` | 135 |  |
+| `recipes.md` | 161 |  |
 | `style.md` | 71 |  |
 | `testing.md` | 75 |  |
 | `troubleshooting.md` | 75 |  |
@@ -62,7 +62,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | File | Lines | Leading comment |
 |---|---:|---|
 | `config.md` | 218 |  |
-| `css.md` | 767 |  |
+| `css.md` | 777 |  |
 | `db-schema.md` | 349 |  |
 | `events.md` | 13 |  |
 | `files.md` | 379 |  |
@@ -134,7 +134,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `duplicates-modal.js` | 349 | Window "Find duplicates > More…": the kind of search (identical or similar images), the settings of each, and where to search. The choices are applied to this search only, unless "Save these settings as default" is tick… |
 | `duplicates-settings.js` | 299 | Settings > Search > Duplicates: hash coverage stats, precomputation launch (exact, similarity, or both), worker speed, synergies (content analysis, integrity check), background auto-hashing, and deletion. |
 | `duplicates-view.js` | 477 | Duplicate search results mode: group indexing, banner rendering, group sorting, "Best copy" ranking, cleanup selection, task execution, and view snapshot entry/exit. `main.js` wires host state and callbacks via `initDup… |
-| `duplicates.css` | 58 | Banner of the duplicate search results (main.js, section "DUPLICATES"): same bar as "Find the RAW", with the group sort button on the right. |
+| `duplicates.css` | 57 | Banner of the duplicate search results (main.js, section "DUPLICATES"): same bar as "Find the RAW", with the group sort button on the right. |
 | `duplicates.js` | 262 | Duplicate search: pure helpers for the results view (the mode itself, the banner and the way back are in main.js, section "DUPLICATES"). The backend (duplicates.rs) returns groups of paths; here a group is { id, members… |
 | `faces-grid.js` | 1385 | Vue Visages (lot 3) : grille virtuelle des visages des photos affichées, à la place de la grille des photos (spec §9.3). - Vignettes carrées découpées dans les miniatures en cache (CSS), regroupées : à valider (par pers… |
 | `faces-panel.js` | 2106 | Visages (lot 1, lecture seule) : réglage « Lire les données de visages » (Paramètres > Visages), section Personnes de la barre latérale, filtre « Personnes (&) » et zones de visage en plein écran (touche V). Les section… |
@@ -158,7 +158,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `histogram.js` | 406 | Histogramme de la photo courante (canvas 2D) et surcouche d'écrêtage des ombres / hautes lumières. Calcul : sur la MINIATURE de la photo (cache de la grille), décodée par le webview puis lue dans un canvas : pas de lect… |
 | `i18n.js` | 135 | Internationalisation : chaque texte d'interface est identifié par son libellé anglais (la clé), traduit via src/locales/<langue>.json. Pour ajouter un texte : ajouter la clé anglaise dans en.json (les autres langues ret… |
 | `import-settings.js` | 273 | Settings > Storage > Import & OS media arrival detection (event-driven, zero polling at rest). |
-| `import-view.css` | 906 | Dedicated full-content Import view & toolbar indicator |
+| `import-view.css` | 904 | Dedicated full-content Import view & toolbar indicator |
 | `import-view.js` | 2354 | Dedicated full-content Import view (import-view.js): completely isolated from main.js `loadedPhotos`. Handles source selection, 2-pass scan, RAM-only thumbnails/previews, destination & subfolder rules, chronological cop… |
 | `info-author.js` | 196 | "Author and rights" section of the Info tab: the author of the active photo and, when unfolded, its copyright notice, credit, usage terms and the author's e-mail (see rights.rs and exif::Rights). - The section title (sa… |
 | `info-composite.js` | 318 | Pure single-pass summary of a multi-photo selection for the Info tab ("Selection (N)" mode). Zero IPC calls and zero tooltip frequency maps: everything is derived from the already-loaded `Photo` objects. |
@@ -198,7 +198,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `semantic.css` | 67 | Content search (semantic-settings.js): invisible while the feature is off or its model is not installed. |
 | `semantic.js` | 159 | Content search, search side (SigLIP 2): the toolbar field, its scope toggle and the requests to the backend. See dev_tools/Evolutions/feat semantic search SigLIP 2.md (§7, §9, §18). Everything here stays idle while the … |
 | `settings-defaults.js` | 43 | Default settings of a new installation, read from defaults.jsonc (the single place to edit them), and helpers that return the value saved in localStorage when it is valid, the default otherwise. |
-| `settings-modal.css` | 748 | Settings modal component kit, unified cards, and header search (settings-search.js). Loaded right after styles.css so shared modal/control rules apply consistently across Settings and sibling modals. |
+| `settings-modal.css` | 733 | Settings modal component kit, unified cards, and header search (settings-search.js). Loaded right after styles.css so shared modal/control rules apply consistently across Settings and sibling modals. |
 | `settings-search.js` | 254 | Settings modal tab switching and live header search across all tabs (including disabled features). |
 | `setup-wizard.css` | 79 | First-launch setup wizard modal (setup-wizard.js): sized in rem and themed with global tokens. |
 | `setup-wizard.js` | 681 | First-launch setup wizard: guides new users through language, Internet access, metadata, optional features, and watched folders. Reuses existing settings handlers, model downloads, private zones modal, and folder manage… |
@@ -209,7 +209,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `stats.css` | 356 | Collection statistics window (stats.js): filters on top, then data blocks separated by horizontal lines. |
 | `stats.js` | 666 | Collection statistics (window opened from Settings). Spec: dev_tools/Evolutions/feat stats.txt. Filters on top (camera, root folder and file format: multiple choices; period; granularity of the time chart), data blocks … |
 | `sticky-folders.js` | 36 | Sticky folders of the folder tree: which rows stay pinned at the top while the tree is scrolled. Pure code: no state, no DOM. The layer that draws the pinned rows (copies of the real rows, see "STICKY FOLDERS" in main.j… |
-| `styles.css` | 1295 | Fredoka Font (title, about) embedded : no connection to Google Fonts. latin & extended latin sets ; licence: SIL OFL 1.1 in assets/fonts/OFL.txt. |
+| `styles.css` | 1433 | Fredoka Font (title, about) embedded : no connection to Google Fonts. latin & extended latin sets ; licence: SIL OFL 1.1 in assets/fonts/OFL.txt. |
 | `task-queue.js` | 723 | Frontend task queue: sequential main lane (scans, integrity checks, file moves/copies/resizes/renames, keyword batches, model downloads, duplicate searches, updates, private maps) plus a parallel background lane (`seman… |
 | `timeline-scrubber.css` | 163 | Chronological timeline scrubber (timeline-scrubber.js): dedicated gutter beside #grid-view for date-sorted views. |
 | `timeline-scrubber.js` | 650 | Chronological timeline scrubber (Immich-style) in a dedicated gutter beside #grid-view. Active only for date-sorted views when enabled in Display Options (shortcut B). 100% frontend, zero IPC calls, and zero work when d… |

@@ -376,15 +376,6 @@
   font-weight: 600;
 }
 
-/* Slightly larger checkboxes across Settings & sibling modals without increasing row height */
-:is(#settings-modal, #display-modal, #sort-modal, #duplicates-modal, #duplicates-keep-panel) input[type="checkbox"] {
-  width: 1rem;
-  height: 1rem;
-  flex: 0 0 auto;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
 /* Settings & Display modal layout: unified cards, sub-headings, rows, and help text */
 #settings-modal .modal-body,
 #display-modal .modal-body {
@@ -517,12 +508,6 @@
   margin: 0;
   cursor: pointer;
 }
-:is(#settings-modal, #display-modal) .settings-row.settings-check > input[type="checkbox"],
-:is(#settings-modal, #display-modal) .settings-row.settings-check > input[type="radio"] {
-  flex: 0 0 auto;
-  margin-top: 0.05rem;
-  accent-color: var(--accent);
-}
 
 /* Display modal grids: 2-column layout/spacing, 3-column badges, and thumbnail size slider */
 .display-two-col {
@@ -640,7 +625,7 @@
 }
 #settings-modal .settings-row.settings-sub,
 #settings-modal .settings-row.duplicates-sub {
-  margin-left: 1.4rem;
+  margin-left: calc(var(--toggle-width) + 0.55rem);
 }
 #settings-modal .settings-button-row,
 #settings-modal .settings-storage-actions {

@@ -86,6 +86,18 @@
   --text-size-base: 0.80rem;     /* normal body text (dialogs, paragraphs, descriptions) */
   --text-size-control: 0.77rem;  /* controls, buttons, inputs, settings rows */
   --text-size-meta: 0.75rem;     /* notes, hints, metadata */
+  /* Sliding toggle switches (all <input type="checkbox"> controls across the app) */
+  --toggle-width: 1.9rem;
+  --toggle-height: 1.05rem;
+  --toggle-pad: 0.14rem;
+  --toggle-bg: var(--control-bg);
+  --toggle-bg-hover: var(--control-hover);
+  --toggle-border: color-mix(in srgb, var(--text-strong) 24%, var(--control-bg));
+  --toggle-knob-bg: #d0d0d0;
+  --toggle-knob-hover: #f0f0f0;
+  --toggle-knob-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --toggle-hover-tint: #fff;
+  --radio-size: var(--toggle-height);
 }
 
 :root[data-theme="light"] {
@@ -124,6 +136,13 @@
   --update-toast-close-hover-bg: rgba(255, 255, 255, 0.14);
   --pending-color: #b45309; /* plus foncé sur fond clair (contraste ≥ 4,5:1) */
   --pending-on: #fff;
+  --toggle-bg: #d4d4d4;
+  --toggle-bg-hover: #c4c4c4;
+  --toggle-border: #b5b5b5;
+  --toggle-knob-bg: #fff;
+  --toggle-knob-hover: #fff;
+  --toggle-knob-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --toggle-hover-tint: #000;
 }
 
 
@@ -138,6 +157,128 @@
 ::-webkit-scrollbar-thumb:active { background: var(--accent); background-clip: content-box; }
 /* Form controls do not inherit the page font by default: force it so the body font applies everywhere */
 button, input, select, textarea { font-family: inherit; font-size: var(--text-size-control); }
+/* Lucide-style sliding toggle switch applied to every <input type="checkbox"> in the app; sizes in rem follow interface scaling */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  vertical-align: middle;
+  width: var(--toggle-width);
+  height: var(--toggle-height);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--toggle-bg);
+  box-shadow: inset 0 0 0 1px var(--toggle-border);
+  cursor: pointer;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: var(--toggle-pad);
+  left: var(--toggle-pad);
+  width: calc(var(--toggle-height) - 2 * var(--toggle-pad));
+  height: calc(var(--toggle-height) - 2 * var(--toggle-pad));
+  border-radius: 50%;
+  background: var(--toggle-knob-bg);
+  box-shadow: var(--toggle-knob-shadow);
+  transform: translateX(0);
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+input[type="checkbox"]:not(:checked):hover:not(:disabled) {
+  background: var(--toggle-bg-hover);
+}
+input[type="checkbox"]:not(:checked):hover:not(:disabled)::before {
+  background: var(--toggle-knob-hover);
+}
+input[type="checkbox"]:checked {
+  background: var(--active-button);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--active-button-text) 16%, transparent);
+}
+input[type="checkbox"]:checked::before {
+  background: var(--active-button-text);
+  transform: translateX(calc(var(--toggle-width) - var(--toggle-height)));
+}
+input[type="checkbox"]:checked:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--active-button) 86%, var(--toggle-hover-tint));
+}
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--active-button);
+  outline-offset: 2px;
+}
+input[type="checkbox"]:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* Custom circular radio buttons matching the toggle switches (same 1.05rem height as a single text line) */
+input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  vertical-align: middle;
+  width: var(--radio-size);
+  height: var(--radio-size);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--control-bg);
+  box-shadow: inset 0 0 0 1.5px var(--toggle-border);
+  cursor: pointer;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+input[type="radio"]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: var(--active-button-text);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.14s ease;
+}
+input[type="radio"]:not(:checked):hover:not(:disabled) {
+  background: var(--toggle-bg-hover);
+  box-shadow: inset 0 0 0 1.5px var(--text-faint);
+}
+input[type="radio"]:checked {
+  background: var(--active-button);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--active-button-text) 16%, transparent);
+}
+input[type="radio"]:checked::before {
+  transform: translate(-50%, -50%) scale(1);
+}
+input[type="radio"]:checked:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--active-button) 86%, var(--toggle-hover-tint));
+}
+input[type="radio"]:focus-visible {
+  outline: 2px solid var(--active-button);
+  outline-offset: 2px;
+}
+input[type="radio"]:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* Avoid double dimming when the parent row already reduces opacity for disabled controls */
+:is(.settings-check, .histogram-options .settings-row):has(> :is(input[type="checkbox"], input[type="radio"]):disabled) > :is(input[type="checkbox"], input[type="radio"]):disabled {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"],
+  input[type="checkbox"]::before,
+  input[type="radio"],
+  input[type="radio"]::before {
+    transition: none;
+  }
+}
 body { font-family: var(--app-font); font-size: var(--text-size-base); background: var(--bg-dark); color: var(--text-light); overflow: hidden; user-select: none; display: flex; flex-direction: column; height: 100vh; }
 
 #app { position: relative; overflow: hidden; display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; } /* position: relative : repère de la barre d'outils en surimpression (.top-bar.peek) ; overflow: hidden : la barre glisse depuis le haut sans passer sur la barre de titre (sans effet sur les fenêtres, en position: fixed) */
@@ -193,10 +334,9 @@ svg[width="24"]:not(.titlebar svg) { width: 1.5rem; height: 1.5rem; }
 .settings-row[hidden] { display: none; }
 .settings-row select { min-width: 9.4rem; padding: 0.4rem 0.5rem; color: var(--text-strong); background: var(--control-bg); border: 1px solid var(--control-border); border-radius: 4px; }
 .settings-check { justify-content: flex-start; gap: 0.5rem; margin: 0.25rem 0 0.75rem; cursor: pointer; }
-.settings-check input { accent-color: var(--accent); }
 /* Case grisée (ex. mises à jour en mode hors ligne) : la ligne entière l'est aussi. */
 .settings-check:has(input:disabled) { opacity: 0.5; cursor: default; }
-.settings-sub { margin-left: 1.6rem; }
+.settings-sub { margin-left: calc(var(--toggle-width) + 0.5rem); }
 .settings-check.disabled { opacity: 0.5; cursor: default; }
 .update-buttons { margin: 0 0 0.75rem 1.6rem; }
 .update-buttons[hidden], .update-buttons button[hidden] { display: none; }
@@ -657,7 +797,6 @@ body.no-pick-labels .pick-control, body.no-pick-labels .pick-indicator, body.no-
 /* Le bouton Aperçu est inactif tant que le mode Comparer est actif (l'aperçu reste affiché) */
 #btn-toggle-preview:disabled { opacity: 0.6; cursor: default; }
 .compare-option { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; color: var(--text-muted); font-size: 0.75rem; white-space: nowrap; cursor: pointer; }
-.compare-option input { accent-color: var(--accent); }
 .compare-option.hidden { display: none; }
 .dragging-scroll, .dragging-scroll * { cursor: grabbing !important; }
 
@@ -1113,7 +1252,6 @@ body.immersive .titlebar { display: none; }
 .resize-option { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.65rem; color: var(--text-muted); font-size: 0.8rem; }
 .resize-option > label { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 auto; min-width: 0; cursor: pointer; }
 .resize-option > .resize-label { flex: 1 1 auto; }
-.resize-option input[type="radio"], .resize-option input[type="checkbox"] { accent-color: var(--accent); }
 .resize-option input[type="range"] { flex: 0 0 9rem; accent-color: var(--active-button); }
 .resize-field { padding: 0.4rem 0.5rem; color: var(--text-strong); background: var(--control-bg); border: 1px solid var(--control-border); border-radius: 4px; font-size: 0.8rem; user-select: text; }
 .resize-field:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -1210,7 +1348,7 @@ body.immersive .titlebar { display: none; }
 .pz-list-actions { display: flex; flex-direction: column; gap: 0.4rem; }
 .pz-kind { font-size: 0.75rem; }
 .pz-privacy { display: flex; align-items: flex-start; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-strong); cursor: pointer; }
-.pz-privacy input { margin-top: 0.15rem; }
+.pz-privacy input { margin-top: 0.05rem; }
 .pz-detail { flex: 1 1 auto; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; min-height: 0; overflow-y: auto; }
 .pz-panel { display: flex; flex-direction: column; gap: 0.4rem; }
 .pz-title { color: var(--text-strong); font-size: var(--text-size-title); }

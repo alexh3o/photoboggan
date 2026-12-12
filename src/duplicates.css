@@ -18,7 +18,7 @@
 .duplicates-scope-label { color: var(--text-muted); }
 .duplicates-scope-label::after { content: ' :'; }
 .duplicates-hint { margin-top: -0.4rem; }
-.duplicates-sub { margin-left: 1.6rem; }
+.duplicates-sub { margin-left: calc(var(--toggle-width) + 0.5rem); }
 .duplicates-actions .duplicates-save { margin: 0 auto 0 0; }
 .duplicates-card .raw-pattern-grid input[type="number"] { justify-self: start; }
 .duplicates-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--separator); }
@@ -46,7 +46,6 @@
 .duplicates-keep-list { margin: 0; padding: 0; list-style: none; }
 .duplicates-keep-item { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.35rem; }
 .duplicates-keep-label { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 auto; min-width: 0; cursor: pointer; }
-.duplicates-keep-label input { accent-color: var(--accent); }
 .duplicates-keep-move { flex: 0 0 auto; width: 1.7rem; height: 1.7rem; padding: 0; font-size: 0.7rem; }
 .duplicates-keep-section { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--separator); }
 .duplicates-keep-section .location-filter { flex: 0 0 auto; }

@@ -19,8 +19,8 @@
 .wizard-internet-box { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 0.9rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--row-bg); }
 .wizard-internet-box .settings-check { margin: 0; color: var(--text-strong); }
 .wizard-internet-box .settings-sub { margin-top: 0.2rem; font-weight: 600; }
-.wizard-internet-help { margin-left: 1.6rem; color: var(--text-muted); font-size: var(--text-size-meta); line-height: 1.4; }
-.wizard-internet-box .wizard-list { margin-left: 2.75rem; font-size: var(--text-size-meta); }
+.wizard-internet-help { margin-left: calc(var(--toggle-width) + 0.5rem); color: var(--text-muted); font-size: var(--text-size-meta); line-height: 1.4; }
+.wizard-internet-box .wizard-list { margin-left: calc(var(--toggle-width) + 1.65rem); font-size: var(--text-size-meta); }
 
 /* Step 2: metadata storage choice, sidecar format, and labels boxes. */
 .wizard-meta-box { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem 0.9rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--row-bg); }
@@ -29,7 +29,7 @@
 .wizard-radio-option { display: flex; flex-direction: column; gap: 0.15rem; }
 .wizard-radio-head { display: flex; align-items: center; gap: 0.4rem; }
 .wizard-radio-head .settings-check { font-weight: 600; }
-.wizard-option-desc { margin: 0 0 0 1.6rem; color: var(--text-muted); font-size: var(--text-size-meta); line-height: 1.35; }
+.wizard-option-desc { margin: 0 0 0 calc(var(--radio-size) + 0.5rem); color: var(--text-muted); font-size: var(--text-size-meta); line-height: 1.35; }
 .wizard-info-badge { display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--text-muted); cursor: help; }
 .wizard-info-badge:hover { color: var(--accent-text); }
 .wizard-info-badge svg { width: 0.95rem; height: 0.95rem; }
@@ -40,7 +40,7 @@
 .wizard-feature-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem 1rem; padding: 0.7rem 0.85rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--row-bg); }
 .wizard-feature-main { flex: 1 1 18rem; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .wizard-feature-main .settings-check { margin: 0; font-weight: 600; color: var(--text-strong); }
-.wizard-feature-desc { margin-left: 1.6rem; color: var(--text-muted); font-size: var(--text-size-meta); line-height: 1.35; }
+.wizard-feature-desc { margin-left: calc(var(--toggle-width) + 0.5rem); color: var(--text-muted); font-size: var(--text-size-meta); line-height: 1.35; }
 .wizard-feature-action { flex: 0 1 15rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.45rem; font-size: var(--text-size-meta); color: var(--text-muted); text-align: right; }
 .wizard-feature-action button:disabled { opacity: 0.45; cursor: default; }
 .wizard-feature-row.inactive .wizard-feature-action { opacity: 0.55; }
