@@ -62,7 +62,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | File | Lines | Leading comment |
 |---|---:|---|
 | `config.md` | 218 |  |
-| `css.md` | 777 |  |
+| `css.md` | 780 |  |
 | `db-schema.md` | 349 |  |
 | `events.md` | 13 |  |
 | `files.md` | 379 |  |
