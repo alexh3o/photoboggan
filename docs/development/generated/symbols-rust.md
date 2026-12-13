@@ -1723,45 +1723,45 @@ Functions (free and `impl` methods), structs, enums and traits of each `src-taur
 - *struct* `pub ShootingStats` · L90
 - *struct* `pub CoverageStats` · L99
 - *struct* `pub CollectionStats` · L108
-- *struct* `pub FilterOptions` · L151 — Values offered by the filters of the window, over the whole catalogue.
-- *struct* `pub FolderOption` · L159
-- `days_in_month` · L166 — Days of a month (Gregorian leap years).
-- `date_key` · L179 — Date taken of a photo as YYYYMMDD, or None when the text holds no usable date.
-- *struct* `Scale` · L201 — Fixed ranges of a shooting parameter, in display order. `edges` are the lower bounds (included) of every range but the first, ascending,
-- *struct* `Histogram` · L234 — Counts of the photos counted per range of a scale.
-- `Histogram::new` · L241
-- `Histogram::add` · L247 — A photo without the parameter (None) is in no range.
-- `Histogram::finish` · L253
-- `parse_decimal` · L263 — `^\d+(?:[.,]\d+)?$` as a number (the interface's `parseDecimal`).
-- `without_spaces` · L275
-- `parse_focal` · L280 — Focal length in mm: the leading number of "50 mm", "50.0 mm" (like the filter's `parseFloat`).
-- `parse_aperture` · L298 — F-number of "f/2.8", "F2.8" or "2.8".
-- `parse_shutter` · L308 — Exposure time in seconds: "1/250" (also unreduced, "10/2500"), or "2" / "2.5" above one second; a trailing "s" is accepted.
-- `camera_label` · L327 — Camera label of the interface (`cameraLabel`, shooting-filters.js): make and model, the make dropped when the model already starts with it
-- *struct* `NameCounts` · L341 — Counts of names, grouped without regard to case; the first spelling met is the one shown.
-- `NameCounts::add` · L344
-- `NameCounts::top` · L349 — The most frequent names first (ties by name), at most `GEAR_TOP_COUNT`, and how many different names there were.
-- `extension_of` · L359 — Lower-case extension of a path without the dot ("" when it has none).
-- `normalize_path` · L368 — Path compared without regard to case or separator kind (Windows paths may mix them).
-- `folder_prefix` · L373 — Prefix every photo below a root folder starts with: the folder, normalised, ending with one separator.
-- `ids_json` · L378 — A JSON array of ids, for `json_each` (one bound parameter instead of thousands).
-- `period_scope` · L384 — SQL condition restricting `column` (a photo id) to the photos counted, and its bound parameter. `ids`: those photos passed as one JSON arra…
-- `face_stats` · L395 — Faces, distinct people and the people with the most faces, on the photos counted. Only faces the interface shows count: not ignored, not
-- `analysis_stats` · L417 — Photos analysed by the content search (up-to-date vs expired) among the photos counted.
-- `exact_hash_stats` · L438 — Exact hash coverage (mode 1: pre-pass and full pass, up-to-date vs expired) among the non-video photos counted.
-- `similarity_stats` · L472 — Similarity hash coverage (`photo_phash`, up-to-date vs expired) among supported image formats.
-- `keyword_name_and_path` · L493 — Name and ancestors path of a keyword node, or None if the node no longer exists.
-- `keyword_stats` · L516 — Most given keywords and the number of photos with at least one keyword. `ids`: the photos counted; None: the whole catalogue.
-- *struct* `Selection` · L541 — The filters of a request, ready to test a photo against.
-- `Selection::dated` · L552
-- `Selection::restricts` · L557 — True when some filter narrows the catalogue (then the keyword, face and analysis queries are limited to the photos kept).
-- `selection_of` · L562
-- `compute` · L584
-- `compute_with` · L589
-- `filter_options` · L731
-- `filter_options_with` · L736
-- `pub get_collection_stats` · L790 — Statistics of the collection for a set of filters (see `StatsFilter`).
-- `pub get_stats_filter_options` · L797 — Cameras, root folders and extensions of the catalogue, with their photo counts: what the filters of the window offer.
+- *struct* `pub FilterOptions` · L153 — Values offered by the filters of the window, over the whole catalogue.
+- *struct* `pub FolderOption` · L161
+- `days_in_month` · L168 — Days of a month (Gregorian leap years).
+- `date_key` · L181 — Date taken of a photo as YYYYMMDD, or None when the text holds no usable date.
+- *struct* `Scale` · L203 — Fixed ranges of a shooting parameter, in display order. `edges` are the lower bounds (included) of every range but the first, ascending,
+- *struct* `Histogram` · L236 — Counts of the photos counted per range of a scale.
+- `Histogram::new` · L243
+- `Histogram::add` · L249 — A photo without the parameter (None) is in no range.
+- `Histogram::finish` · L255
+- `parse_decimal` · L265 — `^\d+(?:[.,]\d+)?$` as a number (the interface's `parseDecimal`).
+- `without_spaces` · L277
+- `parse_focal` · L282 — Focal length in mm: the leading number of "50 mm", "50.0 mm" (like the filter's `parseFloat`).
+- `parse_aperture` · L300 — F-number of "f/2.8", "F2.8" or "2.8".
+- `parse_shutter` · L310 — Exposure time in seconds: "1/250" (also unreduced, "10/2500"), or "2" / "2.5" above one second; a trailing "s" is accepted.
+- `camera_label` · L329 — Camera label of the interface (`cameraLabel`, shooting-filters.js): make and model, the make dropped when the model already starts with it
+- *struct* `NameCounts` · L343 — Counts of names, grouped without regard to case; the first spelling met is the one shown.
+- `NameCounts::add` · L346
+- `NameCounts::top` · L351 — The most frequent names first (ties by name), at most `GEAR_TOP_COUNT`, and how many different names there were.
+- `extension_of` · L361 — Lower-case extension of a path without the dot ("" when it has none).
+- `normalize_path` · L370 — Path compared without regard to case or separator kind (Windows paths may mix them).
+- `folder_prefix` · L375 — Prefix every photo below a root folder starts with: the folder, normalised, ending with one separator.
+- `ids_json` · L380 — A JSON array of ids, for `json_each` (one bound parameter instead of thousands).
+- `period_scope` · L386 — SQL condition restricting `column` (a photo id) to the photos counted, and its bound parameter. `ids`: those photos passed as one JSON arra…
+- `face_stats` · L397 — Faces, distinct people and the people with the most faces, on the photos counted. Only faces the interface shows count: not ignored, not
+- `analysis_stats` · L419 — Photos analysed by the content search (up-to-date vs expired) among the photos counted.
+- `exact_hash_stats` · L440 — Exact hash coverage (mode 1: pre-pass and full pass, up-to-date vs expired) among the non-video photos counted.
+- `similarity_stats` · L474 — Similarity hash coverage (`photo_phash`, up-to-date vs expired) among supported image formats.
+- `keyword_name_and_path` · L495 — Name and ancestors path of a keyword node, or None if the node no longer exists.
+- `keyword_stats` · L519 — Most given keywords (all nodes and leaf-only nodes) and the number of photos with at least one keyword.
+- *struct* `Selection` · L552 — The filters of a request, ready to test a photo against.
+- `Selection::dated` · L563
+- `Selection::restricts` · L568 — True when some filter narrows the catalogue (then the keyword, face and analysis queries are limited to the photos kept).
+- `selection_of` · L573
+- `compute` · L595
+- `compute_with` · L600
+- `filter_options` · L743
+- `filter_options_with` · L748
+- `pub get_collection_stats` · L802 — Statistics of the collection for a set of filters (see `StatsFilter`).
+- `pub get_stats_filter_options` · L809 — Cameras, root folders and extensions of the catalogue, with their photo counts: what the filters of the window offer.
 
 ## test_support.rs (15)
 

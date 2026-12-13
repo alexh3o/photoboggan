@@ -9,10 +9,12 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 |---|---|---:|---|
 | `--accent` | tokens.css · `:root` · `#1e72ad` | 52 | — |
 | `--accent-on` | tokens.css · `:root` · `#fff` | 8 | — |
-| `--accent-text` | tokens.css · `:root` · `#4aa3df`<br>tokens.css · (light) `:root[data-theme="light"]` · `#1a6aa3` | 21 | — |
+| `--accent-text` | tokens.css · `:root` · `#4aa3df`<br>tokens.css · (light) `:root[data-theme="light"]` · `#1a6aa3` | 25 | — |
 | `--active-button` | tokens.css · `:root` · `#1e72ad` | 41 | main.js |
 | `--active-button-text` | tokens.css · `:root` · `#fff` | 14 | main.js |
 | `--app-font` | tokens.css · `:root` · `Tahoma, 'Segoe UI', Geneva, Verdana, sa…` | 2 | main.js |
+| `--bar-alpha` | stats.css · `.stats-rank-item.stats-color-bar` · `26%`<br>stats.css · `.stats-rank-item.stats-color-bar.flag-none` · `18%` | 1 | — |
+| `--bar-color` | stats.css · `.stats-rank-item.stats-color-bar` · `var(--flag-color, var(--accent-text))`<br>stats.css · `.stats-rank-item.stats-color-bar.flag-none` · `var(--text-muted)` | 1 | — |
 | `--bar-width` | — | 2 | stats.js |
 | `--bg-dark` | tokens.css · `:root` · `#121212`<br>tokens.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 6 | — |
 | `--bg-panel` | tokens.css · `:root` · `#1e1e1e`<br>tokens.css · (light) `:root[data-theme="light"]` · `#fafafa` | 27 | — |
@@ -62,7 +64,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--face-tile-gap` | faces.css · `.faces-view` · `0px` | 1 | — |
 | `--face-tile-radius` | faces.css · `.faces-view` · `0px` | 1 | — |
 | `--face-tile-size` | faces.css · `.faces-view` · `120px` | 4 | — |
-| `--flag-color` | styles.css · `.flag-red` · `#e74c3c`<br>styles.css · `.flag-orange` · `#e67e22`<br>styles.css · `.flag-yellow` · `#f1c40f`<br>styles.css · `.flag-green` · `#2ecc71`<br>styles.css · `.flag-blue` · `#3498db`<br>styles.css · `.flag-magenta` · `#d63ad6`<br>styles.css · `.flag-grey` · `#95a5a6`<br>styles.css · `.flag-black` · `#1a1a1a`<br>styles.css · `.flag-white` · `#f5f5f5`<br>styles.css · `.flag-none` · `transparent` | 7 | — |
+| `--flag-color` | styles.css · `.flag-red` · `#e74c3c`<br>styles.css · `.flag-orange` · `#e67e22`<br>styles.css · `.flag-yellow` · `#f1c40f`<br>styles.css · `.flag-green` · `#2ecc71`<br>styles.css · `.flag-blue` · `#3498db`<br>styles.css · `.flag-magenta` · `#d63ad6`<br>styles.css · `.flag-grey` · `#95a5a6`<br>styles.css · `.flag-black` · `#1a1a1a`<br>styles.css · `.flag-white` · `#f5f5f5`<br>styles.css · `.flag-none` · `transparent` | 8 | — |
 | `--font-display` | tokens.css · `:root` · `'Fredoka', 'Quicksand', sans-serif` | 3 | — |
 | `--font-mono` | tokens.css · `:root` · `ui-monospace, SFMono-Regular, Consolas,…` | 3 | — |
 | `--format-row-height` | keywords.css · `.keyword-format-order` · `2.1rem` | 3 | — |
@@ -143,9 +145,10 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--raw-badge-size` | styles.css · `:root` · `18px` | 3 | — |
 | `--resizer-bg` | tokens.css · `:root` · `#292929`<br>tokens.css · (light) `:root[data-theme="light"]` · `#cfcfcf` | 1 | — |
 | `--row-active-bg` | tokens.css · `:root` · `color-mix(in srgb, var(--active-button)…` | 6 | — |
-| `--row-bg` | tokens.css · `:root` · `#181818`<br>tokens.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 25 | — |
+| `--row-bg` | tokens.css · `:root` · `#181818`<br>tokens.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 27 | — |
 | `--row-selected-bg` | tokens.css · `:root` · `color-mix(in srgb, var(--selected-borde…` | 2 | — |
 | `--row-selected-hover-bg` | tokens.css · `:root` · `color-mix(in srgb, var(--selected-borde…` | 1 | — |
+| `--seg-color` | — | 2 | stats.js |
 | `--selected-border` | tokens.css · `:root` · `#15932a` | 13 | main.js |
 | `--selected-contrast` | — | 1 | main.js |
 | `--separator` | tokens.css · `:root` · `#383838`<br>tokens.css · (light) `:root[data-theme="light"]` · `#dcdcdc` | 49 | — |
@@ -213,14 +216,14 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--text-dim` | tokens.css · `:root` · `#8a8a8a`<br>tokens.css · (light) `:root[data-theme="light"]` · `#666` | 32 | — |
 | `--text-faint` | tokens.css · `:root` · `#929292`<br>tokens.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 52 | — |
 | `--text-light` | tokens.css · `:root` · `#e0e0e0`<br>tokens.css · (light) `:root[data-theme="light"]` · `#222` | 5 | — |
-| `--text-muted` | tokens.css · `:root` · `#bbb`<br>tokens.css · (light) `:root[data-theme="light"]` · `#555` | 109 | — |
+| `--text-muted` | tokens.css · `:root` · `#bbb`<br>tokens.css · (light) `:root[data-theme="light"]` · `#555` | 115 | — |
 | `--text-size-base` | tokens.css · `:root` · `0.80rem` | 20 | — |
 | `--text-size-control` | tokens.css · `:root` · `0.77rem` | 18 | — |
 | `--text-size-meta` | tokens.css · `:root` · `0.75rem` | 29 | — |
-| `--text-size-subtitle` | tokens.css · `:root` · `0.9rem` | 4 | — |
+| `--text-size-subtitle` | tokens.css · `:root` · `0.9rem` | 5 | — |
 | `--text-size-title` | tokens.css · `:root` · `1rem` | 6 | — |
-| `--text-soft` | tokens.css · `:root` · `#999`<br>tokens.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 5 | — |
-| `--text-strong` | tokens.css · `:root` · `#eee`<br>tokens.css · (light) `:root[data-theme="light"]` · `#111` | 116 | — |
+| `--text-soft` | tokens.css · `:root` · `#999`<br>tokens.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 7 | — |
+| `--text-strong` | tokens.css · `:root` · `#eee`<br>tokens.css · (light) `:root[data-theme="light"]` · `#111` | 117 | — |
 | `--thumb-badge-bg` | styles.css · `:root` · `rgba(145, 145, 145, 0.7)` | 2 | — |
 | `--thumb-badge-color` | styles.css · `:root` · `#fff` | 2 | — |
 | `--thumb-badge-gap` | styles.css · `:root` · `4px` | 1 | — |
@@ -619,7 +622,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L1 Filtres Matériel et Prise de vue (shooting-filters.js). Étiquettes : fond foncé et texte clair dans les deux thèmes, comme les au…
 - L13 Une ligne par critère : libellé fixe, champ qui occupe le reste ; le message d'erreur se place sous le champ.
 
-### src/stats.css (325 lines)
+### src/stats.css (524 lines)
 
 - L1 Collection statistics window (stats.js): filters on top, then data blocks separated by horizontal lines.
 - L4 test for labels style
@@ -628,11 +631,14 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L83 Period presets inherit from .segmented-control (styles.css).
 - L85 ---- Data blocks ----
 - L125 Title and a selector on one line (shooting setting).
-- L148 Big figures: number of photos and total size
-- L171 Rating, colour and pick lists side by side (they wrap on a narrow window)
-- L187 Lists: the background bar is the share of the largest row (--share set by stats.js).
-- L243 Colour flag swatch before the name (reuses .flag-* palette from styles.css via --flag-color)
-- L255 ---- Time chart: one column per day / week / month / year / decade; wide periods scroll sideways. ----
+- L162 Big figures: number of photos and total size
+- L185 Rating, colour and pick lists side by side (they wrap on a narrow window)
+- L201 Lists: the background bar is the share of the largest row (--share set by stats.js).
+- L267 Colour flag swatch before the name (reuses .flag-* palette from styles.css via --flag-color)
+- L285 ---- File types: two stacked horizontal bars (by count / by size) + compact legend ----
+- L350 ---- Compact single-bar binary / coverage progress rows (bottom 2-column grid) ----
+- L414 ---- Shooting setting vertical histogram ----
+- L454 ---- Time chart: one column per day / week / month / year / decade; wide periods scroll sideways. ----
 
 ### src/styles.css (1368 lines)
 

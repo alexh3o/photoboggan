@@ -289,15 +289,15 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L266–L286 | 21 | INDICATEUR (coin haut gauche du plein écran) ET CURSEUR |
 | L287–L311 | 25 | PARAMÈTRES > GÉNÉRAL |
 
-## src/stats.js (666 lines)
+## src/stats.js (753 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L18–L116 | 99 | Calendar |
-| L117–L140 | 24 | Formatting |
-| L141–L178 | 38 | Rows (every list of the window shares them) |
-| L179–L216 | 38 | Multiple-choice filter (camera, root folder, format): the suggestion list and chips of the filter panel. |
-| L217–L666 | 450 | Window |
+| L117–L142 | 26 | Formatting |
+| L143–L182 | 40 | Rows (every list of the window shares them) |
+| L183–L220 | 38 | Multiple-choice filter (camera, root folder, format): the suggestion list and chips of the filter panel. |
+| L221–L753 | 533 | Window |
 
 ## src-tauri/src/albums.rs (398 lines)
 

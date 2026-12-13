@@ -1896,11 +1896,11 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `photoCount(count)` · L122
 - `formatPercent(share)` · L123
 - `formatSize(bytes)` · L126 — Size in bytes, scaled by 1024 up to terabytes: "1.4 GB" / "1,4 Go".
-- `span(className, text = '')` · L145
-- `listRow(name, countText, share, { rank = '', path = '', swatch = ''…)` · L156
-- `emptyRow()` · L172 — Placeholder row for a list with nothing to show.
-- `createMultiPicker({ input, list, tagsBox, kind, getOptions, labelOf, onChange…)` · L189
-- `export initStats()` · L221
+- `span(className, text = '')` · L147
+- `listRow(name, countText, share, { rank = '', path = '', swatch = ''…)` · L159
+- `emptyRow()` · L176 — Placeholder row for a list with nothing to show.
+- `createMultiPicker({ input, list, tagsBox, kind, getOptions, labelOf, onChange…)` · L193
+- `export initStats()` · L225
 
 ## src/sticky-folders.js (1)
 
