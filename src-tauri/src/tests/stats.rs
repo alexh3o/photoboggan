@@ -74,10 +74,10 @@ fn keyword_stats_separate_all_and_leaf_keywords() {
         let p2 = insert_photo(&conn, "C:/photos/b.jpg");
 
         // Hierarchy: place (parent) -> france (parent) -> paris (leaf), plus standalone solo (leaf).
-        conn.execute("INSERT INTO keyword_nodes (id, parent_id, name) VALUES (1, 0, 'place')", []).unwrap();
-        conn.execute("INSERT INTO keyword_nodes (id, parent_id, name) VALUES (2, 1, 'france')", []).unwrap();
-        conn.execute("INSERT INTO keyword_nodes (id, parent_id, name) VALUES (3, 2, 'paris')", []).unwrap();
-        conn.execute("INSERT INTO keyword_nodes (id, parent_id, name) VALUES (4, 0, 'solo')", []).unwrap();
+        conn.execute("INSERT INTO keyword_nodes (id, parent_id, name, name_key) VALUES (1, 0, 'place', 'place')", []).unwrap();
+        conn.execute("INSERT INTO keyword_nodes (id, parent_id, name, name_key) VALUES (2, 1, 'france', 'france')", []).unwrap();
+        conn.execute("INSERT INTO keyword_nodes (id, parent_id, name, name_key) VALUES (3, 2, 'paris', 'paris')", []).unwrap();
+        conn.execute("INSERT INTO keyword_nodes (id, parent_id, name, name_key) VALUES (4, 0, 'solo', 'solo')", []).unwrap();
 
         for (photo_id, kw_id) in [(p1, 1), (p1, 2), (p1, 3), (p2, 1), (p2, 2), (p2, 4)] {
             conn.execute("INSERT INTO photo_keywords (photo_id, keyword_id) VALUES (?1, ?2)", params![photo_id, kw_id]).unwrap();
