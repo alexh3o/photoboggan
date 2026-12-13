@@ -64,3 +64,32 @@ fn coverage_stats_count_uptodate_expired_and_excluded_items() {
     assert_eq!(stats.exact_full, CoverageStats { eligible: 4, up_to_date: 1, expired: 1, excluded: 1 });
     assert_eq!(stats.similarity, CoverageStats { eligible: 4, up_to_date: 1, expired: 1, excluded: 1 });
 }
+
+#[test]
+fn keyword_stats_separate_all_and_leaf_keywords() {
+    let (_catalog, pool) = temp_catalog();
+    {
+        let conn = pool.get().unwrap();
+        let p1 = insert_photo(&conn, "C:/photos/a.jpg");
+        let p2 = insert_photo(&conn, "C:/photos/b.jpg");
+
+        // Hierarchy: place (parent) -> france (parent) -> paris (leaf), plus standalone solo (leaf).
+        conn.execute("INSERT INTO keyword_nodes (id, parent_id, name) VALUES (1, 0, 'place')", []).unwrap();
+        conn.execute("INSERT INTO keyword_nodes (id, parent_id, name) VALUES (2, 1, 'france')", []).unwrap();
+        conn.execute("INSERT INTO keyword_nodes (id, parent_id, name) VALUES (3, 2, 'paris')", []).unwrap();
+        conn.execute("INSERT INTO keyword_nodes (id, parent_id, name) VALUES (4, 0, 'solo')", []).unwrap();
+
+        for (photo_id, kw_id) in [(p1, 1), (p1, 2), (p1, 3), (p2, 1), (p2, 2), (p2, 4)] {
+            conn.execute("INSERT INTO photo_keywords (photo_id, keyword_id) VALUES (?1, ?2)", params![photo_id, kw_id]).unwrap();
+        }
+    }
+
+    let stats = compute(&pool, &StatsFilter::default()).unwrap();
+    assert_eq!(stats.keyword_photos, 2);
+    let all_names: Vec<&str> = stats.keywords.iter().map(|k| k.name.as_str()).collect();
+    let leaf_names: Vec<&str> = stats.leaf_keywords.iter().map(|k| k.name.as_str()).collect();
+    assert_eq!(all_names, vec!["place", "france", "paris", "solo"]);
+    assert_eq!(leaf_names, vec!["paris", "solo"]);
+    assert_eq!(stats.leaf_keywords[0].path, "place / france");
+    assert_eq!(stats.leaf_keywords[1].path, "");
+}

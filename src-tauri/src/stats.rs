@@ -130,6 +130,8 @@ pub struct CollectionStats {
     /// Photos with GPS coordinates (latitude and longitude both known, as in the geolocation filter).
     pub geolocated_photos: i64,
     pub keywords: Vec<RankedKeyword>,
+    /// Most given leaf keywords (nodes with no children in `keyword_nodes`).
+    pub leaf_keywords: Vec<RankedKeyword>,
     /// Photos that carry at least one keyword.
     pub keyword_photos: i64,
     /// Faces shown by the interface and distinct people attributed to them, and the people with the most faces (see `face_stats`).
@@ -511,9 +513,10 @@ fn keyword_name_and_path(conn: &Connection, id: i64) -> rusqlite::Result<Option<
     Ok(Some((name, names.join(" / "))))
 }
 
-/// Most given keywords and the number of photos with at least one keyword. `ids`: the photos counted; None: the whole catalogue.
+/// Most given keywords (all nodes and leaf-only nodes) and the number of photos with at least one keyword.
+/// `ids`: the photos counted; None: the whole catalogue.
 /// Keywords come from the link table (the last level of each path, as the keyword panel and filters count them), not from the text column.
-fn keyword_stats(conn: &Connection, ids: Option<&[i64]>) -> rusqlite::Result<(Vec<RankedKeyword>, i64)> {
+fn keyword_stats(conn: &Connection, ids: Option<&[i64]>) -> rusqlite::Result<(Vec<RankedKeyword>, Vec<RankedKeyword>, i64)> {
     let (scope, bound) = period_scope("pk.photo_id", ids);
     let with_keywords: i64 = conn.query_row(
         &format!("SELECT COUNT(DISTINCT pk.photo_id) FROM photo_keywords pk JOIN photos p ON p.id = pk.photo_id WHERE {scope}"),
@@ -521,20 +524,28 @@ fn keyword_stats(conn: &Connection, ids: Option<&[i64]>) -> rusqlite::Result<(Ve
         |row| row.get(0),
     )?;
     // Ties are broken by id so the ranking is stable from one call to the next.
-    let mut statement = conn.prepare(&format!(
-        "SELECT pk.keyword_id, COUNT(*) AS used FROM photo_keywords pk JOIN photos p ON p.id = pk.photo_id
-         WHERE {scope} GROUP BY pk.keyword_id ORDER BY used DESC, pk.keyword_id LIMIT {KEYWORD_TOP_COUNT}"
-    ))?;
-    let ranked: Vec<(i64, i64)> = statement
-        .query_map(rusqlite::params_from_iter(bound.iter()), |row| Ok((row.get(0)?, row.get(1)?)))?
-        .collect::<rusqlite::Result<_>>()?;
-    let mut keywords = Vec::new();
-    for (id, count) in ranked {
-        if let Some((name, path)) = keyword_name_and_path(conn, id)? {
-            keywords.push(RankedKeyword { name, path, count });
+    let fetch = |only_leaves: bool| -> rusqlite::Result<Vec<RankedKeyword>> {
+        let leaf_clause = if only_leaves {
+            " AND NOT EXISTS (SELECT 1 FROM keyword_nodes c WHERE c.parent_id = pk.keyword_id)"
+        } else {
+            ""
+        };
+        let mut statement = conn.prepare(&format!(
+            "SELECT pk.keyword_id, COUNT(*) AS used FROM photo_keywords pk JOIN photos p ON p.id = pk.photo_id
+             WHERE {scope}{leaf_clause} GROUP BY pk.keyword_id ORDER BY used DESC, pk.keyword_id LIMIT {KEYWORD_TOP_COUNT}"
+        ))?;
+        let ranked: Vec<(i64, i64)> = statement
+            .query_map(rusqlite::params_from_iter(bound.iter()), |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        let mut list = Vec::new();
+        for (id, count) in ranked {
+            if let Some((name, path)) = keyword_name_and_path(conn, id)? {
+                list.push(RankedKeyword { name, path, count });
+            }
         }
-    }
-    Ok((keywords, with_keywords))
+        Ok(list)
+    };
+    Ok((fetch(false)?, fetch(true)?, with_keywords))
 }
 
 /// The filters of a request, ready to test a photo against.
@@ -684,7 +695,7 @@ fn compute_with(conn: &Connection, filter: &StatsFilter) -> rusqlite::Result<Col
     }
 
     let scope_ids = restricted.then_some(ids.as_slice());
-    let (keywords, keyword_photos) = keyword_stats(conn, scope_ids)?;
+    let (keywords, leaf_keywords, keyword_photos) = keyword_stats(conn, scope_ids)?;
     let (faces, persons, top_persons) = face_stats(conn, scope_ids)?;
     let analysis = if filter.with_analysis { Some(analysis_stats(conn, scope_ids, photos)?) } else { None };
     let (exact_prepass, exact_full) = exact_hash_stats(conn, scope_ids, non_video_photos, photos - non_video_photos)?;
@@ -716,6 +727,7 @@ fn compute_with(conn: &Connection, filter: &StatsFilter) -> rusqlite::Result<Col
         dated_photos,
         geolocated_photos,
         keywords,
+        leaf_keywords,
         keyword_photos,
         faces,
         persons,

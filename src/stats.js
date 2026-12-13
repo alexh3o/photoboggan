@@ -135,8 +135,10 @@ function formatSize(bytes) {
 }
 
 // Colour and pick flags in display order; the label is a translation key (same as the filter panel).
-const COLOR_FLAGS = [['red', 'Red'], ['orange', 'Orange'], ['yellow', 'Yellow'], ['green', 'Green'], ['blue', 'Blue'], ['magenta', 'Magenta'], ['grey', 'Grey'], ['black', 'Black'], ['white', 'White']];
+const COLOR_FLAGS = [['red', 'Red'], ['orange', 'Orange'], ['yellow', 'Yellow'], ['green', 'Green'], ['blue', 'Blue'], ['magenta', 'Magenta'], ['grey', 'Grey'], ['black', 'Black'], ['white', 'White'], ['none', 'No color']];
 const PICK_FLAGS = [['picked', 'Picked'], ['rejected', 'Rejected'], ['pending', 'Pending'], ['none', 'No flag']];
+// Palette for the stacked file-type bars (by count / by size).
+const EXT_COLORS = ['#5aa9e6', '#7a7dff', '#4cc9a0', '#e6b35a', '#e07a7a', '#a78bfa', '#8c96a6'];
 
 // ---------------------------------------------------------------------------
 // Rows (every list of the window shares them)
@@ -151,11 +153,13 @@ const span = (className, text = '') => {
 
 /**
  * One list row: [rank] [name + optional path] [count text], over a background bar `share` (0-100) wide.
- * options: rank (number shown first), path (grey second line), swatch (colour class of a small square before the name), title (tooltip).
+ * options: rank (number shown first), path (grey second line), swatch (colour class of a small square before the name),
+ * colorBar (tint the row bar with the swatch colour), title (tooltip).
  */
-function listRow(name, countText, share, { rank = '', path = '', swatch = '', title = '' } = {}) {
+function listRow(name, countText, share, { rank = '', path = '', swatch = '', colorBar = false, title = '' } = {}) {
   const row = document.createElement('li');
   row.className = 'stats-rank-item';
+  if (colorBar && swatch) row.classList.add('stats-color-bar', `flag-${swatch}`);
   row.style.setProperty('--share', `${Math.max(0, Math.min(100, Math.round(share)))}%`);
   if (title) row.title = title;
   const label = span('stats-rank-label');
@@ -223,19 +227,20 @@ export function initStats() {
     'stats-camera-input', 'stats-camera-suggestions', 'stats-camera-tags', 'stats-folder-input', 'stats-folder-suggestions', 'stats-folder-tags',
     'stats-format-input', 'stats-format-suggestions', 'stats-format-tags', 'stats-total-photos', 'stats-total-size', 'stats-chart-title', 'stats-chart',
     'stats-chart-note', 'stats-gear-section', 'stats-cameras-column', 'stats-cameras', 'stats-cameras-note', 'stats-lenses-column', 'stats-lenses',
-    'stats-lenses-note', 'stats-extensions', 'stats-ratings', 'stats-colors-column', 'stats-colors', 'stats-picks-column', 'stats-picks', 'stats-keywords',
-    'stats-keywords-note', 'stats-geo', 'stats-faces-section', 'stats-faces', 'stats-top-persons', 'stats-param', 'stats-shooting', 'stats-shooting-note',
-    'stats-analysis-section', 'stats-analysis', 'stats-hashes-section', 'stats-exact-prepass', 'stats-exact-prepass-note',
-    'stats-exact-full', 'stats-exact-full-note', 'stats-similarity', 'stats-similarity-note'];
+    'stats-lenses-note', 'stats-ext-count-bar', 'stats-ext-size-bar', 'stats-extensions', 'stats-ratings', 'stats-colors-column', 'stats-colors',
+    'stats-picks-column', 'stats-picks', 'stats-keywords', 'stats-keywords-note', 'stats-geo', 'stats-faces-section', 'stats-faces-summary',
+    'stats-top-persons', 'stats-param', 'stats-shooting', 'stats-shooting-note', 'stats-analysis-section', 'stats-analysis', 'stats-hashes-section',
+    'stats-exact-prepass', 'stats-exact-full', 'stats-similarity', 'stats-hashes-note'];
   const el = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
   if (!ids.every(id => el[id])) {
     console.error('Statistics: elements not found in index.html');
     return;
   }
   const presetButtons = [...el['stats-modal'].querySelectorAll('.stats-preset')];
+  const kwModeButtons = [...el['stats-modal'].querySelectorAll('.stats-kw-mode-btn')];
 
-  // Period asked (null bound = open) and granularity chosen by hand (null = the default one for the period).
-  const state = { since: null, until: null, granularity: null };
+  // Period asked (null bound = open), granularity chosen by hand (null = default for the period) and keyword ranking mode ('all' | 'leaves').
+  const state = { since: null, until: null, granularity: null, keywordsMode: 'all' };
   // Only the latest answer is displayed: changing a filter during a computation must not let the old result win.
   let requestId = 0;
   let optionsId = 0;
@@ -331,6 +336,13 @@ export function initStats() {
     state.granularity = el['stats-granularity'].value;
     if (lastStats && lastStats.photos > 0) renderChart(lastStats);
   });
+  for (const button of kwModeButtons) {
+    button.addEventListener('click', () => {
+      state.keywordsMode = button.dataset.mode;
+      for (const btn of kwModeButtons) btn.setAttribute('aria-pressed', String(btn === button));
+      if (lastStats && lastStats.photos > 0) renderKeywords(lastStats);
+    });
+  }
 
   // --- Blocks ----------------------------------------------------------------
 
@@ -435,12 +447,34 @@ export function initStats() {
   }
 
   function renderExtensions(stats) {
-    const top = stats.extensions[0]?.count || 1;
-    el['stats-extensions'].replaceChildren(...stats.extensions.map(item => listRow(
-      item.extension ? `.${item.extension.toUpperCase()}` : t('No extension'),
-      `${photoCount(item.count)} · ${formatSize(item.size)}`,
-      (item.count / top) * 100,
-    )));
+    const totalCount = Math.max(stats.photos, 1);
+    const totalSize = Math.max(stats.totalSize, 1);
+    const extLabel = ext => (ext ? `.${ext.toUpperCase()}` : t('No extension'));
+    const buildBar = (container, valueOf, total, formatValue) => {
+      container.replaceChildren(...stats.extensions
+        .filter(item => valueOf(item) > 0)
+        .map((item, index) => {
+          const seg = document.createElement('div');
+          const share = valueOf(item) / total;
+          seg.className = 'stats-stacked-seg';
+          seg.style.flexGrow = String(valueOf(item));
+          seg.style.setProperty('--seg-color', EXT_COLORS[index % EXT_COLORS.length]);
+          seg.title = `${extLabel(item.extension)}: ${formatValue(item)} (${formatPercent(share)})`;
+          return seg;
+        }));
+    };
+    buildBar(el['stats-ext-count-bar'], item => item.count, totalCount, item => photoCount(item.count));
+    buildBar(el['stats-ext-size-bar'], item => item.size, totalSize, item => formatSize(item.size));
+    el['stats-extensions'].replaceChildren(...stats.extensions.map((item, index) => {
+      const li = document.createElement('li');
+      li.className = 'stats-ext-legend-item';
+      const dot = span('stats-ext-dot');
+      dot.style.setProperty('--seg-color', EXT_COLORS[index % EXT_COLORS.length]);
+      const name = span('stats-ext-name', extLabel(item.extension));
+      const detail = `${photoCount(item.count)} (${formatPercent(item.count / totalCount)}) · ${formatSize(item.size)} (${formatPercent(item.size / totalSize)})`;
+      li.append(dot, name, span('', detail));
+      return li;
+    }));
   }
 
   // Ratings (always), colours and pick flags (only while turned on in Settings, like everywhere else in the application).
@@ -451,36 +485,70 @@ export function initStats() {
     const ratingRows = [5, 4, 3, 2, 1, 0].map(stars => listRow(stars ? '★'.repeat(stars) : t('Unrated'), countText(stats.ratings[stars]), (stats.ratings[stars] / ratingTop) * 100, { title: stars ? `${stars} ★` : '' }));
     el['stats-ratings'].replaceChildren(...ratingRows);
 
-    const flagRows = (flags, items, { skipNone, swatches }) => {
+    const flagRows = (flags, items, { swatches, colorBar }) => {
       const counts = new Map(items.map(item => [item.name, item.count]));
-      const present = flags.filter(([key]) => counts.get(key) > 0 && !(skipNone && key === 'none'));
+      const present = flags.filter(([key]) => counts.get(key) > 0);
       const top = Math.max(...present.map(([key]) => counts.get(key)), 1);
-      const rows = present.map(([key, label]) => listRow(t(label), countText(counts.get(key)), (counts.get(key) / top) * 100, { swatch: swatches ? key : '' }));
+      const rows = present.map(([key, label]) => listRow(t(label), countText(counts.get(key)), (counts.get(key) / top) * 100, { swatch: swatches ? key : '', colorBar }));
       return rows.length ? rows : [emptyRow()];
     };
     el['stats-colors-column'].hidden = !isColorEnabled();
     el['stats-picks-column'].hidden = !isPickEnabled();
-    el['stats-colors'].replaceChildren(...flagRows(COLOR_FLAGS, stats.colors, { skipNone: true, swatches: true }));
-    el['stats-picks'].replaceChildren(...flagRows(PICK_FLAGS, stats.picks, { skipNone: false, swatches: false }));
+    el['stats-colors'].replaceChildren(...flagRows(COLOR_FLAGS, stats.colors, { swatches: true, colorBar: true }));
+    el['stats-picks'].replaceChildren(...flagRows(PICK_FLAGS, stats.picks, { swatches: false, colorBar: false }));
   }
 
   function renderKeywords(stats) {
-    const top = stats.keywords[0]?.count || 1;
-    el['stats-keywords'].replaceChildren(...(stats.keywords.length
-      ? stats.keywords.map((item, index) => listRow(item.name, photoCount(item.count), (item.count / top) * 100, {
+    const list = state.keywordsMode === 'leaves' ? (stats.leafKeywords ?? []) : stats.keywords;
+    const top = list[0]?.count || 1;
+    el['stats-keywords'].replaceChildren(...(list.length
+      ? list.map((item, index) => listRow(item.name, photoCount(item.count), (item.count / top) * 100, {
         rank: index + 1, path: item.path, title: item.path ? `${item.path} / ${item.name}` : item.name,
       }))
       : [emptyRow()]));
     el['stats-keywords-note'].textContent = coverageNote(stats.keywordPhotos, stats.photos);
   }
 
-  // Two rows whose background bar is the share of all the photos counted, with the percentage.
-  function renderPair(list, first, second, total) {
-    list.replaceChildren(...[first, second].map(([name, count]) => listRow(name, `${photoCount(count)} (${formatPercent(count / total)})`, (count / total) * 100)));
+  // Single compact stacked progress bar (done + optional expired + remaining).
+  function renderProgressRow(container, label, done, expired, total, tooltipParts) {
+    if (total <= 0) {
+      container.replaceChildren(span('stats-progress-empty', '—'));
+      return;
+    }
+    const row = document.createElement('div');
+    row.className = 'stats-progress-row';
+    if (tooltipParts.length) row.title = tooltipParts.join(' · ');
+    const head = document.createElement('div');
+    head.className = 'stats-progress-head';
+    head.append(
+      span('stats-progress-label', label),
+      span('stats-progress-value', `${formatNumber(done)} / ${formatNumber(total)} (${formatPercent(done / total)})`),
+    );
+    const track = document.createElement('div');
+    track.className = 'stats-progress-track';
+    if (done > 0) {
+      const doneSeg = document.createElement('div');
+      doneSeg.className = 'stats-progress-done';
+      doneSeg.style.width = `${Math.min(100, (done / total) * 100)}%`;
+      track.append(doneSeg);
+    }
+    if (expired > 0) {
+      const expSeg = document.createElement('div');
+      expSeg.className = 'stats-progress-expired';
+      expSeg.style.width = `${Math.min(100, (expired / total) * 100)}%`;
+      track.append(expSeg);
+    }
+    row.append(head, track);
+    container.replaceChildren(row);
   }
 
   function renderGeolocation(stats) {
-    renderPair(el['stats-geo'], [t('Geolocated'), stats.geolocatedPhotos], [t('Not geolocated'), stats.photos - stats.geolocatedPhotos], stats.photos);
+    const geo = stats.geolocatedPhotos;
+    const missing = stats.photos - geo;
+    renderProgressRow(el['stats-geo'], t('Geolocated'), geo, 0, stats.photos, [
+      `${t('Geolocated')}: ${photoCount(geo)} (${formatPercent(geo / stats.photos)})`,
+      `${t('Not geolocated')}: ${photoCount(missing)} (${formatPercent(missing / stats.photos)})`,
+    ]);
   }
 
   // People and faces: only with face detection on (otherwise hidden, even if old face data exists in the catalogue).
@@ -488,50 +556,59 @@ export function initStats() {
     const enabled = isFaceDetectionEnabled();
     el['stats-faces-section'].hidden = !enabled;
     if (!enabled) return;
-    // The two counts are not comparable, so no background bar.
-    el['stats-faces'].replaceChildren(
-      listRow(t('People'), tp('{count} person', stats.persons, { count: formatNumber(stats.persons) }), 0),
-      listRow(t('Faces'), tp('{count} face', stats.faces, { count: formatNumber(stats.faces) }), 0),
-    );
+    el['stats-faces-summary'].textContent = `${tp('{count} person', stats.persons, { count: formatNumber(stats.persons) })} · ${tp('{count} face', stats.faces, { count: formatNumber(stats.faces) })}`;
     const top = stats.topPersons[0]?.count || 1;
     el['stats-top-persons'].replaceChildren(...(stats.topPersons.length
       ? stats.topPersons.map((item, index) => listRow(item.name, tp('{count} face', item.count, { count: formatNumber(item.count) }), (item.count / top) * 100, { rank: index + 1 }))
       : [emptyRow()]));
   }
 
-  // Distribution over fixed ranges of the chosen shooting setting (the four are in the answer: switching does not call the backend).
-  // Background bar: share of the fullest range; percentage: share of the photos that have the setting.
+  // Vertical histogram over fixed ranges of the chosen shooting setting (the four are in the answer: switching does not call the backend).
   function renderShooting(stats) {
     const distribution = stats.shooting[el['stats-param'].value];
     const top = Math.max(...distribution.bins.map(bin => bin.count), 1);
-    el['stats-shooting'].replaceChildren(...distribution.bins.map(bin => listRow(
-      bin.name,
-      distribution.known > 0 ? `${photoCount(bin.count)} (${formatPercent(bin.count / distribution.known)})` : photoCount(bin.count),
-      (bin.count / top) * 100,
-    )));
+    const scroller = document.createElement('div');
+    scroller.className = 'stats-chart-scroll';
+    scroller.style.setProperty('--bar-width', '3.2rem');
+    const bars = document.createElement('div');
+    bars.className = 'stats-bars';
+    const labels = document.createElement('div');
+    labels.className = 'stats-labels';
+    for (const bin of distribution.bins) {
+      const shareText = distribution.known > 0 ? ` (${formatPercent(bin.count / distribution.known)})` : '';
+      const bar = document.createElement('div');
+      bar.className = 'stats-bar';
+      bar.title = `${bin.name}: ${photoCount(bin.count)}${shareText}`;
+      const fill = document.createElement('div');
+      fill.className = bin.count > 0 ? 'stats-bar-fill' : 'stats-bar-fill empty';
+      fill.style.height = `${(bin.count / top) * 100}%`;
+      if (bin.count > 0) bar.append(span('stats-hist-value', formatNumber(bin.count)));
+      const area = document.createElement('div');
+      area.className = 'stats-bar-area';
+      area.append(fill);
+      bar.append(area);
+      bars.append(bar);
+      const label = document.createElement('div');
+      label.className = 'stats-label';
+      label.append(span('', bin.name));
+      labels.append(label);
+    }
+    scroller.append(bars, labels);
+    el['stats-shooting'].replaceChildren(scroller);
     el['stats-shooting-note'].textContent = coverageNote(distribution.known, stats.photos);
   }
 
-  // Coverage breakdown: up-to-date, optional expired (shown only when > 0), and pending.
-  function renderCoverage(list, noteElement, coverage, { doneLabel, expiredLabel, pendingLabel, excludedKey }) {
+  // Coverage breakdown as a single compact stacked bar.
+  function renderCoverage(container, coverage, { label, doneLabel, expiredLabel, pendingLabel }) {
     if (!coverage || coverage.eligible === 0) {
-      list.replaceChildren(emptyRow());
-    } else {
-      const pending = Math.max(0, coverage.eligible - coverage.upToDate - coverage.expired);
-      const rows = [[doneLabel, coverage.upToDate]];
-      if (coverage.expired > 0) rows.push([expiredLabel, coverage.expired]);
-      rows.push([pendingLabel, pending]);
-      list.replaceChildren(...rows.map(([name, count]) => listRow(
-        name,
-        `${photoCount(count)} (${formatPercent(count / coverage.eligible)})`,
-        (count / coverage.eligible) * 100,
-      )));
+      container.replaceChildren(span('stats-progress-empty', '—'));
+      return;
     }
-    if (noteElement) {
-      noteElement.textContent = coverage?.excluded > 0
-        ? tp(excludedKey, coverage.excluded, { count: formatNumber(coverage.excluded) })
-        : '';
-    }
+    const pending = Math.max(0, coverage.eligible - coverage.upToDate - coverage.expired);
+    const tooltip = [`${doneLabel}: ${photoCount(coverage.upToDate)} (${formatPercent(coverage.upToDate / coverage.eligible)})`];
+    if (coverage.expired > 0) tooltip.push(`${expiredLabel}: ${photoCount(coverage.expired)} (${formatPercent(coverage.expired / coverage.eligible)})`);
+    tooltip.push(`${pendingLabel}: ${photoCount(pending)} (${formatPercent(pending / coverage.eligible)})`);
+    renderProgressRow(container, label, coverage.upToDate, coverage.expired, coverage.eligible, tooltip);
   }
 
   // Content analysis (semantic search): analysed vs expired vs not analysed, only while the feature is on.
@@ -539,33 +616,43 @@ export function initStats() {
     const enabled = isSemanticEnabled() && stats.analysis !== null;
     el['stats-analysis-section'].hidden = !enabled;
     if (!enabled) return;
-    renderCoverage(el['stats-analysis'], null, stats.analysis, {
+    renderCoverage(el['stats-analysis'], stats.analysis, {
+      label: t('Analysed'),
       doneLabel: t('Analysed'),
       expiredLabel: t('Expired (to re-analyse)'),
       pendingLabel: t('Not analysed'),
-      excludedKey: '',
     });
   }
 
   function renderHashes(stats) {
-    renderCoverage(el['stats-exact-prepass'], el['stats-exact-prepass-note'], stats.exactPrepass, {
+    renderCoverage(el['stats-exact-prepass'], stats.exactPrepass, {
+      label: t('Exact hashes (pre-pass)'),
       doneLabel: t('Up to date'),
       expiredLabel: t('Expired (to re-analyse)'),
       pendingLabel: t('Not computed'),
-      excludedKey: '{count} video excluded',
     });
-    renderCoverage(el['stats-exact-full'], el['stats-exact-full-note'], stats.exactFull, {
+    renderCoverage(el['stats-exact-full'], stats.exactFull, {
+      label: t('Exact hashes (full pass)'),
       doneLabel: t('Up to date'),
       expiredLabel: t('Expired (to re-analyse)'),
       pendingLabel: t('Not computed'),
-      excludedKey: '{count} video excluded',
     });
-    renderCoverage(el['stats-similarity'], el['stats-similarity-note'], stats.similarity, {
+    renderCoverage(el['stats-similarity'], stats.similarity, {
+      label: t('Similarity hashes'),
       doneLabel: t('Up to date'),
       expiredLabel: t('Expired (to re-analyse)'),
       pendingLabel: t('Not computed'),
-      excludedKey: '{count} unsupported file or video excluded',
     });
+    const exactExcluded = stats.exactPrepass?.excluded ?? 0;
+    const simExcluded = stats.similarity?.excluded ?? 0;
+    if (simExcluded > 0 && exactExcluded === simExcluded) {
+      el['stats-hashes-note'].textContent = tp('{count} unsupported file or video excluded', simExcluded, { count: formatNumber(simExcluded) });
+    } else {
+      const parts = [];
+      if (exactExcluded > 0) parts.push(tp('{count} video excluded', exactExcluded, { count: formatNumber(exactExcluded) }));
+      if (simExcluded > 0) parts.push(tp('{count} unsupported file or video excluded', simExcluded, { count: formatNumber(simExcluded) }));
+      el['stats-hashes-note'].textContent = parts.join(' · ');
+    }
   }
 
   function render(stats) {

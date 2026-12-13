@@ -12,6 +12,7 @@
 - [x] *fix* `color_picker`: add custom color picker to avoid webview2 bug leading to freezes
 - [x] *style* `tooltips`: kdb style key shortcuts
 - [x] *refactor* `info_panel`: change click actions to match most usual actions, add context menu
+- [x] *refactor* `styles`: group css elements with similar looks and functions; tokenize
 - [ ] *feat* `resize`: copy/resize to nas is refused because no trash, offer to open destination folder
 
 ## 💡 Ideas / Longer term / On hold / Secondary

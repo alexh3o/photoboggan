@@ -1783,10 +1783,6 @@
                 <input type="date" id="stats-to" data-i18n-aria-label="Period end" />
               </div>
             </div>
-            <div class="stats-filter-row">
-              <label class="stats-filter-label" for="stats-granularity" data-i18n="Granularity"></label>
-              <select id="stats-granularity"></select>
-            </div>
           </div>
 
           <p id="stats-message" class="stats-message" role="status" hidden></p>
@@ -1805,7 +1801,10 @@
               </div>
             </section>
             <section class="stats-section">
-              <h4 id="stats-chart-title" class="stats-section-title"></h4>
+              <div class="stats-section-head">
+                <h4 id="stats-chart-title" class="stats-section-title"></h4>
+                <select id="stats-granularity" data-i18n-aria-label="Granularity"></select>
+              </div>
               <div id="stats-chart" class="stats-chart" role="img"></div>
               <p id="stats-chart-note" class="stats-note"></p>
             </section>
@@ -1826,7 +1825,17 @@
             </section>
             <section class="stats-section">
               <h4 class="stats-section-title" data-i18n="By file type"></h4>
-              <ol id="stats-extensions" class="stats-ranking"></ol>
+              <div class="stats-ext-bars">
+                <div class="stats-ext-bar-group">
+                  <span class="stats-subtitle" data-i18n="By number"></span>
+                  <div id="stats-ext-count-bar" class="stats-stacked-bar"></div>
+                </div>
+                <div class="stats-ext-bar-group">
+                  <span class="stats-subtitle" data-i18n="By size"></span>
+                  <div id="stats-ext-size-bar" class="stats-stacked-bar"></div>
+                </div>
+              </div>
+              <ul id="stats-extensions" class="stats-ext-legend"></ul>
             </section>
             <section class="stats-section">
               <h4 class="stats-section-title" data-i18n="Rating and flags"></h4>
@@ -1847,16 +1856,28 @@
               </div>
             </section>
             <section class="stats-section">
-              <h4 class="stats-section-title" data-i18n="Most given keywords"></h4>
-              <ol id="stats-keywords" class="stats-ranking"></ol>
-              <p id="stats-keywords-note" class="stats-note"></p>
-            </section>
-            <!-- Only shown when face detection is enabled (stats.js) -->
-            <section id="stats-faces-section" class="stats-section" hidden>
-              <h4 class="stats-section-title" data-i18n="People and faces"></h4>
-              <ol id="stats-faces" class="stats-ranking"></ol>
-              <h5 class="stats-subtitle" data-i18n="Top 5 people"></h5>
-              <ol id="stats-top-persons" class="stats-ranking"></ol>
+              <div class="stats-columns">
+                <div id="stats-keywords-column" class="stats-column">
+                  <div class="stats-section-head">
+                    <h4 class="stats-section-title" data-i18n="Most given keywords"></h4>
+                    <div id="stats-keywords-mode" class="segmented-control stats-keywords-mode" role="group" data-i18n-aria-label="Most given keywords">
+                      <button type="button" class="stats-kw-mode-btn" data-mode="all" aria-pressed="true" data-i18n="All"></button>
+                      <button type="button" class="stats-kw-mode-btn" data-mode="leaves" aria-pressed="false" data-i18n="Leaves only"></button>
+                    </div>
+                  </div>
+                  <ol id="stats-keywords" class="stats-ranking"></ol>
+                  <p id="stats-keywords-note" class="stats-note"></p>
+                </div>
+                <!-- Only shown when face detection is enabled (stats.js) -->
+                <div id="stats-faces-section" class="stats-column" hidden>
+                  <div class="stats-section-head stats-faces-head">
+                    <h4 class="stats-section-title" data-i18n="People and faces"></h4>
+                    <span id="stats-faces-summary" class="stats-head-summary"></span>
+                  </div>
+                  <h5 class="stats-subtitle" data-i18n="Top 5 people"></h5>
+                  <ol id="stats-top-persons" class="stats-ranking"></ol>
+                </div>
+              </div>
             </section>
             <section class="stats-section">
               <div class="stats-section-head">
@@ -1868,29 +1889,32 @@
                   <option value="iso" data-i18n="ISO">ISO</option>
                 </select>
               </div>
-              <ol id="stats-shooting" class="stats-ranking"></ol>
+              <div id="stats-shooting" class="stats-chart stats-histogram" role="img"></div>
               <p id="stats-shooting-note" class="stats-note"></p>
             </section>
             <section class="stats-section">
-              <h4 class="stats-section-title" data-i18n="Geolocation"></h4>
-              <ol id="stats-geo" class="stats-ranking"></ol>
-            </section>
-            <!-- Only shown when content analysis (semantic search) is enabled (stats.js) -->
-            <section id="stats-analysis-section" class="stats-section" hidden>
-              <h4 class="stats-section-title" data-i18n="Content analysis"></h4>
-              <ol id="stats-analysis" class="stats-ranking"></ol>
-            </section>
-            <section id="stats-hashes-section" class="stats-section">
-              <h4 class="stats-section-title" data-i18n="Duplicate hashes"></h4>
-              <h5 class="stats-subtitle" data-i18n="Exact hashes (pre-pass)"></h5>
-              <ol id="stats-exact-prepass" class="stats-ranking"></ol>
-              <p id="stats-exact-prepass-note" class="stats-note"></p>
-              <h5 class="stats-subtitle" data-i18n="Exact hashes (full pass)"></h5>
-              <ol id="stats-exact-full" class="stats-ranking"></ol>
-              <p id="stats-exact-full-note" class="stats-note"></p>
-              <h5 class="stats-subtitle" data-i18n="Similarity hashes"></h5>
-              <ol id="stats-similarity" class="stats-ranking"></ol>
-              <p id="stats-similarity-note" class="stats-note"></p>
+              <div class="stats-columns stats-bottom-grid">
+                <div class="stats-column stats-bottom-stack">
+                  <div>
+                    <h4 class="stats-section-title" data-i18n="Geolocation"></h4>
+                    <div id="stats-geo" class="stats-progress-list"></div>
+                  </div>
+                  <!-- Only shown when content analysis (semantic search) is enabled (stats.js) -->
+                  <div id="stats-analysis-section" hidden>
+                    <h4 class="stats-section-title" data-i18n="Content analysis"></h4>
+                    <div id="stats-analysis" class="stats-progress-list"></div>
+                  </div>
+                </div>
+                <div id="stats-hashes-section" class="stats-column">
+                  <h4 class="stats-section-title" data-i18n="Duplicate hashes"></h4>
+                  <div class="stats-progress-list">
+                    <div id="stats-exact-prepass"></div>
+                    <div id="stats-exact-full"></div>
+                    <div id="stats-similarity"></div>
+                  </div>
+                  <p id="stats-hashes-note" class="stats-note"></p>
+                </div>
+              </div>
             </section>
           </div>
         </div>

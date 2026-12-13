@@ -11,8 +11,8 @@
 
 
 .stats-card {
-  width: min(56rem, calc(100vw - 4rem));
-  height: min(48rem, 92vh);
+  width: min(72rem, calc(100vw - 3rem));
+  height: min(58rem, 94vh);
   display: flex;
   flex-direction: column;
 }
@@ -135,6 +135,20 @@
   margin: 0;
 }
 
+.stats-faces-head {
+  justify-content: space-between;
+}
+
+.stats-head-summary {
+  font-size: var(--text-size-subtitle);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-keywords-mode {
+  margin-left: auto;
+}
+
 .stats-note {
   margin: 0.4rem 0 0;
   font-size: 0.8rem;
@@ -202,8 +216,18 @@
   padding: 0.35rem 0.6rem;
   border-radius: 0.4rem;
   background:
-    linear-gradient(to right, color-mix(in srgb, var(--accent-text) 22%, transparent) var(--share), transparent var(--share)),
+    linear-gradient(to right, color-mix(in srgb, var(--bar-color, var(--accent-text)) var(--bar-alpha, 22%), transparent) var(--share), transparent var(--share)),
     var(--row-bg);
+}
+
+.stats-rank-item.stats-color-bar {
+  --bar-color: var(--flag-color, var(--accent-text));
+  --bar-alpha: 26%;
+}
+
+.stats-rank-item.stats-color-bar.flag-none {
+  --bar-color: var(--text-muted);
+  --bar-alpha: 18%;
 }
 
 .stats-rank-empty {
@@ -248,8 +272,183 @@
   margin-right: 0.45rem;
   border-radius: 50%;
   border: 1px solid var(--border);
-  background: var(--flag-color);
+  background: var(--flag-color, transparent);
   vertical-align: -0.05rem;
+}
+
+.stats-swatch.flag-none {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--text-muted);
+}
+
+/* ---- File types: two stacked horizontal bars (by count / by size) + compact legend ---- */
+
+.stats-ext-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.stats-ext-bar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.stats-ext-bar-group .stats-subtitle {
+  margin: 0;
+}
+
+.stats-stacked-bar {
+  display: flex;
+  height: 0.85rem;
+  border-radius: 0.35rem;
+  overflow: hidden;
+  background: var(--row-bg);
+  gap: 1px;
+}
+
+.stats-stacked-seg {
+  min-width: 2px;
+  height: 100%;
+  background: var(--seg-color, var(--accent-text));
+}
+
+.stats-ext-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.25rem;
+}
+
+.stats-ext-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-ext-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 0.2rem;
+  flex: 0 0 auto;
+  background: var(--seg-color, var(--accent-text));
+}
+
+.stats-ext-name {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+/* ---- Compact single-bar binary / coverage progress rows (bottom 2-column grid) ---- */
+
+.stats-bottom-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.stats-progress-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.stats-progress-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.stats-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.stats-progress-label {
+  color: var(--text-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-progress-value {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stats-progress-track {
+  display: flex;
+  height: 0.55rem;
+  border-radius: 0.3rem;
+  overflow: hidden;
+  background: var(--row-bg);
+}
+
+.stats-progress-done {
+  height: 100%;
+  background: var(--accent-text);
+}
+
+.stats-progress-expired {
+  height: 100%;
+  background: #d99b26;
+}
+
+.stats-progress-empty {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* ---- Shooting setting vertical histogram ---- */
+
+.stats-histogram .stats-bars {
+  height: 9rem;
+}
+
+.stats-histogram .stats-bar {
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.stats-bar-area {
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 0;
+}
+
+.stats-hist-value {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stats-histogram .stats-label {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+
+.stats-histogram .stats-label span {
+  position: static;
 }
 
 /* ---- Time chart: one column per day / week / month / year / decade; wide periods scroll sideways. ---- */
