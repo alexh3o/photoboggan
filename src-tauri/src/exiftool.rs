@@ -28,7 +28,7 @@ const IDLE_TIMEOUT: Duration = Duration::from_secs(45);
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(120);
 /// Délai maximal de `exiftool -ver` lors de la détection.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(20);
-/// Minimum `ExifTool` version required (mature HEIC, XMP, and UTF-8 support; bundled is 13.59).
+/// Minimum `ExifTool` version required (mature HEIC, XMP, and UTF-8 support; bundled is 13.68).
 const MIN_VERSION: (u32, u32) = (12, 0);
 const MIN_VERSION_STR: &str = "12.00";
 

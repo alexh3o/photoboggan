@@ -13,13 +13,15 @@
 - [x] *style* `tooltips`: kdb style key shortcuts
 - [x] *refactor* `info_panel`: change click actions to match most usual actions, add context menu
 - [x] *refactor* `styles`: group css elements with similar looks and functions; tokenize
-- [ ] *feat* `resize`: copy/resize to nas is refused because no trash, offer to open destination folder
+- [x] *refactor* `resize`: use recentes/faves functions from import modal in resize modal
+- [x] *chore* `exiftool`: ligrate to exiftool 13.68
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
 - [x] *chore* `semantic`: add content search score setting filter to development documentation recipes
 - [ ] *feat* `rename`: get date from filename
+- [ ] *feat* `resize`: copy/resize to nas is refused because no trash, offer to open destination folder
 
 ## ⚖️ Undecided
 

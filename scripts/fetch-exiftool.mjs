@@ -17,15 +17,15 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '13.59';
+const VERSION = '13.68';
 const DISTRIBUTIONS = {
   windows: {
     file: `exiftool-${VERSION}_64.zip`,
-    sha256: '44b512b25af500724ba579d0a53c8fc5851628b692dd5e5d94ae4a15c2cba9ec',
+    sha256: '5a8826d52ecbf52147ad97326b00b35e00168b83fa068931f11be3984295b7bf',
   },
   perl: {
     file: `Image-ExifTool-${VERSION}.tar.gz`,
-    sha256: '668ea3acececb7235fbd0f4900e72d5f12c9b07e5c778fd36cb1e9b5828fd65a',
+    sha256: '5924f8d1c12f1ac2327eaa0fc59516506d3ae14fdaf5e691b025a0946c2453ef',
   },
 };
 // Les archives sont hébergées sur SourceForge (exiftool.org ne publie que la dernière version et les sommes de contrôle).
