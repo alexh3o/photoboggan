@@ -10,13 +10,13 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--accent` | tokens.css · `:root` · `#1e72ad` | 52 | — |
 | `--accent-on` | tokens.css · `:root` · `#fff` | 8 | — |
 | `--accent-text` | tokens.css · `:root` · `#4aa3df`<br>tokens.css · (light) `:root[data-theme="light"]` · `#1a6aa3` | 25 | — |
-| `--active-button` | tokens.css · `:root` · `#1e72ad` | 41 | main.js |
-| `--active-button-text` | tokens.css · `:root` · `#fff` | 14 | main.js |
+| `--active-button` | tokens.css · `:root` · `#1e72ad` | 43 | main.js |
+| `--active-button-text` | tokens.css · `:root` · `#fff` | 15 | main.js |
 | `--app-font` | tokens.css · `:root` · `Tahoma, 'Segoe UI', Geneva, Verdana, sa…` | 2 | main.js |
 | `--bar-alpha` | stats.css · `.stats-rank-item.stats-color-bar` · `26%`<br>stats.css · `.stats-rank-item.stats-color-bar.flag-none` · `18%` | 1 | — |
 | `--bar-color` | stats.css · `.stats-rank-item.stats-color-bar` · `var(--flag-color, var(--accent-text))`<br>stats.css · `.stats-rank-item.stats-color-bar.flag-none` · `var(--text-muted)` | 1 | — |
 | `--bar-width` | — | 2 | stats.js |
-| `--bg-dark` | tokens.css · `:root` · `#121212`<br>tokens.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 6 | — |
+| `--bg-dark` | tokens.css · `:root` · `#121212`<br>tokens.css · (light) `:root[data-theme="light"]` · `#f0f0f0` | 7 | — |
 | `--bg-panel` | tokens.css · `:root` · `#1e1e1e`<br>tokens.css · (light) `:root[data-theme="light"]` · `#fafafa` | 27 | — |
 | `--border` | tokens.css · `:root` · `#333`<br>tokens.css · (light) `:root[data-theme="light"]` · `#d0d0d0` | 29 | — |
 | `--btn-text` | tokens.css · `:root` · `#fff`<br>tokens.css · (light) `:root[data-theme="light"]` · `#222` | 11 | — |
@@ -31,9 +31,9 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--clipping-shadow-color` | histogram.css · `:root` · `rgba(0, 90, 255, 0.9)` | 0 | — |
 | `--col-w` | — | 4 | list-view.js |
 | `--col-w-` | — | 2 | list-view.js |
-| `--control-bg` | tokens.css · `:root` · `#2a2a2a`<br>tokens.css · (light) `:root[data-theme="light"]` · `#fff` | 48 | — |
+| `--control-bg` | tokens.css · `:root` · `#2a2a2a`<br>tokens.css · (light) `:root[data-theme="light"]` · `#fff` | 49 | — |
 | `--control-border` | tokens.css · `:root` · `#444`<br>tokens.css · (light) `:root[data-theme="light"]` · `#c4c4c4` | 69 | — |
-| `--control-height` | tokens.css · `:root` · `2rem` | 6 | — |
+| `--control-height` | tokens.css · `:root` · `2rem` | 10 | — |
 | `--control-hover` | tokens.css · `:root` · `#3a3a3a`<br>tokens.css · (light) `:root[data-theme="light"]` · `#e8e8e8` | 4 | — |
 | `--danger-bg` | tokens.css · `:root` · `#c0392b` | 4 | — |
 | `--danger-hover` | tokens.css · `:root` · `#e74c3c` | 2 | — |
@@ -111,7 +111,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--imp-col-sel` | import-view.css · `.import-files-scroll` · `2.5rem` | 2 | — |
 | `--imp-col-size` | import-view.css · `.import-files-scroll` · `5.4rem` | 2 | — |
 | `--imp-col-status` | import-view.css · `.import-files-scroll` · `6.5rem` | 2 | — |
-| `--import-control-h` | import-view.css · `.import-view` · `var(--control-height)` | 13 | — |
+| `--import-control-h` | import-view.css · `.import-view` · `var(--control-height)` | 9 | — |
 | `--import-dest-min` | import-view.css · `.import-view` · `17.5rem` | 2 | — |
 | `--import-dest-pad` | import-view.css · `.import-dest-panel` · `0.85rem` | 6 | — |
 | `--import-preview-max` | import-view.css · `.import-view` · `40vw` | 1 | — |
@@ -151,7 +151,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--seg-color` | — | 2 | stats.js |
 | `--selected-border` | tokens.css · `:root` · `#15932a` | 13 | main.js |
 | `--selected-contrast` | — | 1 | main.js |
-| `--separator` | tokens.css · `:root` · `#383838`<br>tokens.css · (light) `:root[data-theme="light"]` · `#dcdcdc` | 49 | — |
+| `--separator` | tokens.css · `:root` · `#383838`<br>tokens.css · (light) `:root[data-theme="light"]` · `#dcdcdc` | 50 | — |
 | `--settings-card-bg` | tokens.css · `:root` · `color-mix(in srgb, var(--text-strong) 3…`<br>tokens.css · (light) `:root[data-theme="light"]` · `var(--bg-panel)` | 1 | — |
 | `--settings-gap-lg` | tokens.css · `:root` · `1rem` | 3 | — |
 | `--settings-gap-md` | tokens.css · `:root` · `0.75rem` | 5 | — |
@@ -223,7 +223,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--text-size-subtitle` | tokens.css · `:root` · `0.9rem` | 5 | — |
 | `--text-size-title` | tokens.css · `:root` · `1rem` | 6 | — |
 | `--text-soft` | tokens.css · `:root` · `#999`<br>tokens.css · (light) `:root[data-theme="light"]` · `#6a6a6a` | 7 | — |
-| `--text-strong` | tokens.css · `:root` · `#eee`<br>tokens.css · (light) `:root[data-theme="light"]` · `#111` | 117 | — |
+| `--text-strong` | tokens.css · `:root` · `#eee`<br>tokens.css · (light) `:root[data-theme="light"]` · `#111` | 118 | — |
 | `--thumb-badge-bg` | styles.css · `:root` · `rgba(145, 145, 145, 0.7)` | 2 | — |
 | `--thumb-badge-color` | styles.css · `:root` · `#fff` | 2 | — |
 | `--thumb-badge-gap` | styles.css · `:root` · `4px` | 1 | — |
@@ -412,6 +412,16 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L40 Preview list and pager inherit from .ui-list-box / .ui-pager (styles.css).
 - L53 Inline with #exif-date (overrides `.exif-section li span { display: block; margin-top: 3px; }`).
 
+### src/destination-picker.css (92 lines)
+
+- L1 Shared destination folder picker (Browse, Recents, Favorites, Add/Remove favorite, New subfolder)
+- L3 Vertical stack of the selected path box and the icon-only action bar
+- L10 Readout of the active destination path (wraps long paths cleanly and allows copying)
+- L23 One row of icon-only buttons: left group [Browse] [Recent] [Favorites] ([Reset]) | right group [Add/Remove fav] [New subfolder]
+- L51 Vertical rule pushed into the free space between the left and right button groups
+- L57 Highlight the favorite star button when the current destination is already saved in favorites
+- L67 List of existing favorites inside the "Favorites full (10 max)" replacement modal
+
 ### src/duplicates.css (51 lines)
 
 - L1 Duplicate search results banner (main.js): inherits layout from .grid-banner / .grid-banner-text (styles.css).
@@ -488,7 +498,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L61 Mode noir / blanc : bords adoucis (flou) et pulsation entre une opacité minimale et une opacité maximale < 1 (reste translucide).
 - L71 Options d'affichage > Histogramme : deux réglages par ligne.
 
-### src/import-view.css (860 lines)
+### src/import-view.css (829 lines)
 
 - L1 Dedicated full-content Import view & toolbar indicator
 - L15 Base badge pill styles are shared with .tasks-count-badge in styles.css
@@ -503,11 +513,9 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L483 Virtualized list rows (28px exact height)
 - L553 Group headers (px exact height 26px)
 - L569 Virtualized thumbnail cards
-- L684 One row of icon-only buttons: [Choose] [Recent] [Favorites] | [Add to favorites] [New subfolder] (labels are tooltips).
-- L698 Vertical rule between the two groups (shared base in styles.css)
-- L709 "Recipes" titles this whole section: the recipe picker, then the settings a recipe saves (subfolders, collision, after copy).
-- L746 Reminder of the current choice, shown next to the title of a collapsed block (e.g. "RAW", "2 active", "Skip")
-- L797 Selection summary + Import button: pinned to the bottom of the scrolling destination panel so they never scroll out of view.
+- L678 "Recipes" titles this whole section: the recipe picker, then the settings a recipe saves (subfolders, collision, after copy).
+- L715 Reminder of the current choice, shown next to the title of a collapsed block (e.g. "RAW", "2 active", "Skip")
+- L766 Selection summary + Import button: pinned to the bottom of the scrolling destination panel so they never scroll out of view.
 
 ### src/keywords.css (152 lines)
 

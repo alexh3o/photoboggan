@@ -1122,3 +1122,33 @@ fn sidecar_to_trash_and_orphan_rename_and_compat_move_reservation() {
     assert_eq!(diff.path, dst_dir.join("pair (1).jpg"));
     assert_eq!(diff.skipped_sidecar, Some(dst_compat));
 }
+
+#[test]
+fn create_destination_subfolder_in_creates_valid_and_rejects_invalid() {
+    let dir = tempfile::tempdir().unwrap();
+    let parent = dir.path().to_string_lossy().into_owned();
+
+    // Valid creation in an arbitrary (non-tracked) directory
+    let created = create_destination_subfolder_in(&parent, "  Export Web  ").unwrap();
+    assert_eq!(created, dir.path().join("Export Web"));
+    assert!(created.is_dir());
+
+    // Duplicate name is refused
+    assert!(create_destination_subfolder_in(&parent, "Export Web").is_err());
+
+    // Invalid subfolder names are refused
+    for bad_name in ["", "   ", "..", "a/b", "a\\b", "trailing.", "CON"] {
+        assert!(
+            create_destination_subfolder_in(&parent, bad_name).is_err(),
+            "name {bad_name:?} must be rejected"
+        );
+    }
+
+    // Missing parent, relative parent, and parent containing '..' are refused
+    let missing = dir.path().join("does-not-exist").to_string_lossy().into_owned();
+    assert!(create_destination_subfolder_in(&missing, "sub").is_err());
+    assert!(create_destination_subfolder_in("", "sub").is_err());
+    assert!(create_destination_subfolder_in("relative/path", "sub").is_err());
+    let with_parent_dir = format!("{parent}/sub/../other");
+    assert!(create_destination_subfolder_in(&with_parent_dir, "sub").is_err());
+}

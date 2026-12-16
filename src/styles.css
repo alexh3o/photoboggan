@@ -295,7 +295,7 @@ button.active { background: var(--active-button); border-color: var(--active-but
 /* Shared floating action bars (photo marking bar and faces review action bar) */
 .marking-bar, .faces-action-bar { border: 1px solid var(--control-border); border-radius: var(--radius-xl); box-shadow: var(--shadow-bar); }
 /* Shared vertical bar separator (marking bar, faces action bar, import destination toolbar) */
-.marking-separator, .faces-action-separator, .import-dest-sep { align-self: stretch; width: 1px; background: var(--separator); }
+.marking-separator, .faces-action-separator, .dest-picker-sep { align-self: stretch; width: 1px; background: var(--separator); }
 /* Shared drag-reorder indicator (Settings folders/programs, batch rename steps, metadata priority list) */
 .settings-program-item.dragging, .settings-folder-item.dragging, .batch-step.dragging, .keyword-format-item.dragging { box-shadow: inset 2px 0 0 var(--active-button); }
 /* Shared tree chevron button reset (Folders, Keywords, Import folders) */
@@ -1203,7 +1203,7 @@ body.immersive .titlebar { display: none; }
 .resize-unit { color: var(--text-faint); }
 .resize-value { min-width: 3rem; color: var(--text-strong); text-align: right; font-variant-numeric: tabular-nums; }
 .resize-preview { margin: -2px 0 8px; color: var(--text-faint); font-size: 0.7rem; overflow-wrap: anywhere; }
-.resize-folder-actions { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+.resize-card .dest-picker { margin-bottom: 0.75rem; }
 .resize-card .prompt-error { margin-bottom: 8px; }
 
 /* VIDÉOS (voir video.rs et main.js) : tout se règle ici, les variables ci-dessous suffisent pour l'essentiel.

@@ -666,37 +666,6 @@
   word-break: break-word;
 }
 
-#btn-import-add-fav.is-fav {
-  color: var(--pending-color);
-  border-color: color-mix(in srgb, var(--pending-color) 50%, var(--control-border));
-}
-#btn-import-add-fav.is-fav polygon { fill: currentColor; }
-.import-dest-path {
-  font-size: var(--text-size-control);
-  padding: 0.45rem 0.55rem;
-  border-radius: 0.3rem;
-  border: 1px solid var(--separator);
-  background: var(--bg-dark);
-  color: var(--text-strong);
-  word-break: break-all;
-  line-height: 1.35;
-}
-/* One row of icon-only buttons: [Choose] [Recent] [Favorites] | [Add to favorites] [New subfolder] (labels are tooltips).
-   The first three stick to the left edge, the last two to the right edge, and the separator (auto margins) sits in the middle of the free space. */
-.import-dest-actions { display: flex; gap: 0.3rem; align-items: center; }
-.import-dest-actions button {
-  flex: 0 0 var(--import-control-h);
-  width: var(--import-control-h);
-  height: var(--import-control-h);
-  min-height: var(--import-control-h);
-  padding: 0;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-/* Vertical rule between the two groups (shared base in styles.css) */
-.import-dest-sep { flex: 0 0 1px; margin: 0.25rem auto; }
 .import-privacy-warning {
   margin: 0;
   padding: 0.4rem 0.5rem;

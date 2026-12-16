@@ -1,0 +1,91 @@
+/* Shared destination folder picker (Browse, Recents, Favorites, Add/Remove favorite, New subfolder) */
+
+/* Vertical stack of the selected path box and the icon-only action bar */
+.dest-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Readout of the active destination path (wraps long paths cleanly and allows copying) */
+.dest-picker-path {
+  font-size: var(--text-size-control);
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.3rem;
+  border: 1px solid var(--separator);
+  background: var(--bg-dark);
+  color: var(--text-strong);
+  word-break: break-all;
+  line-height: 1.35;
+  user-select: text;
+}
+
+/* One row of icon-only buttons: left group [Browse] [Recent] [Favorites] ([Reset]) | right group [Add/Remove fav] [New subfolder] */
+.dest-picker-actions {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.dest-picker-actions button {
+  flex: 0 0 var(--control-height);
+  width: var(--control-height);
+  height: var(--control-height);
+  min-height: var(--control-height);
+  padding: 0;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dest-picker-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dest-picker-actions button:disabled:hover {
+  background: var(--control-bg);
+}
+
+/* Vertical rule pushed into the free space between the left and right button groups */
+.dest-picker-sep {
+  flex: 0 0 1px;
+  margin: 0.25rem auto;
+}
+
+/* Highlight the favorite star button when the current destination is already saved in favorites */
+.dest-picker-fav-btn.is-fav {
+  color: var(--pending-color);
+  border-color: color-mix(in srgb, var(--pending-color) 50%, var(--control-border));
+}
+
+.dest-picker-fav-btn.is-fav polygon {
+  fill: currentColor;
+}
+
+/* List of existing favorites inside the "Favorites full (10 max)" replacement modal */
+.dest-picker-replace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  margin: 0.5rem 0 1rem;
+}
+
+.dest-picker-replace-row {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--separator);
+  border-radius: 0.35rem;
+  background: var(--bg-dark);
+  color: var(--text-strong);
+  text-align: left;
+  word-break: break-all;
+}
+
+.dest-picker-replace-row.active {
+  background: var(--active-button);
+  border-color: var(--active-button);
+  color: var(--active-button-text);
+}

@@ -1,4 +1,4 @@
-<!-- verified: 7f7c568 | sources: src-tauri/src/import.rs, src-tauri/src/import_platform.rs, src/import-view.js, src/import-settings.js, src/import-view.css -->
+<!-- verified: 4cc8cd8 | sources: src-tauri/src/import.rs, src-tauri/src/import_platform.rs, src/import-view.js, src/import-settings.js, src/import-view.css, src/destination-picker.js, src/destination-picker.css -->
 # SD Card and Folder Import
 
 ## Purpose
@@ -11,7 +11,7 @@ Imports photos and videos from removable media (SD cards, USB drives) or externa
 |---|---|
 | `src-tauri/src/import.rs` | Schema (`import_devices`, `import_history`, `import_presets`), media policy/snapshot filtering, two-pass source scan, RAM-only thumbnail/preview streaming, saved recipe CRUD, chronological copy reusing `main.rs` primitives, targeted indexing (`index_imported_photos`), and eject validation |
 | `src-tauri/src/import_platform.rs` | Leaf OS layer: removable volume enumeration, free disk space, safe ejection (`DeviceIoControl` / `udisksctl`), storage-kind classification (`detect_storage_kind`), and OS device watcher (`WM_DEVICECHANGE` / `inotify`) |
-| `src/import-view.js` | Dedicated `#import-view` full-content mode (isolated from `loadedPhotos`), retained-node virtualized list/grid with prioritized thumbnail queue, right-column preview click, LRU Blob URL cache, saved recipes UI, destination/subfolder/collision UI, and post-import task chaining |
+| `src/import-view.js` | Dedicated `#import-view` full-content mode (isolated from `loadedPhotos`), retained-node virtualized list/grid with prioritized thumbnail queue, right-column preview click, LRU Blob URL cache, saved recipes UI, subfolder/collision UI, and post-import task chaining (uses `destination-picker.js` for destination selection) |
 | `src/import-settings.js` | Settings > Storage > Import controls, backend watcher sync (`set_import_watcher_config`), `.mode-group` toolbar toggle/badge (`syncImportToolbarButton`), arrival toast, and device/history management modal |
 | `src/import-view.css` | Layout and theme styles for `#import-view`, `--kind-*` folder icons, and report/device modals |
 
@@ -36,7 +36,7 @@ Imports photos and videos from removable media (SD cards, USB drives) or externa
 
 ## Dependencies
 
-- Uses: `import_platform.rs` (OS removable drives, free space, ejection, storage-kind, device watcher), `main.rs` durable copy/conflict/sidecar/cancel primitives, `thumbnails.rs` RAM JPEG encoding, `duplicates::quick_partial_hash`, `library_sync::read_photo` & `store_read_batch`, `privacy::is_private_folder`, `date-filter.js` (`createDateFilterControl`), `batch-rename-engine.js`, `task-queue.js`, `photo-actions.js`.
+- Uses: `import_platform.rs` (OS removable drives, free space, ejection, storage-kind, device watcher), `main.rs` durable copy/conflict/sidecar/cancel primitives, `thumbnails.rs` RAM JPEG encoding, `duplicates::quick_partial_hash`, `library_sync::read_photo` & `store_read_batch`, `privacy::is_private_folder`, `date-filter.js` (`createDateFilterControl`), `batch-rename-engine.js`, `task-queue.js`, `photo-actions.js`, `destination-picker.js`.
 - Used by: `main.js` (view mode & menus), `photo-actions.js` ("Import photos here…").
 
 ## Invariants and sensitive areas

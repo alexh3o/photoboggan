@@ -829,17 +829,46 @@ fn open_folder_in_file_manager(state: State<'_, AppState>, path: String) -> Resu
     tauri_plugin_opener::open_path(native.as_str(), None::<&str>).map_err(|error| format!("Impossible d'ouvrir {native} : {error}"))
 }
 
+// Validates and creates a single child directory inside `parent_folder` without overwriting any existing entry.
+fn create_child_dir(parent_folder: &Path, name: &str) -> Result<PathBuf, String> {
+    let name = validate_new_name(name)?;
+    if !parent_folder.is_dir() {
+        return Err(format!("Dossier introuvable : {}", parent_folder.display()));
+    }
+    let target = parent_folder.join(name);
+    if target.exists() {
+        return Err(format!("« {name} » existe déjà dans ce dossier"));
+    }
+    fs::create_dir(&target).map_err(|error| format!("Création impossible : {error}"))?;
+    Ok(target)
+}
+
 // Crée un sous-dossier dans un dossier de l'arborescence (suivi ou sous-dossier d'un dossier suivi). Le nom est vérifié ici : un seul niveau,
 // sans caractère interdit par Windows (le même nom reste donc valide sous Linux et macOS), et jamais d'écrasement d'un dossier ou fichier existant.
 #[tauri::command(async)]
 fn create_subfolder(state: State<'_, AppState>, parent: String, name: String) -> Result<(), String> {
-    let name = validate_new_name(&name)?;
     let pool = state.pool();
     let parent_folder = resolve_tracked_folder(&pool, &parent).ok_or_else(|| format!("Dossier non suivi : {parent}"))?;
-    if !parent_folder.is_dir() { return Err(format!("Dossier introuvable : {parent}")); }
-    let target = parent_folder.join(name);
-    if target.exists() { return Err(format!("« {name} » existe déjà dans ce dossier")); }
-    fs::create_dir(&target).map_err(|error| format!("Création impossible : {error}"))
+    create_child_dir(&parent_folder, &name)?;
+    Ok(())
+}
+
+// Creates a subfolder inside any existing absolute destination folder (e.g. for Resize outside tracked library folders).
+fn create_destination_subfolder_in(parent: &str, name: &str) -> Result<PathBuf, String> {
+    let trimmed = parent.trim();
+    let parent_path = Path::new(trimmed);
+    if trimmed.is_empty()
+        || !parent_path.is_absolute()
+        || parent_path.components().any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err(format!("Dossier parent invalide : {parent}"));
+    }
+    create_child_dir(parent_path, name)
+}
+
+#[tauri::command(async)]
+fn create_destination_subfolder(parent: String, name: String) -> Result<String, String> {
+    create_destination_subfolder_in(&parent, &name).map(|p| p.to_string_lossy().into_owned())
 }
 
 // Liste tous les sous-dossiers présents sur le disque sous les dossiers suivis. L'arborescence de l'interface est déduite des photos : cette liste
@@ -3751,6 +3780,7 @@ fn main() {
             export_integrity_report,
             open_folder_in_file_manager,
             create_subfolder,
+            create_destination_subfolder,
             copy_conflicts,
             tracked_copy_conflicts,
             rename_photo,

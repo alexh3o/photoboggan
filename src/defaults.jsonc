@@ -218,6 +218,14 @@
   // Find RAW: start folder: "parent" | "current" | "children".
   "rawScope": "parent",
 
+  // ---------------------------------------------------------------- Settings: Resize
+  // Last used resize destination folder.
+  "resizeLastDestination": "",
+  // Last 5 resize destinations.
+  "resizeRecentDestinations": [],
+  // Up to 10 favorite resize destinations (stored alphabetically).
+  "resizeFavoriteDestinations": [],
+
   // ---------------------------------------------------------------- Face detection thresholds (frontend AND Rust)
   "faceSettings": {
     // Scan RAW files (embedded preview).

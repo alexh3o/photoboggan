@@ -116,6 +116,9 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `rawMatchName` | `false` | raw-settings.js |
 | `rawMatchShooting` | `true` | raw-settings.js |
 | `rawScope` | `"parent"` | raw-settings.js |
+| `resizeFavoriteDestinations` | `[]` | photo-actions.js |
+| `resizeLastDestination` | `""` | photo-actions.js |
+| `resizeRecentDestinations` | `[]` | photo-actions.js |
 | `rotations` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | duplicates.js |
 | `selectionColor` | `"#15932a"` | main.js |
 | `semanticExcludedKeywords` | `[]` | semantic-exclusions.js |

@@ -12,6 +12,7 @@ import { evaluate, splitFileName } from './batch-rename-engine.js';
 import { createFilterSuggest } from './filter-suggest.js';
 import { buildMultiColumnComparator, cycleMultiColumnSort, formatSortBadge } from './list-view.js';
 import { getDetectedMedia, refreshDetectedMedia, syncImportToolbarButton } from './import-settings.js';
+import { createDestinationPicker } from './destination-picker.js';
 import {
   askImportConflictResolutions,
   confirmDialog,
@@ -51,6 +52,7 @@ let selectedFolderPath = null; // null = root
 let activeKinds = new Set(['raw', 'raster', 'video']);
 let dateControl = null;
 let destInfo = { valid: false, resolvedPath: '', freeBytes: 0, isPrivate: false };
+let destPicker = null;
 
 // RAM-only Blob URL LRU cache for SD card thumbnails (never writes disk cache, never holds WebView file locks)
 const THUMB_LRU_MAX = 300;
@@ -971,37 +973,8 @@ async function loadSource(sourcePath) {
 }
 
 async function setDestination(path) {
-  if (!path) {
-    destInfo = { valid: false, resolvedPath: '', freeBytes: 0, isPrivate: false };
-    updateDestinationUI();
-    return;
-  }
-  try {
-    const info = await invoke('check_destination_info', { path });
-    destInfo = info;
-    if (info.valid) writeStored('importLastDestination', info.resolvedPath);
-  } catch {
-    destInfo = { valid: false, resolvedPath: path, freeBytes: 0, isPrivate: false };
-  }
-  updateDestinationUI();
-}
-
-function updateDestinationUI() {
-  const pathEl = document.getElementById('import-dest-path');
-  const warnEl = document.getElementById('import-privacy-warning');
-  const favBtn = document.getElementById('btn-import-add-fav');
-  if (pathEl) pathEl.textContent = destInfo.valid ? destInfo.resolvedPath : t('Choose a folder in the library…');
-  if (warnEl) warnEl.hidden = !destInfo.isPrivate;
-  const favs = readJsonList('importFavoriteDestinations');
-  if (favBtn) {
-    const isFav = destInfo.valid && favs.some(p => p.toLowerCase() === destInfo.resolvedPath.toLowerCase());
-    favBtn.classList.toggle('is-fav', isFav);
-    const label = isFav ? t('Remove from favorites') : t('Add to favorites');
-    favBtn.title = label;
-    favBtn.setAttribute('aria-label', label);
-  }
-  updateTargetPreview();
-  updateSummaryFooter();
+  if (!destPicker) return;
+  await destPicker.setPath(path);
 }
 
 function updateTargetPreview() {
@@ -1038,68 +1011,6 @@ function updateCollisionSummary() {
   const summary = document.getElementById('import-collision-summary');
   if (!summary) return;
   summary.textContent = t(COLLISION_SUMMARY_KEYS[readChoice('importCollisionPolicy', ['skip', 'rename', 'ask'])]);
-}
-
-function pushRecentDestination(path) {
-  const norm = path.toLowerCase();
-  const list = readJsonList('importRecentDestinations').filter(p => p.toLowerCase() !== norm);
-  list.unshift(path);
-  writeJsonList('importRecentDestinations', list.slice(0, 5));
-}
-
-async function addFavoriteDestination() {
-  if (!destInfo.valid) return;
-  const path = destInfo.resolvedPath;
-  let favs = readJsonList('importFavoriteDestinations');
-  const existingIdx = favs.findIndex(p => p.toLowerCase() === path.toLowerCase());
-  if (existingIdx >= 0) {
-    favs.splice(existingIdx, 1);
-    writeJsonList('importFavoriteDestinations', favs);
-    updateDestinationUI();
-    return;
-  }
-  if (favs.length >= 10) {
-    const toRemove = await askFavoriteToReplace(favs);
-    if (!toRemove) return;
-    favs = favs.filter(p => p !== toRemove);
-  }
-  favs.push(path);
-  favs.sort((a, b) => a.localeCompare(b));
-  writeJsonList('importFavoriteDestinations', favs);
-  updateDestinationUI();
-}
-
-function askFavoriteToReplace(favs) {
-  return new Promise(resolve => {
-    let chosen = null;
-    const modal = createModal({ title: t('Favorites full (10 max)'), cardClass: 'confirm-card', onClose: () => resolve(chosen) });
-    const msg = makeEl('p', 'confirm-message', t('Choose a favorite to remove before adding this one:'));
-    const list = makeEl('div', 'import-devices-list');
-    const okBtn = makeEl('button', 'btn-primary', t('OK'));
-    okBtn.type = 'button';
-    okBtn.disabled = true;
-    let selectedItem = null;
-    for (const fav of favs) {
-      const btn = makeEl('button', 'import-device-row', fav);
-      btn.type = 'button';
-      btn.addEventListener('click', () => {
-        selectedItem = fav;
-        okBtn.disabled = false;
-        for (const child of list.children) child.classList.toggle('active', child === btn);
-      });
-      list.append(btn);
-    }
-    okBtn.addEventListener('click', () => {
-      chosen = selectedItem;
-      modal.close();
-    });
-    const cancelBtn = makeEl('button', '', t('Cancel'));
-    cancelBtn.type = 'button';
-    cancelBtn.addEventListener('click', () => modal.close());
-    const actions = makeEl('div', 'confirm-actions');
-    actions.append(okBtn, cancelBtn);
-    modal.body.append(msg, list, actions);
-  });
 }
 
 function makeEl(tag, className, text) {
@@ -1199,7 +1110,7 @@ async function startImport() {
     }
   }
 
-  pushRecentDestination(destInfo.resolvedPath);
+  destPicker?.recordRecent(destInfo.resolvedPath);
   const sourceSnapshot = { ...currentSource };
   const importGroupId = `import-grp-${Date.now()}`;
   const report = { skipped: [], failed: [], integrityIssues: [] };
@@ -2052,51 +1963,44 @@ export function initImportView(deps) {
   document.getElementById('import-files-scroll')?.addEventListener('scroll', renderVisibleViewport);
   window.addEventListener('resize', () => { if (openState) { rebuildLayout(); renderVisibleViewport(); } });
 
-  document.getElementById('btn-import-pick-dest')?.addEventListener('click', async () => {
-    const picked = await open({ directory: true, multiple: false, defaultPath: destInfo.valid ? destInfo.resolvedPath : undefined, title: t('Choose destination folder in library') });
-    if (typeof picked === 'string' && picked) {
-      const check = await invoke('check_destination_info', { path: picked });
-      if (!check.valid) {
-        host.showToast?.(t('Destination must be inside a tracked library folder.'));
-        return;
-      }
-      await setDestination(check.resolvedPath);
-    }
-  });
-  document.getElementById('btn-import-new-subfolder')?.addEventListener('click', async () => {
-    if (!destInfo.valid) return;
-    const parentPath = destInfo.resolvedPath;
-    const folderLabel = parentPath.split(/[\\/]/).filter(Boolean).pop() || parentPath;
-    await promptDialog({
-      title: t('New subfolder'),
-      message: t('Name of the new subfolder in {folder}', { folder: folderLabel }),
-      inputLabel: t('Subfolder name'),
-      confirmLabel: t('Create'),
-      cancelLabel: t('Cancel'),
-      onSubmit: async name => {
-        try {
-          await invoke('create_subfolder', { parent: parentPath, name });
-        } catch (err) {
-          return String(err);
+  destPicker = createDestinationPicker({
+    container: document.getElementById('import-dest-picker'),
+    lastKey: 'importLastDestination',
+    recentKey: 'importRecentDestinations',
+    favoriteKey: 'importFavoriteDestinations',
+    emptyLabelKey: 'Choose a folder in the library…',
+    pickTitleKey: 'Choose destination folder in library',
+    validateAndResolve: async (path, { source }) => {
+      try {
+        const info = await invoke('check_destination_info', { path });
+        if (source === 'browse' && !info.valid) {
+          host.showToast?.(t('Destination must be inside a tracked library folder.'));
+          return { accepted: false };
         }
-        const sep = parentPath.includes('\\') ? '\\' : '/';
-        await setDestination(`${parentPath}${sep}${name.trim()}`);
-        return null;
-      },
-    });
+        return { accepted: true, valid: info.valid, path: info.valid ? info.resolvedPath : null, info };
+      } catch {
+        return {
+          accepted: true,
+          valid: false,
+          path: null,
+          info: { valid: false, resolvedPath: path, freeBytes: 0, isPrivate: false },
+        };
+      }
+    },
+    createSubfolder: async (parentPath, name) => {
+      await invoke('create_subfolder', { parent: parentPath, name });
+      const sep = parentPath.includes('\\') ? '\\' : '/';
+      return `${parentPath}${sep}${name.trim()}`;
+    },
+    onChange: ({ info }) => {
+      destInfo = info ?? { valid: false, resolvedPath: '', freeBytes: 0, isPrivate: false };
+      const warnEl = document.getElementById('import-privacy-warning');
+      if (warnEl) warnEl.hidden = !destInfo.isPrivate;
+      updateTargetPreview();
+      updateSummaryFooter();
+    },
+    dialogs: { createModal, promptDialog, openContextMenuAt },
   });
-
-  document.getElementById('btn-import-recent')?.addEventListener('click', e => {
-    const recents = readJsonList('importRecentDestinations');
-    const items = recents.length ? recents.map(p => ({ label: p, onSelect: () => setDestination(p) })) : [{ label: t('No recent destinations'), disabled: true }];
-    openContextMenuAt(e, items);
-  });
-  document.getElementById('btn-import-favorites')?.addEventListener('click', e => {
-    const favs = readJsonList('importFavoriteDestinations');
-    const items = favs.length ? favs.map(p => ({ label: p, onSelect: () => setDestination(p) })) : [{ label: t('No favorite destinations'), disabled: true }];
-    openContextMenuAt(e, items);
-  });
-  document.getElementById('btn-import-add-fav')?.addEventListener('click', addFavoriteDestination);
 
   const subModeSel = document.getElementById('import-subfolder-mode');
   if (subModeSel) {

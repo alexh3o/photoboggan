@@ -204,18 +204,18 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L242–L728 | 487 | Écriture dans les fichiers |
 | L729–L897 | 169 | Changement de sélection et fermeture de l'application |
 
-## src/photo-actions.js (2250 lines)
+## src/photo-actions.js (2248 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L27–L221 | 195 | PROGRAMMES « OUVRIR AVEC » (liste dans les Paramètres, mémorisée localement) |
-| L222–L492 | 271 | FENÊTRES (informations, confirmation) |
-| L493–L550 | 58 | INFOS (EXIF / XMP / IPTC) |
-| L551–L739 | 189 | SUPPRIMER, COPIER VERS, OUVRIR AVEC |
-| L740–L1241 | 502 | REDIMENSIONNER PAR LOT |
-| L1242–L1376 | 135 | VÉRIFICATION D'INTÉGRITÉ (rapport final) |
-| L1377–L2109 | 733 | MENUS CONTEXTUELS (miniatures, aperçu, plein écran et arborescence des dossiers) |
-| L2110–L2250 | 141 | MENU DES CHAMPS DE SAISIE |
+| L29–L223 | 195 | PROGRAMMES « OUVRIR AVEC » (liste dans les Paramètres, mémorisée localement) |
+| L224–L496 | 273 | FENÊTRES (informations, confirmation) |
+| L497–L555 | 59 | INFOS (EXIF / XMP / IPTC) |
+| L556–L745 | 190 | SUPPRIMER, COPIER VERS, OUVRIR AVEC |
+| L746–L1233 | 488 | REDIMENSIONNER PAR LOT |
+| L1234–L1368 | 135 | VÉRIFICATION D'INTÉGRITÉ (rapport final) |
+| L1369–L2107 | 739 | MENUS CONTEXTUELS (miniatures, aperçu, plein écran et arborescence des dossiers) |
+| L2108–L2248 | 141 | MENU DES CHAMPS DE SAISIE |
 
 ## src/preview-zoom.js (729 lines)
 
@@ -421,11 +421,11 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L258–L773 | 516 | Écriture des mots-clés dans les fichiers |
 | L774–L1059 | 286 | Gestion de l'arborescence : création et suppression de mots-clés |
 
-## src-tauri/src/main.rs (4236 lines)
+## src-tauri/src/main.rs (4266 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
-| L3298–L4228 | 931 | Programs allowed for "Open with" |
+| L3327–L4258 | 932 | Programs allowed for "Open with" |
 
 ## src-tauri/src/phash.rs (201 lines)
 

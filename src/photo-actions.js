@@ -7,6 +7,7 @@ import { isVideoPath, isRawPath } from './file-kinds.js';
 import { isWriteLocked, failureDetailsAction } from './metadata-writes.js';
 import { getIdenticalSettings, getSimilarSettings, describeIdenticalSettings, describeSimilarSettings } from './duplicates.js';
 import { SLIDESHOW_DELAYS, getSlideshowSettings, setSlideshowOption, isSlideshowActive, isSlideshowPaused, startSlideshow, stopSlideshow, toggleSlideshowPause } from './slideshow.js';
+import { createDestinationPicker } from './destination-picker.js';
 
 // Actions sur les photos : menu contextuel des miniatures (remplace le menu du navigateur), fenêtre d'informations,
 // suppression, copie des originaux et « Ouvrir avec ». main.js donne accès à l'état de la grille via initPhotoActions().
@@ -19,6 +20,7 @@ const PROGRAM_SECTIONS = ['images', 'raw', 'videos'];
 const LAST_COPY_FOLDER_KEY = 'lastCopyFolder';
 let api = null;
 let contextMenu = null;
+let menuReturnFocus = null;
 
 const baseName = path => path.split(/[\\/]/).filter(Boolean).pop() || path;
 const photoName = photo => photo.filename || baseName(photo.path);
@@ -819,7 +821,10 @@ function resizeOptionsDialog(count, firstPhotoPath) {
       title: `${t('Resize')} · ${tp('{count} photo selected', count)}`,
       cardClass: 'resize-card',
       focusSelector: FORM_FOCUSABLE,
-      onClose: () => resolve(result),
+      onClose: () => {
+        destPicker.destroy();
+        resolve(result);
+      },
     });
 
     // Taille
@@ -862,15 +867,6 @@ function resizeOptionsDialog(count, firstPhotoPath) {
     );
 
     // Destination
-    const pathLabel = makeElement('div', 'settings-path-label');
-    const chooseButton = makeElement('button', 'btn-secondary', t('Choose…'));
-    chooseButton.type = 'button';
-    const lastDestinationButton = makeElement('button', 'btn-secondary', t('Last destination'));
-    lastDestinationButton.type = 'button';
-    const resetButton = makeElement('button', 'btn-secondary', t('Original folder'));
-    resetButton.type = 'button';
-    const folderActions = makeElement('div', 'resize-folder-actions');
-    folderActions.append(chooseButton, lastDestinationButton, resetButton);
     const preserveFoldersCheck = makeInput('checkbox', { checked: preserveFolderStructure });
     const suffixInput = makeInput('text', { value: saved.suffix, autocomplete: 'off', spellcheck: false });
     suffixInput.className = 'resize-field resize-text';
@@ -878,10 +874,25 @@ function resizeOptionsDialog(count, firstPhotoPath) {
     const error = makeElement('p', 'prompt-error');
     error.setAttribute('role', 'alert');
     const destinationSection = makeElement('section', 'settings-section');
+    const destPicker = createDestinationPicker({
+      lastKey: 'resizeLastDestination',
+      recentKey: 'resizeRecentDestinations',
+      favoriteKey: 'resizeFavoriteDestinations',
+      legacyLastKey: LAST_RESIZE_FOLDER_KEY,
+      emptyLabelKey: 'Original folder of each photo',
+      pickTitleKey: 'Choose the destination folder',
+      getDefaultPickPath: () => firstPhotoPath.replace(/[\\/][^\\/]*$/, ''),
+      allowReset: true,
+      createSubfolder: (parent, name) => invoke('create_destination_subfolder', { parent, name }),
+      onChange: ({ path }) => {
+        destination = path;
+        refresh();
+      },
+      dialogs: { createModal, promptDialog, openContextMenuAt },
+    });
     destinationSection.append(
       makeElement('h4', '', t('Destination folder')),
-      pathLabel,
-      folderActions,
+      destPicker.element,
       optionRow(labelled(preserveFoldersCheck, t('Preserve relative folder structure'))),
       optionRow(makeElement('span', 'resize-label', t('File name suffix')), suffixInput),
       preview,
@@ -918,10 +929,6 @@ function resizeOptionsDialog(count, firstPhotoPath) {
       marksCheck.disabled = !marksEnabled;
       marksCheck.checked = marksEnabled && keepMarks;
       marksRow.title = marksCheck.disabled ? t('Marks are only copied with the metadata') : '';
-      pathLabel.textContent = destination ?? t('Original folder of each photo');
-      pathLabel.title = destination ?? '';
-      lastDestinationButton.disabled = !localStorage.getItem(LAST_RESIZE_FOLDER_KEY);
-      resetButton.hidden = destination === null;
       preview.textContent = t('Example: {name}', { name: sampleName() });
       error.textContent = '';
     };
@@ -969,6 +976,7 @@ function resizeOptionsDialog(count, firstPhotoPath) {
         preserveFolderStructure: preserveFoldersCheck.checked,
         suffix: suffixInput.value,
       };
+      if (destination !== null) destPicker.recordRecent(destination);
       modal.close();
     };
 
@@ -986,28 +994,7 @@ function resizeOptionsDialog(count, firstPhotoPath) {
         submit();
       });
     }
-    chooseButton.addEventListener('click', async () => {
-      try {
-        const selected = await pickDirectory(destination || localStorage.getItem(LAST_RESIZE_FOLDER_KEY) || firstPhotoPath.replace(/[\\/][^\\/]*$/, ''));
-        if (!selected) return;
-        destination = selected;
-        localStorage.setItem(LAST_RESIZE_FOLDER_KEY, selected);
-        refresh();
-      } catch (failure) {
-        console.error('Folder selection failed', failure);
-      }
-    });
-    lastDestinationButton.addEventListener('click', () => {
-      const lastDestination = localStorage.getItem(LAST_RESIZE_FOLDER_KEY);
-      if (!lastDestination) return;
-      destination = lastDestination;
-      refresh();
-    });
     preserveFoldersCheck.addEventListener('change', () => { preserveFolderStructure = preserveFoldersCheck.checked; });
-    resetButton.addEventListener('click', () => {
-      destination = null;
-      refresh();
-    });
     confirm.addEventListener('click', submit);
     refresh();
     (maxSideRadio.checked ? maxSideInput : percentRange).focus();
@@ -1381,6 +1368,8 @@ let contextTarget = null; // élément de l'arborescence visé par le menu ouver
 
 function closeContextMenu() {
   if (!contextMenu) return;
+  const returnFocus = menuReturnFocus;
+  menuReturnFocus = null;
   contextMenu.remove();
   contextMenu = null;
   contextTarget?.classList.remove('context-target');
@@ -1391,6 +1380,7 @@ function closeContextMenu() {
   window.removeEventListener('wheel', closeContextMenu);
   document.getElementById('grid-view')?.removeEventListener('scroll', closeContextMenu);
   document.getElementById('list-scroll')?.removeEventListener('scroll', closeContextMenu);
+  if (returnFocus?.isConnected) returnFocus.focus();
 }
 
 function onOutsidePointerDown(event) {
@@ -2053,6 +2043,9 @@ export function openContextMenuAt(event, items) {
 
 // Affiche le menu au curseur (sans sortir de la fenêtre) et installe les écouteurs qui le ferment.
 function showContextMenu(menu, event) {
+  menuReturnFocus = document.activeElement instanceof HTMLElement && document.activeElement.closest('.modal')
+    ? document.activeElement
+    : null;
   menu.addEventListener('keydown', onMenuKeydown);
   document.body.append(menu);
   contextMenu = menu;
