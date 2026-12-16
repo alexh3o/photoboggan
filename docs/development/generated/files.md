@@ -13,7 +13,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `index.html` | 1929 |  |
 | `package.json` | 29 |  |
 | `README.md` | 237 |  |
-| `TODO.md` | 64 |  |
+| `TODO.md` | 65 |  |
 | `vite.config.js` | 15 |  |
 
 ## .github/workflows
