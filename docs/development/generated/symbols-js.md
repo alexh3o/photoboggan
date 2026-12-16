@@ -1466,72 +1466,72 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `export createModal({ title, cardClass = '', onClose = null, focusSelector = 'b…)` · L231 — ==========================================
 - `arrowKeysBetween(overlay, buttons)` · L303 — Flèches dans une fenêtre : le focus passe d'un bouton de `buttons` à son voisin (gauche / haut = précédent, droite / bas = suivant).
 - `export confirmDialog({ title, message, confirmLabel, cancelLabel, extraLabel, on…)` · L317 — Confirmation Oui / Non
-- `export promptDialog({ title, message, inputLabel, confirmLabel, cancelLabel, on…)` · L360
-- `renderMetadataSections(details)` · L502
-- `export showPhotoInfo(photo)` · L534
-- `countPermanentDeletions(paths)` · L561 — ==========================================
-- `export confirmAndDelete(targets)` · L570
-- `formatCopySize(bytes)` · L606 — Taille d'un fichier pour la question « fichier existant » (Ko sous 1 Mo, Mo au-delà).
-- `copyConflictDialog(conflict)` · L614 — Question posée pour un fichier à copier dont le nom existe déjà à destination : montre taille et date de modification des deux fichiers.
-- `export askImportConflictResolutions(conflicts)` · L656 — Avant une copie : cherche les fichiers dont le nom existe déjà à destination (`command` : copy_conflicts ou tracked_copy_conflicts) et pose…
-- `export askCopyResolutions(command, paths, destination)` · L672
-- `export copyPhotosTo(targets)` · L683 — Copie des fichiers originaux (pas des miniatures) vers un dossier choisi dans la boîte de dialogue de l'OS.
-- `export sidecarRenameNotice(result)` · L719 — Move or copy result: photos given another name because a sidecar that is not theirs was already at the destination (left untouched,
-- `export copyPhotosToClipboard(targets)` · L732 — Place les fichiers originaux dans le presse-papiers de l'OS, comme « Copier » dans l'Explorateur : ils se collent ensuite
-- `trackedRootForPath(path)` · L758
-- `makeElement(tag, className = '', text = '')` · L768
-- `makeInput(type, properties = {})` · L774
-- `optionRow(...children)` · L775
-- `labelled(input, text)` · L780
-- `loadResizeSettings()` · L787 — Dernières valeurs choisies (valeurs par défaut de la fenêtre) ; le chemin de destination reste une action explicite, initialement le dossie…
-- `resizeOptionsDialog(count, firstPhotoPath)` · L814 — Fenêtre d'options. Renvoie les options à envoyer au backend (sans la politique de conflit) ou null si l'utilisateur annule.
-- `resizeConflictDialog(output)` · L1010 — Question posée quand le fichier de destination existe déjà. Renvoie { action: 'replace' | 'increment' | 'skip', applyAll }.
-- `runResizeBatch(targets, options, task, setPercent)` · L1041 — Traitement du lot, exécuté par la file des tâches (`task` : sa tâche, `setPercent` : avancement en %). Un arrêt demandé (`task.stopRequeste…
-- `showResizeSummary({ written, skipped, failures }, ignoredVideosCount, stopped)` · L1099 — Message de fin du lot, puis intégration des nouveaux fichiers au catalogue (s'ils sont dans un dossier suivi).
-- `export resizePhotos(targets)` · L1112 — Redimensionne les photos données (menu contextuel « Redimensionner… » et touche S, sur la sélection).
-- `invokeOpen(command, args)` · L1144 — Lance une commande d'ouverture (programme externe, gestionnaire de fichiers) ; un échec est signalé par un message.
-- `openWith(program, targets, name = defaultProgramName(program)` · L1153 — `name` : nom du programme affiché dans le message « Ouverture avec … » (5 secondes).
-- `export openWithFirstProgram(targets)` · L1159 — Raccourci O : ouvre les photos avec le premier programme de la section de la première photo ; message si cette section est vide.
-- `chooseProgramAndOpen(targets)` · L1169
-- `export revealInFileManager(photo)` · L1176 — Affiche la photo dans le gestionnaire de fichiers de l'OS, avec le fichier sélectionné. Une seule photo est montrée :
-- `createSubfolder(parentPath)` · L1181 — Crée un sous-dossier dans un dossier de l'arborescence (nom demandé dans une fenêtre ; le backend vérifie le nom et refuse d'écraser).
-- `renameFolder(path)` · L1201 — Renomme un dossier de l'arborescence : la saisie reprend le nom actuel ; le backend vérifie le nom et refuse d'écraser (message affiché dan…
-- `export renamePhoto(photo)` · L1216 — Renomme une photo ou une vidéo : seul le nom sans extension est modifiable, l'extension (dernier point du nom) est conservée par le backend.
-- `formatDuration(milliseconds)` · L1241
-- `buildIntegrityReportPreamble(report, version, hasSuspects)` · L1252 — Première partie du rapport exporté (texte) : titre, version, date, dossier, extensions vérifiées / non vérifiées, chiffres, durée et durée …
-- `exportIntegrityReport(report)` · L1286
-- `export showIntegrityReport(report, stopped = false)` · L1306 — `report` : résultat de `integrity_scan` ; `stopped` : la tâche a été arrêtée avant la fin (le rapport ne couvre alors que les fichiers déjà…
-- `export openFolderInFileManager(path)` · L1365 — Ouvre un dossier de l'arborescence dans le gestionnaire de fichiers de l'OS.
-- `closeContextMenu()` · L1374
-- `onOutsidePointerDown(event)` · L1391
-- `menuButton(label, onSelect, { danger = false, shortcut = null, title =…)` · L1397 — `shortcut` : touche(s) du raccourci clavier équivalent, affichée en grisé à droite.
-- `setSubmenuExpanded(wrapper, expanded)` · L1432
-- `menuSeparator()` · L1446
-- `menuHeader(text, title = '')` · L1454 — Ligne d'en-tête (non cliquable) : ce que le menu vise (nom du fichier, ou nombre de photos).
-- `submenuEntry(item)` · L1465 — Entrée de sous-menu décorée : `swatch` (classes d'une pastille de couleur), `glyph` + `glyphClass` (symbole coloré), `labelClass`, `ariaLab…
-- `buildSubmenuItem(label, items)` · L1508 — Sous-menu : `items` = [{ label, onSelect, … }] (voir submenuEntry) ou { separator: true }.
-- `buildSlideshowItem()` · L1528 — Sous-menu « Diaporama » (plein écran) : lancer / arrêter, boucle, ordre aléatoire et durée entre les photos. Les mêmes réglages sont dans
-- `buildMarkingItem(targets)` · L1549 — Sous-menu « Marquage » : note, couleur et fanion pick (ces deux derniers seulement s'ils sont activés dans les Paramètres) de `targets`,
-- `duplicateEntries(spec, short)` · L1594 — Entries of the duplicate search, `spec` = { scope, label, compareWithLibrary } handed to main.js (section DUPLICATES). The quick entries us…
-- `buildDuplicatesItem(spec)` · L1608 — Without a RAW to look for (folder, "All photos", selection, a RAW or a video): the duplicates are the only way to find, so no "Find" level.
-- `buildFacesItem(scope, { source } = {})` · L1615 — Sous-menu « Visages » (détection activée dans les Paramètres) : `scope` = { folder } ou { photoIds }, transmis à la fenêtre de lancement (f…
-- `export getOpenWithSubmenuItems(targets)` · L1645 — Plain submenu items for "Open with" so other menus (e.g. Info panel via openContextMenuAt) reuse the exact same program list and actions.
-- `buildOpenWithItem(targets, section)` · L1659 — « Ouvrir avec » : programmes de la section du fichier (Paramètres), dans leur ordre, puis toujours « Choisir… » en fin de liste.
-- `onMenuKeydown(event)` · L1685
-- `openThumbnailMenu(event, index, source = 'grid')` · L1720
-- `confirmUnrecognizedFilesDialog(folderName, files)` · L1888 — Seconde alerte à la suppression d'un dossier : liste des fichiers non catalogués qu'il contient. Focus sur « Annuler », par sécurité.
-- `confirmAndDeleteFolder(path)` · L1912 — Supprime un dossier de l'arborescence : première confirmation habituelle,
-- `openFolderMenu(event, folderItem)` · L1948 — Menu de l'arborescence des dossiers (clic droit sur un dossier suivi ou l'un de ses sous-dossiers).
-- `openAllPhotosMenu(event, item)` · L2003 — Menu de « Toutes les photos » (tête de l'arborescence) : la recherche de doublons sur toute la photothèque.
-- `export openContextMenuAt(event, items)` · L2034 — Menu contextuel pour les autres modules (ex. section Personnes, faces-panel.js) : `items` = [{ label, onSelect, danger, title, disabled, sh…
-- `showContextMenu(menu, event)` · L2050 — Affiche le menu au curseur (sans sortir de la fenêtre) et installe les écouteurs qui le ferment.
-- `findTargetPhoto(target)` · L2076 — Détermine l'index et l'origine du clic (grille ou vue directe aperçu/plein écran).
-- `isTextField(field)` · L2112
-- `fieldExtraItems(field)` · L2115 — Lignes propres à certains champs (le menu de base est le même partout) : appel d'un bouton voisin, ou champ vidé.
-- `pasteIntoField(field)` · L2138 — Coller : le texte vient du presse-papiers de l'OS (commande Rust), puis est inséré comme une frappe (annulable avec Annuler).
-- `openTextFieldMenu(event, field)` · L2151 — Menu d'un champ de saisie texte. Le menu prend le focus : chaque action le rend au champ et rétablit la sélection d'avant l'ouverture.
-- `onContextMenu(event)` · L2180 — Remplace le menu contextuel du navigateur
-- `export initPhotoActions(options)` · L2229 — options : getPhotos(), getSelectedIndices(), selectOnly(index), removePhotos(paths), showToast(message, isWriting), rescanFolder(path), che…
+- `export promptDialog({ title, message, inputLabel, confirmLabel, cancelLabel, on…)` · L359
+- `renderMetadataSections(details)` · L500
+- `export showPhotoInfo(photo)` · L532
+- `countPermanentDeletions(paths)` · L558 — ==========================================
+- `export confirmAndDelete(targets)` · L567
+- `formatCopySize(bytes)` · L603 — Taille d'un fichier pour la question « fichier existant » (Ko sous 1 Mo, Mo au-delà).
+- `copyConflictDialog(conflict)` · L611 — Question posée pour un fichier à copier dont le nom existe déjà à destination : montre taille et date de modification des deux fichiers.
+- `export askImportConflictResolutions(conflicts)` · L652 — Avant une copie : cherche les fichiers dont le nom existe déjà à destination (`command` : copy_conflicts ou tracked_copy_conflicts) et pose…
+- `export askCopyResolutions(command, paths, destination)` · L668
+- `export copyPhotosTo(targets)` · L679 — Copie des fichiers originaux (pas des miniatures) vers un dossier choisi dans la boîte de dialogue de l'OS.
+- `export sidecarRenameNotice(result)` · L715 — Move or copy result: photos given another name because a sidecar that is not theirs was already at the destination (left untouched,
+- `export copyPhotosToClipboard(targets)` · L728 — Place les fichiers originaux dans le presse-papiers de l'OS, comme « Copier » dans l'Explorateur : ils se collent ensuite
+- `trackedRootForPath(path)` · L754
+- `makeElement(tag, className = '', text = '')` · L764
+- `makeInput(type, properties = {})` · L770
+- `optionRow(...children)` · L771
+- `labelled(input, text)` · L776
+- `loadResizeSettings()` · L783 — Dernières valeurs choisies (valeurs par défaut de la fenêtre) ; le chemin de destination reste une action explicite, initialement le dossie…
+- `resizeOptionsDialog(count, firstPhotoPath)` · L810 — Fenêtre d'options. Renvoie les options à envoyer au backend (sans la politique de conflit) ou null si l'utilisateur annule.
+- `resizeConflictDialog(output)` · L1006 — Question posée quand le fichier de destination existe déjà. Renvoie { action: 'replace' | 'increment' | 'skip', applyAll }.
+- `runResizeBatch(targets, options, task, setPercent)` · L1036 — Traitement du lot, exécuté par la file des tâches (`task` : sa tâche, `setPercent` : avancement en %). Un arrêt demandé (`task.stopRequeste…
+- `showResizeSummary({ written, skipped, failures }, ignoredVideosCount, stopped)` · L1094 — Message de fin du lot, puis intégration des nouveaux fichiers au catalogue (s'ils sont dans un dossier suivi).
+- `export resizePhotos(targets)` · L1107 — Redimensionne les photos données (menu contextuel « Redimensionner… » et touche S, sur la sélection).
+- `invokeOpen(command, args)` · L1139 — Lance une commande d'ouverture (programme externe, gestionnaire de fichiers) ; un échec est signalé par un message.
+- `openWith(program, targets, name = defaultProgramName(program)` · L1148 — `name` : nom du programme affiché dans le message « Ouverture avec … » (5 secondes).
+- `export openWithFirstProgram(targets)` · L1154 — Raccourci O : ouvre les photos avec le premier programme de la section de la première photo ; message si cette section est vide.
+- `chooseProgramAndOpen(targets)` · L1164
+- `export revealInFileManager(photo)` · L1171 — Affiche la photo dans le gestionnaire de fichiers de l'OS, avec le fichier sélectionné. Une seule photo est montrée :
+- `createSubfolder(parentPath)` · L1176 — Crée un sous-dossier dans un dossier de l'arborescence (nom demandé dans une fenêtre ; le backend vérifie le nom et refuse d'écraser).
+- `renameFolder(path)` · L1196 — Renomme un dossier de l'arborescence : la saisie reprend le nom actuel ; le backend vérifie le nom et refuse d'écraser (message affiché dan…
+- `export renamePhoto(photo)` · L1211 — Renomme une photo ou une vidéo : seul le nom sans extension est modifiable, l'extension (dernier point du nom) est conservée par le backend.
+- `formatDuration(milliseconds)` · L1236
+- `buildIntegrityReportPreamble(report, version, hasSuspects)` · L1247 — Première partie du rapport exporté (texte) : titre, version, date, dossier, extensions vérifiées / non vérifiées, chiffres, durée et durée …
+- `exportIntegrityReport(report)` · L1281
+- `export showIntegrityReport(report, stopped = false)` · L1301 — `report` : résultat de `integrity_scan` ; `stopped` : la tâche a été arrêtée avant la fin (le rapport ne couvre alors que les fichiers déjà…
+- `export openFolderInFileManager(path)` · L1360 — Ouvre un dossier de l'arborescence dans le gestionnaire de fichiers de l'OS.
+- `closeContextMenu()` · L1369
+- `onOutsidePointerDown(event)` · L1386
+- `menuButton(label, onSelect, { danger = false, shortcut = null, title =…)` · L1392 — `shortcut` : touche(s) du raccourci clavier équivalent, affichée en grisé à droite.
+- `setSubmenuExpanded(wrapper, expanded)` · L1427
+- `menuSeparator()` · L1441
+- `menuHeader(text, title = '')` · L1449 — Ligne d'en-tête (non cliquable) : ce que le menu vise (nom du fichier, ou nombre de photos).
+- `submenuEntry(item)` · L1460 — Entrée de sous-menu décorée : `swatch` (classes d'une pastille de couleur), `glyph` + `glyphClass` (symbole coloré), `labelClass`, `ariaLab…
+- `buildSubmenuItem(label, items)` · L1503 — Sous-menu : `items` = [{ label, onSelect, … }] (voir submenuEntry) ou { separator: true }.
+- `buildSlideshowItem()` · L1523 — Sous-menu « Diaporama » (plein écran) : lancer / arrêter, boucle, ordre aléatoire et durée entre les photos. Les mêmes réglages sont dans
+- `buildMarkingItem(targets)` · L1544 — Sous-menu « Marquage » : note, couleur et fanion pick (ces deux derniers seulement s'ils sont activés dans les Paramètres) de `targets`,
+- `duplicateEntries(spec, short)` · L1589 — Entries of the duplicate search, `spec` = { scope, label, compareWithLibrary } handed to main.js (section DUPLICATES). The quick entries us…
+- `buildDuplicatesItem(spec)` · L1603 — Without a RAW to look for (folder, "All photos", selection, a RAW or a video): the duplicates are the only way to find, so no "Find" level.
+- `buildFacesItem(scope, { source } = {})` · L1610 — Sous-menu « Visages » (détection activée dans les Paramètres) : `scope` = { folder } ou { photoIds }, transmis à la fenêtre de lancement (f…
+- `export getOpenWithSubmenuItems(targets)` · L1640 — Plain submenu items for "Open with" so other menus (e.g. Info panel via openContextMenuAt) reuse the exact same program list and actions.
+- `buildOpenWithItem(targets, section)` · L1654 — « Ouvrir avec » : programmes de la section du fichier (Paramètres), dans leur ordre, puis toujours « Choisir… » en fin de liste.
+- `onMenuKeydown(event)` · L1680
+- `openThumbnailMenu(event, index, source = 'grid')` · L1715
+- `confirmUnrecognizedFilesDialog(folderName, files)` · L1883 — Seconde alerte à la suppression d'un dossier : liste des fichiers non catalogués qu'il contient. Focus sur « Annuler », par sécurité.
+- `confirmAndDeleteFolder(path)` · L1907 — Supprime un dossier de l'arborescence : première confirmation habituelle,
+- `openFolderMenu(event, folderItem)` · L1943 — Menu de l'arborescence des dossiers (clic droit sur un dossier suivi ou l'un de ses sous-dossiers).
+- `openAllPhotosMenu(event, item)` · L1998 — Menu de « Toutes les photos » (tête de l'arborescence) : la recherche de doublons sur toute la photothèque.
+- `export openContextMenuAt(event, items)` · L2029 — Menu contextuel pour les autres modules (ex. section Personnes, faces-panel.js) : `items` = [{ label, onSelect, danger, title, disabled, sh…
+- `showContextMenu(menu, event)` · L2045 — Affiche le menu au curseur (sans sortir de la fenêtre) et installe les écouteurs qui le ferment.
+- `findTargetPhoto(target)` · L2071 — Détermine l'index et l'origine du clic (grille ou vue directe aperçu/plein écran).
+- `isTextField(field)` · L2107
+- `fieldExtraItems(field)` · L2110 — Lignes propres à certains champs (le menu de base est le même partout) : appel d'un bouton voisin, ou champ vidé.
+- `pasteIntoField(field)` · L2133 — Coller : le texte vient du presse-papiers de l'OS (commande Rust), puis est inséré comme une frappe (annulable avec Annuler).
+- `openTextFieldMenu(event, field)` · L2146 — Menu d'un champ de saisie texte. Le menu prend le focus : chaque action le rend au champ et rétablit la sélection d'avant l'ouverture.
+- `onContextMenu(event)` · L2175 — Remplace le menu contextuel du navigateur
+- `export initPhotoActions(options)` · L2224 — options : getPhotos(), getSelectedIndices(), selectOnly(index), removePhotos(paths), showToast(message, isWriting), rescanFolder(path), che…
 
 ## src/place-search.js (5)
 

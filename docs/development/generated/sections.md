@@ -204,18 +204,18 @@ Boxed section banners (`// ====` / `// ----`) found in `src/*.js` and `src-tauri
 | L242–L728 | 487 | Écriture dans les fichiers |
 | L729–L897 | 169 | Changement de sélection et fermeture de l'application |
 
-## src/photo-actions.js (2248 lines)
+## src/photo-actions.js (2243 lines)
 
 | Lines | Size | Section |
 |---|---:|---|
 | L29–L223 | 195 | PROGRAMMES « OUVRIR AVEC » (liste dans les Paramètres, mémorisée localement) |
-| L224–L496 | 273 | FENÊTRES (informations, confirmation) |
-| L497–L555 | 59 | INFOS (EXIF / XMP / IPTC) |
-| L556–L745 | 190 | SUPPRIMER, COPIER VERS, OUVRIR AVEC |
-| L746–L1233 | 488 | REDIMENSIONNER PAR LOT |
-| L1234–L1368 | 135 | VÉRIFICATION D'INTÉGRITÉ (rapport final) |
-| L1369–L2107 | 739 | MENUS CONTEXTUELS (miniatures, aperçu, plein écran et arborescence des dossiers) |
-| L2108–L2248 | 141 | MENU DES CHAMPS DE SAISIE |
+| L224–L494 | 271 | FENÊTRES (informations, confirmation) |
+| L495–L552 | 58 | INFOS (EXIF / XMP / IPTC) |
+| L553–L741 | 189 | SUPPRIMER, COPIER VERS, OUVRIR AVEC |
+| L742–L1228 | 487 | REDIMENSIONNER PAR LOT |
+| L1229–L1363 | 135 | VÉRIFICATION D'INTÉGRITÉ (rapport final) |
+| L1364–L2102 | 739 | MENUS CONTEXTUELS (miniatures, aperçu, plein écran et arborescence des dossiers) |
+| L2103–L2243 | 141 | MENU DES CHAMPS DE SAISIE |
 
 ## src/preview-zoom.js (729 lines)
 
