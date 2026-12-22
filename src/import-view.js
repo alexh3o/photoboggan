@@ -630,6 +630,7 @@ function renderVisibleViewport() {
       selCell.className = 'import-list-cell-sel';
       const cb = document.createElement('input');
       cb.type = 'checkbox';
+      cb.className = 'import-list-check native-checkbox';
       cb.addEventListener('click', e => {
         e.stopPropagation();
         togglePathSelection(f.path, cb.checked);
@@ -687,7 +688,7 @@ function renderVisibleViewport() {
 
       const cb = document.createElement('input');
       cb.type = 'checkbox';
-      cb.className = 'import-thumb-check';
+      cb.className = 'import-thumb-check native-checkbox';
       cb.addEventListener('click', e => {
         e.stopPropagation();
         togglePathSelection(f.path, cb.checked);

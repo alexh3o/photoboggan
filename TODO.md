@@ -15,11 +15,12 @@
 - [x] *refactor* `styles`: group css elements with similar looks and functions; tokenize
 - [x] *refactor* `resize`: use recentes/faves functions from import modal in resize modal
 - [x] *chore* `exiftool`: ligrate to exiftool 13.68
+- [x] *fix* `UI`: import thumbnails and unlink compare toggles rolled back to checkboxes
+- [x] *chore* `semantic`: add content search score setting filter to development documentation recipes
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
 - [ ] *feat* `scripts`: **user scripts/recipes** (launch integration with selected scans and actions, ex: integrity + thumbs + faces + phash + content analysis)
-- [x] *chore* `semantic`: add content search score setting filter to development documentation recipes
 - [ ] *feat* `rename`: get date from filename
 - [ ] *feat* `resize`: copy/resize to nas is refused because no trash, offer to open destination folder
 

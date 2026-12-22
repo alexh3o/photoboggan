@@ -127,7 +127,7 @@
   --update-toast-close-hover: #111;
   --update-toast-close-hover-bg: rgba(0, 0, 0, 0.08);
 
-  /* Sliding toggle switches (all <input type="checkbox"> controls) and matching circular radios */
+  /* Sliding toggle switches (<input type="checkbox">:not(.native-checkbox)) and matching circular radios */
   --toggle-width: 1.9rem;
   --toggle-height: 1.05rem;
   --toggle-pad: 0.14rem;

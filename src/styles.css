@@ -43,8 +43,8 @@
 ::-webkit-scrollbar-thumb:active { background: var(--accent); background-clip: content-box; }
 /* Form controls do not inherit the page font by default: force it so the body font applies everywhere */
 button, input, select, textarea { font-family: inherit; font-size: var(--text-size-control); }
-/* Lucide-style sliding toggle switch applied to every <input type="checkbox"> in the app; sizes in rem follow interface scaling */
-input[type="checkbox"] {
+/* Lucide-style sliding toggle switch applied to every <input type="checkbox"> except opt-out .native-checkbox controls (e.g. Import file selection, Compare unlink); sizes in rem follow interface scaling */
+input[type="checkbox"]:not(.native-checkbox) {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
@@ -62,7 +62,7 @@ input[type="checkbox"] {
   cursor: pointer;
   transition: background-color 0.16s ease, box-shadow 0.16s ease;
 }
-input[type="checkbox"]::before {
+input[type="checkbox"]:not(.native-checkbox)::before {
   content: "";
   position: absolute;
   top: var(--toggle-pad);
@@ -75,28 +75,28 @@ input[type="checkbox"]::before {
   transform: translateX(0);
   transition: transform 0.16s ease, background-color 0.16s ease;
 }
-input[type="checkbox"]:not(:checked):hover:not(:disabled) {
+input[type="checkbox"]:not(.native-checkbox):not(:checked):hover:not(:disabled) {
   background: var(--toggle-bg-hover);
 }
-input[type="checkbox"]:not(:checked):hover:not(:disabled)::before {
+input[type="checkbox"]:not(.native-checkbox):not(:checked):hover:not(:disabled)::before {
   background: var(--toggle-knob-hover);
 }
-input[type="checkbox"]:checked {
+input[type="checkbox"]:not(.native-checkbox):checked {
   background: var(--active-button);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--active-button-text) 16%, transparent);
 }
-input[type="checkbox"]:checked::before {
+input[type="checkbox"]:not(.native-checkbox):checked::before {
   background: var(--active-button-text);
   transform: translateX(calc(var(--toggle-width) - var(--toggle-height)));
 }
-input[type="checkbox"]:checked:hover:not(:disabled) {
+input[type="checkbox"]:not(.native-checkbox):checked:hover:not(:disabled) {
   background: color-mix(in srgb, var(--active-button) 86%, var(--toggle-hover-tint));
 }
 input[type="checkbox"]:focus-visible {
   outline: 2px solid var(--active-button);
   outline-offset: 2px;
 }
-input[type="checkbox"]:disabled {
+input[type="checkbox"]:not(.native-checkbox):disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -758,6 +758,7 @@ body.no-pick-labels .pick-control, body.no-pick-labels .pick-indicator, body.no-
 /* Le bouton Aperçu est inactif tant que le mode Comparer est actif (l'aperçu reste affiché) */
 #btn-toggle-preview:disabled { opacity: 0.6; cursor: default; }
 .compare-option { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; color: var(--text-muted); font-size: 0.75rem; white-space: nowrap; cursor: pointer; }
+.compare-option input[type="checkbox"] { width: 0.9rem; height: 0.9rem; accent-color: var(--active-button); cursor: pointer; }
 .compare-option.hidden { display: none; }
 .dragging-scroll, .dragging-scroll * { cursor: grabbing !important; }
 

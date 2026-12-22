@@ -776,36 +776,36 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 - `statusBadgeText(status)` · L553
 - `syncItemNodeState(node, file = filesByPath.get(node.path)` · L559
 - `renderVisibleViewport()` · L573
-- `syncSelectionAndActiveClasses()` · L727
-- `previewOnlyFile(file)` · L734
-- `togglePathSelection(path, checked)` · L740
-- `handleFileClick(file, index, event)` · L750
-- `recentImportRange()` · L768 — Same date range as the "Since last import" filter button (#btn-import-recall-date).
-- `updateSummaryFooter()` · L774
-- `populateSourceSelect(selectedPath)` · L838
-- `resetSourceState()` · L858
-- `loadSource(sourcePath)` · L895
-- `setDestination(path)` · L975
-- `updateTargetPreview()` · L980
-- `updateCollisionSummary()` · L1010
-- `makeEl(tag, className, text)` · L1016
-- `showImportReportModal(report)` · L1023
-- `startImport()` · L1054
-- `export openImportView({ sourcePath = null, destination = null } = {})` · L1380
-- `export closeImportView()` · L1404
-- `collectImportRecipeConfig()` · L1421
-- `applyImportRecipeConfig(cfg)` · L1439
-- `isImportRecipeModified()` · L1491
-- `syncImportRecipeUi()` · L1505
-- `selectImportPreset(preset, { apply = true } = {})` · L1517
-- `renderImportSortButton()` · L1551 — One button for sorting and grouping (menu: openImportArrangeMenu). Thumbnails: sort arrow + current sort key, then the grouping when one is
-- `openImportArrangeMenu()` · L1592 — Menu of the sort/group button. The sort entries only exist in thumbnails view; in list view the column headers sort (and their context menu
-- `renderImportListHeader()` · L1633
-- `refreshImportPresetsDropdown()` · L1673
-- `openImportRecipesModal()` · L1681
-- `refreshRenamePresetsDropdown()` · L1766
-- `updatePostTasksVisibility()` · L1787
-- `export initImportView(deps)` · L1805
+- `syncSelectionAndActiveClasses()` · L728
+- `previewOnlyFile(file)` · L735
+- `togglePathSelection(path, checked)` · L741
+- `handleFileClick(file, index, event)` · L751
+- `recentImportRange()` · L769 — Same date range as the "Since last import" filter button (#btn-import-recall-date).
+- `updateSummaryFooter()` · L775
+- `populateSourceSelect(selectedPath)` · L839
+- `resetSourceState()` · L859
+- `loadSource(sourcePath)` · L896
+- `setDestination(path)` · L976
+- `updateTargetPreview()` · L981
+- `updateCollisionSummary()` · L1011
+- `makeEl(tag, className, text)` · L1017
+- `showImportReportModal(report)` · L1024
+- `startImport()` · L1055
+- `export openImportView({ sourcePath = null, destination = null } = {})` · L1381
+- `export closeImportView()` · L1405
+- `collectImportRecipeConfig()` · L1422
+- `applyImportRecipeConfig(cfg)` · L1440
+- `isImportRecipeModified()` · L1492
+- `syncImportRecipeUi()` · L1506
+- `selectImportPreset(preset, { apply = true } = {})` · L1518
+- `renderImportSortButton()` · L1552 — One button for sorting and grouping (menu: openImportArrangeMenu). Thumbnails: sort arrow + current sort key, then the grouping when one is
+- `openImportArrangeMenu()` · L1593 — Menu of the sort/group button. The sort entries only exist in thumbnails view; in list view the column headers sort (and their context menu
+- `renderImportListHeader()` · L1634
+- `refreshImportPresetsDropdown()` · L1674
+- `openImportRecipesModal()` · L1682
+- `refreshRenamePresetsDropdown()` · L1767
+- `updatePostTasksVisibility()` · L1788
+- `export initImportView(deps)` · L1806
 
 ## src/info-author.js (7)
 

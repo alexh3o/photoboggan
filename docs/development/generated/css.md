@@ -10,7 +10,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--accent` | tokens.css · `:root` · `#1e72ad` | 52 | — |
 | `--accent-on` | tokens.css · `:root` · `#fff` | 8 | — |
 | `--accent-text` | tokens.css · `:root` · `#4aa3df`<br>tokens.css · (light) `:root[data-theme="light"]` · `#1a6aa3` | 25 | — |
-| `--active-button` | tokens.css · `:root` · `#1e72ad` | 43 | main.js |
+| `--active-button` | tokens.css · `:root` · `#1e72ad` | 44 | main.js |
 | `--active-button-text` | tokens.css · `:root` · `#fff` | 15 | main.js |
 | `--app-font` | tokens.css · `:root` · `Tahoma, 'Segoe UI', Geneva, Verdana, sa…` | 2 | main.js |
 | `--bar-alpha` | stats.css · `.stats-rank-item.stats-color-bar` · `26%`<br>stats.css · `.stats-rank-item.stats-color-bar.flag-none` · `18%` | 1 | — |
@@ -108,7 +108,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--hover-surface` | tokens.css · `:root` · `var(--control-bg)` | 11 | — |
 | `--imp-col-date` | import-view.css · `.import-files-scroll` · `10.5rem` | 2 | — |
 | `--imp-col-ext` | import-view.css · `.import-files-scroll` · `4.5rem` | 2 | — |
-| `--imp-col-sel` | import-view.css · `.import-files-scroll` · `2.5rem` | 2 | — |
+| `--imp-col-sel` | import-view.css · `.import-files-scroll` · `2.3rem` | 2 | — |
 | `--imp-col-size` | import-view.css · `.import-files-scroll` · `5.4rem` | 2 | — |
 | `--imp-col-status` | import-view.css · `.import-files-scroll` · `6.5rem` | 2 | — |
 | `--import-control-h` | import-view.css · `.import-view` · `var(--control-height)` | 9 | — |
@@ -149,7 +149,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 | `--row-selected-bg` | tokens.css · `:root` · `color-mix(in srgb, var(--selected-borde…` | 2 | — |
 | `--row-selected-hover-bg` | tokens.css · `:root` · `color-mix(in srgb, var(--selected-borde…` | 1 | — |
 | `--seg-color` | — | 2 | stats.js |
-| `--selected-border` | tokens.css · `:root` · `#15932a` | 13 | main.js |
+| `--selected-border` | tokens.css · `:root` · `#15932a` | 15 | main.js |
 | `--selected-contrast` | — | 1 | main.js |
 | `--separator` | tokens.css · `:root` · `#383838`<br>tokens.css · (light) `:root[data-theme="light"]` · `#dcdcdc` | 50 | — |
 | `--settings-card-bg` | tokens.css · `:root` · `color-mix(in srgb, var(--text-strong) 3…`<br>tokens.css · (light) `:root[data-theme="light"]` · `var(--bg-panel)` | 1 | — |
@@ -498,7 +498,7 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L61 Mode noir / blanc : bords adoucis (flou) et pulsation entre une opacité minimale et une opacité maximale < 1 (reste translucide).
 - L71 Options d'affichage > Histogramme : deux réglages par ligne.
 
-### src/import-view.css (829 lines)
+### src/import-view.css (840 lines)
 
 - L1 Dedicated full-content Import view & toolbar indicator
 - L15 Base badge pill styles are shared with .tasks-count-badge in styles.css
@@ -511,11 +511,11 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L395 View mode switch inherits from .segmented-control (styles.css).
 - L410 Current grouping: appended to the sort values (thumbnails) or shown alone (list view, where the column headers sort)
 - L483 Virtualized list rows (28px exact height)
-- L553 Group headers (px exact height 26px)
-- L569 Virtualized thumbnail cards
-- L678 "Recipes" titles this whole section: the recipe picker, then the settings a recipe saves (subfolders, collision, after copy).
-- L715 Reminder of the current choice, shown next to the title of a collapsed block (e.g. "RAW", "2 active", "Skip")
-- L766 Selection summary + Import button: pinned to the bottom of the scrolling destination panel so they never scroll out of view.
+- L560 Group headers (px exact height 26px)
+- L576 Virtualized thumbnail cards
+- L689 "Recipes" titles this whole section: the recipe picker, then the settings a recipe saves (subfolders, collision, after copy).
+- L726 Reminder of the current choice, shown next to the title of a collapsed block (e.g. "RAW", "2 active", "Skip")
+- L777 Selection summary + Import button: pinned to the bottom of the scrolling destination panel so they never scroll out of view.
 
 ### src/keywords.css (152 lines)
 
@@ -648,14 +648,14 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L414 ---- Shooting setting vertical histogram ----
 - L454 ---- Time chart: one column per day / week / month / year / decade; wide periods scroll sideways. ----
 
-### src/styles.css (1368 lines)
+### src/styles.css (1369 lines)
 
 - L1 Fredoka Font (title, about) embedded : no connection to Google Fonts.
 - L20 Selectable interface fonts (Settings > Appearance), registered in src/app-fonts.js (steps to add one are listed there).
 - L32 Theme tokens (:root and :root[data-theme="light"]) live in src/tokens.css, imported first from src/main.js.
 - L36 Scrollbars (whole app): slim, themed, without the arrow buttons at both ends. Only the ::-webkit-scrollbar pseudo-elements are us…
 - L44 Form controls do not inherit the page font by default: force it so the body font applies everywhere
-- L46 Lucide-style sliding toggle switch applied to every <input type="checkbox"> in the app; sizes in rem follow interface scaling
+- L46 Lucide-style sliding toggle switch applied to every <input type="checkbox"> except opt-out .native-checkbox controls (e.g. Import…
 - L103 Custom circular radio buttons matching the toggle switches (same 1.05rem height as a single text line)
 - L156 Avoid double dimming when the parent row already reduces opacity for disabled controls
 - L174 Toolbar buttons: icon and label are centered on the same axis (an inline SVG otherwise sits on the text baseline, which pushes it…
@@ -747,80 +747,80 @@ Custom properties (`--x`) with every place they are defined (theme overrides mar
 - L752 Étoiles (à gauche) et pastille de couleur (à droite) en bas de chaque case de l'aperçu
 - L756 Les repères sont placés d'après l'image : masqués tant qu'elle n'est pas chargée
 - L758 Le bouton Aperçu est inactif tant que le mode Comparer est actif (l'aperçu reste affiché)
-- L764 Couleurs et ombre des éléments posés sur la photo en plein écran (informations, étoiles, résumé, badge de zoom) : le plein écran …
-- L779 Indicateur de pourcentage de zoom : aligné sur la typographie et l'ombre de .fullscreen-info
-- L782 En plein écran : coin haut droit, sous le rang (et sous l'icône du diaporama), bord droit aligné sur celui du rang
-- L784 Loupe à gauche du pourcentage (masque SVG teinté par la couleur du texte)
-- L786 Diaporama : icône ▶ / ⏸ dans le coin haut droit, à la hauteur du rang. Informations affichées : elle se place juste à gauche du r…
-- L794 FILTRE DE DATE
-- L814 EXIF
-- L817 Segmented toggle overrides for Info panel selection mode (base rules in .segmented-control)
-- L823 Keywords from info panel : clickable tags (same looks as filter tags) ; « active » = already in use as a filter
-- L828 Deux-points des libellés traduits : espace insécable avant en français, collant en anglais
-- L834 Info rows: 1 line when label + value fit, right-aligned on line 2 (.exif-wrap-right) when only the value fits on 1 line,
-- L929 Folder of the photo (shown when it is not obvious from the open folder): a link-looking button; its tooltip is the full folder pa…
-- L934 FULLSCREEN
-- L937 L'image est positionnée et zoomée par transform (voir layoutPreviewSlot dans main.js), comme dans l'aperçu : vue entière par défa…
-- L941 Barre de notes (R) : étoiles nues (sans fond ni pastille, ombre comme les textes), suivies de la couleur et du fanion pick. En ba…
-- L949 Survol : les étoiles à gauche de celle qu'on survole se remplissent aussi (la note qu'un clic poserait)
-- L951 Pastille de couleur et drapeau pick : même rendu que les vignettes ; absents, ils restent visibles en gris très translucide cerné…
-- L956 Aucun fanion : intérieur translucide comme la pastille de couleur. Pas de text-shadow (il serait visible à travers le remplissage…
-- L966 Choix dans les bulles : aussi grands que la pastille et le drapeau qui les ouvrent
-- L970 Résumé en bas à droite, dans l'angle de l'histogramme : à sa place s'il est masqué, juste au-dessus sinon (son encadré : hauteur …
-- L979 INFORMATIONS SUR LA PHOTO (touche D) : nom en haut au centre, rang en haut à droite, EXIF en bas à gauche, titre / description / …
-- L994 Deux traits encadrent la date (longueur : --fullscreen-date-rule-width), pour qu'elle ne se noie pas dans la description.
-- L1000 POPOVER DE TRI
-- L1006 SÉPARATEURS DE LA GRILLE (tri par date ou par dossier, voir la modale de tri).
-- L1020 Élément invisible dont la hauteur sert à mesurer --group-separator-height (toute unité CSS acceptée)
-- L1023 Title Bar
-- L1027 Linux (WebKitGTK) : -webkit-app-region est ignoré, le glisser repose sur data-tauri-drag-region, qui ne réagit que si le clic tom…
-- L1035 Mode immersif (F11) : la fenêtre est en plein écran, la barre de titre personnalisée est masquée.
-- L1038 Context menu (surface tokens shared above)
-- L1052 En-tête du menu (nom du fichier ou nombre de photos) et raccourcis affichés à droite des actions
-- L1056 Titre de groupe d'un sous-menu (non cliquable)
-- L1058 Sous-menu Marquage : entrées décorées (étoiles, pastille de couleur, fanion), valeur actuelle cochée
-- L1065 FENETRES INFOS ET CONFIRMATION
-- L1083 Autocomplétion des fenêtres de saisie (promptDialog dans photo-actions.js) : liste sous le champ
-- L1089 Modale des fichiers non gérés lors de la suppression de dossier
-- L1095 MODALE DU RAPPORT D'INTÉGRITÉ (liste des fichiers suspects, voir showIntegrityReport dans photo-actions.js)
-- L1110 Dossier en cours d'analyse : seconde ligne du toast de la tâche, et fin de la ligne d'état dans la fenêtre des actions
-- L1113 Modals (backdrop uses --modal-backdrop token so themes adjust opacity in tokens.css)
-- L1119 Modal header icon buttons & close button: uniform 2rem square target across all modals
-- L1124 Taille de la fenêtre
-- L1127 Choix de dossier de l'application
-- L1131 ExifTool : version, chemin (tronqué si trop long) puis boutons, sur une seule ligne.
-- L1137 Settings tab panes (tab bar inherits from .ui-tabs / .ui-tab above)
-- L1141 PARAMETRES : PROGRAMMES "OUVRIR AVEC"
-- L1143 Une ligne par programme : nom (saisie) | chemin | Supprimer.
-- L1150 MODALE GUIDE (compatible thème sombre & clair)
-- L1153 Recherche et note, toujours visibles en haut pendant le défilement (guide.js)
-- L1163 Une ligne : les touches à gauche (colonne de largeur fixe, pour que l'œil les suive), l'action à droite avec son détail en gris d…
-- L1170 Contexte où la ligne s'applique (une même touche peut avoir un autre sens ailleurs : D, Ctrl + A, Entrée…)
-- L1174 MODALE À PROPOS
-- L1187 Une ligne par dossier racine : poignée | rang | chemin | ↑ ↓ | Supprimer (mêmes classes que les programmes « Ouvrir avec »).
-- L1191 MODALE REDIMENSIONNER (et question « fichier existant »)
-- L1209 VIDÉOS (voir video.rs et main.js) : tout se règle ici, les variables ci-dessous suffisent pour l'essentiel.
-- L1226 RAW sans JPEG intégré (ex. Panasonic / Leica .RAW) : (::before, car ::after sert au coin de sélection) les lettres de l'extension…
-- L1234 Arborescence vide (aucun dossier suivi) : invitation à ajouter un dossier
-- L1238 Info tab group titles (typography shared above)
-- L1240 Minimum 1.5 rem hit targets for discreet icon buttons (.close-x is already 2 rem)
-- L1243 MARQUAGE : note et couleur de la sélection (main.js, « MARQUAGE »), en bas du panneau Info et/ou en barre flottante sur la grille
-- L1248 Section du panneau Info : épinglée en bas de l'onglet (l'onglet est une colonne dont la liste prend la place libre) et visible mê…
-- L1255 Groupe Lieu (location-panel.js) : coordonnées et lien, message éventuel, puis carte de hauteur fixe sur toute la largeur du panne…
-- L1260 isolation : les contrôles de MapLibre (z-index propres) restent sous le panneau Marquage collé en bas
-- L1263 Titre et cadenas (lieu privé : fermé et accentué ; sinon ouvert et discret), qui ouvre la fenêtre des zones privées
-- L1271 Coordonnées : un clic les copie dans le presse-papiers
-- L1275 FENÊTRE DES ZONES PRIVÉES (private-zones-modal.js) : liste à gauche, détail ou création à droite (texte puis carte)
-- L1315 Barre flottante, sur le modèle de celle de la vue Visages : collée en bas de la zone visible de la grille (ancre « sticky » sans …
-- L1319 Légèrement translucide au repos (la grille reste visible dessous), entièrement opaque au survol et au clavier
-- L1322 Grille étroite (aperçu ouvert, fenêtre réduite) : la barre passe sur deux lignes, le nombre de photos sous les étoiles.
-- L1335 Réserve en bas de la grille pour que la dernière rangée ne reste pas sous la barre ; l'ancre « sticky » se cale au-dessus de ce r…
-- L1338 Pastille multicolore : ouvre la bulle des couleurs ; prend la couleur de la photo quand elle en a une
-- L1344 Bulle centrée au-dessus de la barre (la barre est son repère) ; elle se réduit pour rester dans la grille (100cqw = largeur de la…
-- L1349 Finished duplicate search waiting to be shown: "Show" button in the toast, and "Show" / "Dismiss" in the tasks window.
-- L1356 Grid pagination bar (inherits base rules from .grid-banner above)
-- L1363 Page change under way (question, then reading the page): the bar is greyed and inert until the new page is shown.
-- L1366 Full sentence ("Page 2 of 3") for screen readers only.
+- L765 Couleurs et ombre des éléments posés sur la photo en plein écran (informations, étoiles, résumé, badge de zoom) : le plein écran …
+- L780 Indicateur de pourcentage de zoom : aligné sur la typographie et l'ombre de .fullscreen-info
+- L783 En plein écran : coin haut droit, sous le rang (et sous l'icône du diaporama), bord droit aligné sur celui du rang
+- L785 Loupe à gauche du pourcentage (masque SVG teinté par la couleur du texte)
+- L787 Diaporama : icône ▶ / ⏸ dans le coin haut droit, à la hauteur du rang. Informations affichées : elle se place juste à gauche du r…
+- L795 FILTRE DE DATE
+- L815 EXIF
+- L818 Segmented toggle overrides for Info panel selection mode (base rules in .segmented-control)
+- L824 Keywords from info panel : clickable tags (same looks as filter tags) ; « active » = already in use as a filter
+- L829 Deux-points des libellés traduits : espace insécable avant en français, collant en anglais
+- L835 Info rows: 1 line when label + value fit, right-aligned on line 2 (.exif-wrap-right) when only the value fits on 1 line,
+- L930 Folder of the photo (shown when it is not obvious from the open folder): a link-looking button; its tooltip is the full folder pa…
+- L935 FULLSCREEN
+- L938 L'image est positionnée et zoomée par transform (voir layoutPreviewSlot dans main.js), comme dans l'aperçu : vue entière par défa…
+- L942 Barre de notes (R) : étoiles nues (sans fond ni pastille, ombre comme les textes), suivies de la couleur et du fanion pick. En ba…
+- L950 Survol : les étoiles à gauche de celle qu'on survole se remplissent aussi (la note qu'un clic poserait)
+- L952 Pastille de couleur et drapeau pick : même rendu que les vignettes ; absents, ils restent visibles en gris très translucide cerné…
+- L957 Aucun fanion : intérieur translucide comme la pastille de couleur. Pas de text-shadow (il serait visible à travers le remplissage…
+- L967 Choix dans les bulles : aussi grands que la pastille et le drapeau qui les ouvrent
+- L971 Résumé en bas à droite, dans l'angle de l'histogramme : à sa place s'il est masqué, juste au-dessus sinon (son encadré : hauteur …
+- L980 INFORMATIONS SUR LA PHOTO (touche D) : nom en haut au centre, rang en haut à droite, EXIF en bas à gauche, titre / description / …
+- L995 Deux traits encadrent la date (longueur : --fullscreen-date-rule-width), pour qu'elle ne se noie pas dans la description.
+- L1001 POPOVER DE TRI
+- L1007 SÉPARATEURS DE LA GRILLE (tri par date ou par dossier, voir la modale de tri).
+- L1021 Élément invisible dont la hauteur sert à mesurer --group-separator-height (toute unité CSS acceptée)
+- L1024 Title Bar
+- L1028 Linux (WebKitGTK) : -webkit-app-region est ignoré, le glisser repose sur data-tauri-drag-region, qui ne réagit que si le clic tom…
+- L1036 Mode immersif (F11) : la fenêtre est en plein écran, la barre de titre personnalisée est masquée.
+- L1039 Context menu (surface tokens shared above)
+- L1053 En-tête du menu (nom du fichier ou nombre de photos) et raccourcis affichés à droite des actions
+- L1057 Titre de groupe d'un sous-menu (non cliquable)
+- L1059 Sous-menu Marquage : entrées décorées (étoiles, pastille de couleur, fanion), valeur actuelle cochée
+- L1066 FENETRES INFOS ET CONFIRMATION
+- L1084 Autocomplétion des fenêtres de saisie (promptDialog dans photo-actions.js) : liste sous le champ
+- L1090 Modale des fichiers non gérés lors de la suppression de dossier
+- L1096 MODALE DU RAPPORT D'INTÉGRITÉ (liste des fichiers suspects, voir showIntegrityReport dans photo-actions.js)
+- L1111 Dossier en cours d'analyse : seconde ligne du toast de la tâche, et fin de la ligne d'état dans la fenêtre des actions
+- L1114 Modals (backdrop uses --modal-backdrop token so themes adjust opacity in tokens.css)
+- L1120 Modal header icon buttons & close button: uniform 2rem square target across all modals
+- L1125 Taille de la fenêtre
+- L1128 Choix de dossier de l'application
+- L1132 ExifTool : version, chemin (tronqué si trop long) puis boutons, sur une seule ligne.
+- L1138 Settings tab panes (tab bar inherits from .ui-tabs / .ui-tab above)
+- L1142 PARAMETRES : PROGRAMMES "OUVRIR AVEC"
+- L1144 Une ligne par programme : nom (saisie) | chemin | Supprimer.
+- L1151 MODALE GUIDE (compatible thème sombre & clair)
+- L1154 Recherche et note, toujours visibles en haut pendant le défilement (guide.js)
+- L1164 Une ligne : les touches à gauche (colonne de largeur fixe, pour que l'œil les suive), l'action à droite avec son détail en gris d…
+- L1171 Contexte où la ligne s'applique (une même touche peut avoir un autre sens ailleurs : D, Ctrl + A, Entrée…)
+- L1175 MODALE À PROPOS
+- L1188 Une ligne par dossier racine : poignée | rang | chemin | ↑ ↓ | Supprimer (mêmes classes que les programmes « Ouvrir avec »).
+- L1192 MODALE REDIMENSIONNER (et question « fichier existant »)
+- L1210 VIDÉOS (voir video.rs et main.js) : tout se règle ici, les variables ci-dessous suffisent pour l'essentiel.
+- L1227 RAW sans JPEG intégré (ex. Panasonic / Leica .RAW) : (::before, car ::after sert au coin de sélection) les lettres de l'extension…
+- L1235 Arborescence vide (aucun dossier suivi) : invitation à ajouter un dossier
+- L1239 Info tab group titles (typography shared above)
+- L1241 Minimum 1.5 rem hit targets for discreet icon buttons (.close-x is already 2 rem)
+- L1244 MARQUAGE : note et couleur de la sélection (main.js, « MARQUAGE »), en bas du panneau Info et/ou en barre flottante sur la grille
+- L1249 Section du panneau Info : épinglée en bas de l'onglet (l'onglet est une colonne dont la liste prend la place libre) et visible mê…
+- L1256 Groupe Lieu (location-panel.js) : coordonnées et lien, message éventuel, puis carte de hauteur fixe sur toute la largeur du panne…
+- L1261 isolation : les contrôles de MapLibre (z-index propres) restent sous le panneau Marquage collé en bas
+- L1264 Titre et cadenas (lieu privé : fermé et accentué ; sinon ouvert et discret), qui ouvre la fenêtre des zones privées
+- L1272 Coordonnées : un clic les copie dans le presse-papiers
+- L1276 FENÊTRE DES ZONES PRIVÉES (private-zones-modal.js) : liste à gauche, détail ou création à droite (texte puis carte)
+- L1316 Barre flottante, sur le modèle de celle de la vue Visages : collée en bas de la zone visible de la grille (ancre « sticky » sans …
+- L1320 Légèrement translucide au repos (la grille reste visible dessous), entièrement opaque au survol et au clavier
+- L1323 Grille étroite (aperçu ouvert, fenêtre réduite) : la barre passe sur deux lignes, le nombre de photos sous les étoiles.
+- L1336 Réserve en bas de la grille pour que la dernière rangée ne reste pas sous la barre ; l'ancre « sticky » se cale au-dessus de ce r…
+- L1339 Pastille multicolore : ouvre la bulle des couleurs ; prend la couleur de la photo quand elle en a une
+- L1345 Bulle centrée au-dessus de la barre (la barre est son repère) ; elle se réduit pour rester dans la grille (100cqw = largeur de la…
+- L1350 Finished duplicate search waiting to be shown: "Show" button in the toast, and "Show" / "Dismiss" in the tasks window.
+- L1357 Grid pagination bar (inherits base rules from .grid-banner above)
+- L1364 Page change under way (question, then reading the page): the bar is greyed and inert until the new page is shown.
+- L1367 Full sentence ("Page 2 of 3") for screen readers only.
 
 ### src/timeline-scrubber.css (163 lines)
 
