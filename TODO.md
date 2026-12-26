@@ -17,6 +17,7 @@
 - [x] *chore* `exiftool`: ligrate to exiftool 13.68
 - [x] *fix* `UI`: import thumbnails and unlink compare toggles rolled back to checkboxes
 - [x] *chore* `semantic`: add content search score setting filter to development documentation recipes
+- [ ] *fix* `private`: private photos should be seen by import collection check
 
 ## 💡 Ideas / Longer term / On hold / Secondary
 
