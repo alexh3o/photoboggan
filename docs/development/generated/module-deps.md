@@ -101,7 +101,8 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `map-config` | settings-defaults | location-panel, map-tile-protocol, map-view, private-zones-modal |
 | `map-mode` | i18n, location-panel, map-view, maps-settings, metadata-writes, place-search, private-zones, private-zones-modal, settings-defaults | drag-drop, main |
 | `map-tile-protocol` | map-config, settings-defaults | map-view |
-| `map-view` | i18n, map-config, map-tile-protocol | location-panel, main, map-mode, maps-settings, private-zones-modal |
+| `map-view` | i18n, map-config, map-tile-protocol, map-webgl-alpha | location-panel, main, map-mode, maps-settings, private-zones-modal |
+| `map-webgl-alpha` | — | map-view |
 | `maps-settings` | i18n, map-view, settings-defaults | location-panel, main, map-mode, private-zones-modal |
 | `marking-settings` | settings-defaults | list-view, main, setup-wizard, stats |
 | `metadata-settings` | i18n, order-list, settings-defaults | main, setup-wizard |

@@ -1,4 +1,4 @@
-<!-- verified: 5689226 | sources: src-tauri/src/geolocation.rs, src-tauri/src/place_search.rs, src/map-view.js, src/map-mode.js, src/map-config.js, src/map-tile-protocol.js, src/maps-settings.js, src/location-panel.js, src/geo-tools.js, src/place-search.js -->
+<!-- verified: d522cee | sources: src-tauri/src/geolocation.rs, src-tauri/src/place_search.rs, src/map-view.js, src/map-webgl-alpha.js, src/map-mode.js, src/map-config.js, src/map-tile-protocol.js, src/maps-settings.js, src/location-panel.js, src/geo-tools.js, src/place-search.js -->
 
 # Maps, map mode, location panel, geolocation editing, place search
 
@@ -13,6 +13,7 @@ Shows where photos were taken (small map in the Info panel, full map mode), lets
 | `map-config.js`                      | Provider (OpenFreeMap) URLs, styles per theme, zoom limits, `MAP_MAX_POINTS` (500), **`isMapNetworkAllowed()`**, offline placeholder constants.    |
 | `map-tile-protocol.js`               | The `pbmap://` protocol: every style / tile / sprite / glyph request of MapLibre goes through it; the **only code allowed to fetch the provider**. |
 | `map-view.js`                        | Reusable MapLibre map (`createMapView`, `loadMapLibrary`, `reloadAllMaps`), WebGL check, one instance per container.                               |
+| `map-webgl-alpha.js`                 | WebGL 2 `gl.ALPHA` → `gl.RGBA8` upload patch (`patchWebgl2AlphaTextures`) avoiding Linux WebKitGTK / Mesa black glyph boxes and solid dashed lines. |
 | `location-panel.js`                  | Info panel group "Location": GPS of the selection (read from the database, click copies), small map, padlock for private places.                   |
 | `map-mode.js`                        | Map mode (toolbar button): map beside / instead of the preview, photo points, grid filter by visible zone, pending positions (mutually exclusive with People, Faces and List panels).                      |
 | `geo-tools.js`                       | Context-menu actions `eraseGeolocation` / `restoreGeolocation`.                                                                                    |
@@ -60,6 +61,7 @@ Shows where photos were taken (small map in the Info panel, full map mode), lets
 
 - ⚠ sensitive: rule 1 of the tile protocol (private tiles never fall back to the provider) protects the user's private places; a leak would send their locations to a third party. See `private-zones.md`.
 - ⚠ sensitive: the provider host appears in three places (`map-config.js`, CSP, `private_maps.rs`); keep them in sync.
+- `loadMapLibrary` (`map-view.js`) applies `patchWebgl2AlphaTextures` (`map-webgl-alpha.js`) to convert MapLibre's legacy `gl.ALPHA` uploads (glyph atlas and dashed line atlas) to sized `gl.RGBA8` `(0, 0, 0, A)` textures so WebKitGTK/Mesa/ANGLE drivers do not render place names as black rectangles or dashed lines as solid.
 - Positions are never written without "Write to files"; GPS erase is the only direct write of GPS (menu action).
 - Max zoom: provider tiles stop at level 14; the map over-zooms up to 4 levels (`mapMaxZoom`), imported files may reach 15.
 - A failed write or a mismatching re-read is never shown as success (`gps_mismatch`, tolerance 1e-5° ≈ 1 m).

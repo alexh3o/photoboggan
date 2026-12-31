@@ -13,7 +13,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `index.html` | 1929 |  |
 | `package.json` | 29 |  |
 | `README.md` | 237 |  |
-| `TODO.md` | 66 |  |
+| `TODO.md` | 67 |  |
 | `vite.config.js` | 15 |  |
 
 ## .github/workflows
@@ -88,7 +88,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `keywords.md` | 94 |  |
 | `library-and-database.md` | 84 |  |
 | `main-window.md` | 91 |  |
-| `maps-and-geolocation.md` | 80 |  |
+| `maps-and-geolocation.md` | 82 |  |
 | `metadata-read-write.md` | 131 |  |
 | `photo-operations.md` | 117 |  |
 | `privacy.md` | 70 |  |
@@ -174,7 +174,8 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `map-mode.css` | 49 | Map mode (map-mode.js): vertical split with the preview stage is shared in styles.css (.main-content:is(.map-mode, .list-mode)). |
 | `map-mode.js` | 516 | Mode Carte (bouton « Carte » de la barre du haut) : une carte à la place de l'aperçu (ou sous lui, les deux se partagent la hauteur) qui montre où sont les photos affichées et permet de géolocaliser la sélection. - Cart… |
 | `map-tile-protocol.js` | 193 | Protocole de tuiles des cartes (`pbmap://`) : toutes les ressources d'une carte (style, tuiles, icônes, polices) passent par ici, et c'est le seul code qui peut contacter le fournisseur. MapLibre lui-même ne fait aucune… |
-| `map-view.js` | 429 | Carte MapLibre réutilisable (panneau Info, fenêtre des zones privées, plus tard vue carte de la bibliothèque) : une seule instance par conteneur, créée au premier affichage et réutilisée ensuite. Accès réseau : MapLibre… |
+| `map-view.js` | 431 | Carte MapLibre réutilisable (panneau Info, fenêtre des zones privées, plus tard vue carte de la bibliothèque) : une seule instance par conteneur, créée au premier affichage et réutilisée ensuite. Accès réseau : MapLibre… |
+| `map-webgl-alpha.js` | 109 | Workaround for a Linux WebKitGTK / Mesa / ANGLE WebGL 2 bug affecting legacy unsized `gl.ALPHA` textures. MapLibre GL JS 6.x still uses `gl.ALPHA` in only two places: - `tile.glyphAtlasTexture` (SDF font glyphs sampled … |
 | `maps-settings.js` | 89 | Paramètres > Cartes (la carte du lieu, le zoom par défaut et les zones sont gérés par location-panel.js et private-zones-modal.js) : ici le style de la carte. Le style (couleurs, icônes, polices) est celui fourni avec l… |
 | `marking-settings.js` | 57 | Paramètres > Métadonnées > Marquage : utilisation des couleurs et du fanion pick (pick / rejet). Désactivée, une fonction reste lue dans les fichiers (la base la conserve) mais n'est plus affichée ni modifiable : le CSS… |
 | `metadata-settings.js` | 395 | Settings, Metadata tab: ExifTool executable and reading priority of metadata formats (metadata kind dropdown + reorderable table). Settings are stored locally and sent to the backend at startup and on every change (see … |
@@ -187,7 +188,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `preview-zoom.js` | 729 | Preview panel (zoom, pan, compare mode up to 4 photos, sub-selection) and instant zoom (hold Z), plus the shared slot layout and zoom primitives reused by fullscreen. `main.js` wires host callbacks via `initPreviewZoom(… |
 | `privacy.css` | 46 | Photos privées (privacy.js) : bouclier du panneau Filtres, liste des ensembles et zone de réglage de Paramètres > Divers. |
 | `privacy.js` | 515 | Photos privées : ensembles de confidentialité dont les photos restent masquées (le masquage lui-même est fait côté Rust, voir privacy.rs). Un ensemble = un nom + des critères, tous insensibles à la casse (une photo est … |
-| `private-zones-modal.js` | 518 | Fenêtre « Zones privées et cartes hors ligne » : liste des zones à gauche ; à droite, accueil, détail d'une zone (aperçu local, informations, actions) ou création d'une zone (dessin, nom, niveau de détail, estimation). … |
+| `private-zones-modal.js` | 525 | Fenêtre « Zones privées et cartes hors ligne » : liste des zones à gauche ; à droite, accueil, détail d'une zone (aperçu local, informations, actions) ou création d'une zone (dessin, nom, niveau de détail, estimation). … |
 | `private-zones.js` | 139 | Zones privées de la carte (côté interface) : liste des zones (lue dans le backend, private_maps.rs), lieux privés, contours à dessiner et niveaux de détail. Partagé par le panneau Info, la fenêtre de gestion des zones e… |
 | `raw-settings.css` | 9 | Settings > Search > RAW search (raw-settings.js) |
 | `raw-settings.js` | 154 | Paramètres > Recherche > Recherche des RAW : critères de la recherche du RAW qui correspond à une image raster (« Trouver le RAW », voir main.js). Chaque utilisateur nomme et range ses RAW et ses JPEG à sa façon : il co… |
@@ -378,4 +379,5 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
+| `index_v3.html` | 3223 |  |
 | `index.html` | 2708 |  |

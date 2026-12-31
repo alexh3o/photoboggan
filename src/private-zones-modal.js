@@ -512,6 +512,13 @@ export async function openPrivateZonesModal() {
     renderList();
   }
 
-  refreshOpenModal = () => { if (view !== 'new') render(); else renderList(); };
+  refreshOpenModal = () => {
+    if (view !== 'new') {
+      render();
+      mapView.reloadStyle();
+    } else {
+      renderList();
+    }
+  };
   render();
 }

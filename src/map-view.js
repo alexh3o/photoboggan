@@ -8,6 +8,7 @@
 import { MAP_PROVIDER, MAP_MAX_ZOOM, OFFLINE_PLACEHOLDER, defaultMapZoom, mapMaxZoom } from './map-config.js';
 import { t } from './i18n.js';
 import { registerMapProtocol, createTileContext, MAP_PROTOCOL } from './map-tile-protocol.js';
+import { patchWebgl2AlphaTextures } from './map-webgl-alpha.js';
 // Adresse du script du worker MapLibre (fichier copié tel quel par Vite) : une simple chaîne, rien n'est chargé à l'import.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
@@ -29,6 +30,7 @@ const BACKDROP_COLOR = '#8a94a6';
 let libraryPromise = null;
 export function loadMapLibrary() {
   libraryPromise ??= Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css')]).then(([library]) => {
+    if (typeof WebGL2RenderingContext !== 'undefined') patchWebgl2AlphaTextures(WebGL2RenderingContext.prototype);
     library.setWorkerUrl(workerUrl);
     registerMapProtocol(library);
     return library;

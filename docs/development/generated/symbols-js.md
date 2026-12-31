@@ -1329,14 +1329,20 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 
 ## src/map-view.js (8)
 
-- `pendingColor()` · L25 — Position en attente d'écriture : même couleur que le reste de l'interface (variable --pending-color, lue à la création des couches).
-- `export loadMapLibrary()` · L30
-- `isLocalUrl(url)` · L39
-- `watermarkImage()` · L43 — Filigrane des tuiles non chargées (mode hors ligne) : image-motif transparente, texte incliné, clair sur le style sombre et foncé sur le cl…
-- `currentStyleName()` · L61
-- `export isWebglSupported()` · L67
-- `export reloadAllMaps()` · L90 — Style et tuiles redemandés pour toutes les cartes : à appeler quand le mode hors ligne ou l'option « Afficher une carte » change.
-- `export createMapView(container, { isAllowed, onStatus = ()` · L94
+- `pendingColor()` · L26 — Position en attente d'écriture : même couleur que le reste de l'interface (variable --pending-color, lue à la création des couches).
+- `export loadMapLibrary()` · L31
+- `isLocalUrl(url)` · L41
+- `watermarkImage()` · L45 — Filigrane des tuiles non chargées (mode hors ligne) : image-motif transparente, texte incliné, clair sur le style sombre et foncé sur le cl…
+- `currentStyleName()` · L63
+- `export isWebglSupported()` · L69
+- `export reloadAllMaps()` · L92 — Style et tuiles redemandés pour toutes les cartes : à appeler quand le mode hors ligne ou l'option « Afficher une carte » change.
+- `export createMapView(container, { isAllowed, onStatus = ()` · L96
+
+## src/map-webgl-alpha.js (3)
+
+- `export alphaBytesToRgba(srcData, width, height, srcOffset = 0, align = 4)` · L24
+- `callWithRgbaAlignment(gl, width, align, fn)` · L48
+- `export patchWebgl2AlphaTextures(proto)` · L66
 
 ## src/maps-settings.js (5)
 
