@@ -65,11 +65,11 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `css.md` | 844 |  |
 | `db-schema.md` | 349 |  |
 | `events.md` | 13 |  |
-| `files.md` | 382 |  |
+| `files.md` | 384 |  |
 | `ipc-commands.md` | 233 |  |
-| `module-deps.md` | 142 |  |
+| `module-deps.md` | 143 |  |
 | `sections.md` | 507 |  |
-| `symbols-js.md` | 2079 |  |
+| `symbols-js.md` | 2085 |  |
 | `symbols-rust.md` | 1883 |  |
 | `tests.md` | 671 |  |
 
