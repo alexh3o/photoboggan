@@ -1,4 +1,4 @@
-<!-- verified: a253fd9 | sources: AGENTS.md, src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/db.rs, src-tauri/src/thumbnails.rs, src-tauri/src/library_sync.rs, src-tauri/src/main.rs, src-tauri/src/runtime.rs, src-tauri/src/date_edit.rs, src-tauri/src/gear_edit.rs, src/main.js, src/task-queue.js -->
+<!-- verified: 1993e20 | sources: AGENTS.md, src-tauri/src/exif.rs, src-tauri/src/exiftool.rs, src-tauri/src/db.rs, src-tauri/src/thumbnails.rs, src-tauri/src/library_sync.rs, src-tauri/src/main.rs, src-tauri/src/runtime.rs, src-tauri/src/date_edit.rs, src-tauri/src/gear_edit.rs, src/main.js, src/task-queue.js -->
 # Business rules and invariants
 
 Cross-cutting rules enforced across modules (module-specific rules live in `modules/*.md`; short checklist in `../../AGENTS.md`; test inventory in `generated/tests.md`).

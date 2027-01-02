@@ -1,4 +1,4 @@
-<!-- verified: a253fd9 | sources: src/defaults.jsonc, src/settings-defaults.js, src/i18n.js, src/privacy.js, src/import-settings.js, src/duplicates-settings.js, src/settings-search.js, src/setup-wizard.js, src-tauri/src/main.rs, src-tauri/src/privacy.rs, src-tauri/src/face_detect.rs, src-tauri/tauri.conf.json, src-tauri/tauri.dev.conf.json -->
+<!-- verified: 1993e20 | sources: src/defaults.jsonc, src/settings-defaults.js, src/i18n.js, src/privacy.js, src/import-settings.js, src/duplicates-settings.js, src/settings-search.js, src/setup-wizard.js, src-tauri/src/main.rs, src-tauri/src/privacy.rs, src-tauri/src/face_detect.rs, src-tauri/tauri.conf.json, src-tauri/tauri.dev.conf.json -->
 # Configuration
 
 Where settings live, how defaults work, and how settings reach the backend. Full key/default table: `generated/config.md` (never copy it). Step-by-step: `recipes.md` §2. Shell/storage details: `modules/app-shell.md`.

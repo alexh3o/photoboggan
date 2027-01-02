@@ -1,4 +1,4 @@
-<!-- verified: a253fd9 | sources: AGENTS.md, src/locales/en.json -->
+<!-- verified: 1993e20 | sources: AGENTS.md, src/locales/en.json -->
 # Glossary
 
 Concise definitions of terms used across `docs/development/`. Details live in the linked module docs.

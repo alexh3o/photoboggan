@@ -1,4 +1,4 @@
-<!-- verified: a253fd9 | sources: src-tauri/src/main.rs, src-tauri/src/app_log.rs, src-tauri/src/runtime.rs, src/i18n.js, src/settings-defaults.js, src/app-fonts.js, src/guide.js, src/setup-wizard.js, src/settings-search.js, src/color-picker.js, src/tooltip.js, src/defaults.jsonc, src-tauri/tauri.conf.json, src-tauri/capabilities/default.json -->
+<!-- verified: 1993e20 | sources: src-tauri/src/main.rs, src-tauri/src/app_log.rs, src-tauri/src/runtime.rs, src/i18n.js, src/settings-defaults.js, src/app-fonts.js, src/guide.js, src/setup-wizard.js, src/settings-search.js, src/color-picker.js, src/tooltip.js, src/defaults.jsonc, src-tauri/tauri.conf.json, src-tauri/capabilities/default.json -->
 # Application shell: AppState, IPC registry, windows, settings, i18n, startup
 
 ## Purpose

@@ -1,4 +1,4 @@
-<!-- verified: a253fd9 | sources: scripts/gen-docs.mjs, AGENTS.md -->
+<!-- verified: 1993e20 | sources: scripts/gen-docs.mjs, AGENTS.md -->
 # Developer documentation — photoboggan
 
 Entry point for developers and AI assistants maintaining or extending photoboggan. Product guide: `../USER_GUIDE.md`; session rules for AI agents: `../../AGENTS.md`.
