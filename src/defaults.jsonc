@@ -202,6 +202,39 @@
   "duplicateAutoHashRaw": false,
   // Default exact hash mode in Settings > Search > Duplicates: "prepass" | "full".
   "duplicatePrecomputeExactMode": "prepass",
+  // Default "Best copy" ranking criteria for duplicate groups.
+  "duplicateKeepSettings": {
+    "order": [
+      { "key": "pixels", "enabled": true },
+      { "key": "size", "enabled": true },
+      { "key": "rating", "enabled": true },
+      { "key": "date", "enabled": false },
+      { "key": "shortname", "enabled": false }
+    ],
+    "dateDirection": "oldest",
+    "path": "",
+    "pathMode": "prefer"
+  },
+  // Default settings for the similar-image duplicate search.
+  "similarSearchSettings": {
+    "sensitivity": "normal",
+    "rotations": false,
+    "ignoreBursts": true,
+    "burstMs": 1000,
+    "includeRawPairs": false,
+    "includeRaw": true
+  },
+  // Default settings for the identical-image duplicate search.
+  "identicalSearchSettings": {
+    "hash": true,
+    "ignoreMetadata": true,
+    "name": false,
+    "pattern": "",
+    "minLength": 3,
+    "sameDate": false,
+    "includeRawPairs": false,
+    "includeRaw": true
+  },
 
   // ---------------------------------------------------------------- Settings: Slideshow, Find RAW
   // Delay between photos in seconds: integer 1 to 60.

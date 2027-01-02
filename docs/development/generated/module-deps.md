@@ -70,7 +70,7 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `destination-picker` | i18n, settings-defaults | import-view, photo-actions |
 | `drag-drop` | albums-panel, i18n, map-mode, metadata-writes, photo-actions | main |
 | `duplicate-names` | raw-settings | duplicates-view |
-| `duplicates` | i18n | duplicates-modal, duplicates-view, main, photo-actions |
+| `duplicates` | i18n, settings-defaults | duplicates-modal, duplicates-view, main, photo-actions |
 | `duplicates-modal` | duplicates, i18n, raw-settings | duplicates-view, main |
 | `duplicates-settings` | duplicates-view, i18n, metadata-writes, photo-actions, semantic-settings, settings-defaults | duplicates-view, import-view, list-view, main, semantic-settings |
 | `duplicates-view` | albums-panel, duplicate-names, duplicates, duplicates-modal, duplicates-settings, format-filters, i18n, metadata-writes, raw-settings | duplicates-settings, import-view, list-view, main, semantic-settings |
@@ -124,7 +124,7 @@ Static dependency graph, to evaluate the consequences of a change before making 
 | `semantic-results` | albums-panel, faces-grid, i18n, keywords-panel, photo-actions, semantic, semantic-settings, semantic-tagging, settings-defaults | main |
 | `semantic-settings` | duplicates-settings, duplicates-view, i18n, metadata-writes, photo-actions, semantic-exclusions, settings-defaults | duplicates-settings, import-view, keywords-panel, list-view, main, semantic, semantic-keywords, semantic-results, semantic-tagging, setup-wizard, stats |
 | `semantic-tagging` | i18n, semantic, semantic-exclusions, semantic-settings, settings-defaults | keywords-panel, semantic-keywords, semantic-results |
-| `settings-defaults` | — | albums-panel, date-edit, destination-picker, duplicates-settings, faces-grid, faces-panel, folder-tree, fullscreen, histogram, i18n, import-settings, import-view, info-author, list-view, location-panel, main, map-config, map-mode, map-tile-protocol, maps-settings, marking-settings, metadata-settings, metadata-writes, photo-actions, place-search, privacy, private-zones-modal, raw-settings, semantic, semantic-exclusions, semantic-keywords, semantic-results, semantic-settings, semantic-tagging, setup-wizard, slideshow, task-queue, timeline-scrubber, update-check |
+| `settings-defaults` | — | albums-panel, date-edit, destination-picker, duplicates, duplicates-settings, faces-grid, faces-panel, folder-tree, fullscreen, histogram, i18n, import-settings, import-view, info-author, list-view, location-panel, main, map-config, map-mode, map-tile-protocol, maps-settings, marking-settings, metadata-settings, metadata-writes, photo-actions, place-search, privacy, private-zones-modal, raw-settings, semantic, semantic-exclusions, semantic-keywords, semantic-results, semantic-settings, semantic-tagging, setup-wizard, slideshow, task-queue, timeline-scrubber, update-check |
 | `settings-search` | i18n | main |
 | `setup-wizard` | faces-panel, i18n, location-panel, marking-settings, metadata-settings, photo-actions, private-zones-modal, semantic-settings, settings-defaults, update-check | main |
 | `shooting-filters` | filter-suggest, filter-tags, i18n | find-raw, gear-edit, list-view, main |

@@ -12,7 +12,6 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `appFont` | `"raleway"` | main.js |
 | `appLanguage` | `"en"` | i18n.js |
 | `appTheme` | `"system"` | main.js |
-| `burstMs` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | duplicates.js |
 | `checkUpdates` | `false` | update-check.js |
 | `clippingMode` | `"bw"` | histogram.js |
 | `clippingRange` | `3` | histogram.js |
@@ -29,6 +28,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `duplicateHashOnIntegrity` | `true` | duplicates-settings.js, import-view.js, task-queue.js |
 | `duplicateHashOnSemantic` | `true` | duplicates-settings.js, import-view.js, semantic-settings.js |
 | `duplicateHashThreads` | `"auto"` | duplicates-settings.js, import-view.js |
+| `duplicateKeepSettings` | `{"order":[{"key":"pixels","enabled":true},{"key":…` | duplicates.js |
 | `duplicatePrecomputeExactMode` | `"prepass"` | duplicates-settings.js, import-view.js |
 | `exifPanelWidth` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | main.js |
 | `exifVisible` | `false` | main.js |
@@ -45,7 +45,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `fullscreenInfoVisible` | `false` | fullscreen.js |
 | `fullscreenThumbnailPreload` | `false` | fullscreen.js |
 | `histogramRgb` | `false` | histogram.js |
-| `ignoreBursts` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | duplicates.js |
+| `identicalSearchSettings` | `{"hash":true,"ignoreMetadata":true,"name":false,"…` | duplicates.js |
 | `importAutoDetect` | `true` | import-settings.js |
 | `importAutoOpen` | `false` | import-settings.js |
 | `importCollisionPolicy` | `"skip"` | import-view.js |
@@ -80,8 +80,6 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `importThumbnailSize` | `180` | import-view.js |
 | `importViewMode` | `"list"` | import-view.js |
 | `includePrereleases` | `false` | update-check.js |
-| `includeRaw` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | duplicates.js |
-| `includeRawPairs` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | duplicates.js |
 | `includeSubfolders` | `false` | main.js |
 | `infoAuthorOpen` | `false` | info-author.js |
 | `infoMultiMode` | `"selection"` | main.js |
@@ -99,9 +97,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `markingPlacement` | `"hybrid"` | main.js |
 | `metadataSidecarOnly` | `false` | metadata-settings.js, photo-actions.js |
 | `metadataWriter` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | metadata-settings.js |
-| `minLength` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | duplicates.js |
 | `offlineMode` | `false` | main.js, map-config.js, settings-defaults.js |
-| `pattern` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | duplicates.js |
 | `pausedScanTasks` | `[]` | task-queue.js |
 | `photoDateSeparator` | `"none"` | main.js |
 | `photoNameSeparator` | `"none"` | main.js |
@@ -119,7 +115,6 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `resizeFavoriteDestinations` | `[]` | photo-actions.js |
 | `resizeLastDestination` | `""` | photo-actions.js |
 | `resizeRecentDestinations` | `[]` | photo-actions.js |
-| `rotations` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | duplicates.js |
 | `selectionColor` | `"#15932a"` | main.js |
 | `semanticExcludedKeywords` | `[]` | semantic-exclusions.js |
 | `semanticInKeywordSearch` | `false` | semantic-keywords.js, semantic-settings.js |
@@ -132,7 +127,6 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `semanticSearch` | `false` | semantic-results.js, semantic-settings.js |
 | `semanticShowScore` | `false` | main.js, semantic-settings.js |
 | `semanticWriteThumbnails` | `false` | import-view.js, semantic-settings.js |
-| `sensitivity` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | duplicates.js |
 | `showClippings` | `false` | histogram.js |
 | `showEmptyFolders` | `true` | folder-tree.js |
 | `showFolderCounts` | `true` | folder-tree.js |
@@ -144,6 +138,7 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 | `sidebarVisible` | `true` | main.js |
 | `sidebarWidth` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | main.js |
 | `sidecarNaming` | `"appended"` | metadata-settings.js |
+| `similarSearchSettings` | `{"sensitivity":"normal","rotations":false,"ignore…` | duplicates.js |
 | `skipExifWithInternalWriter` | **none** (AGENTS.md §5.G: every remembered setting needs a default) | metadata-settings.js |
 | `slideshowDelay` | `5` | slideshow.js |
 | `slideshowLoop` | `true` | slideshow.js |
@@ -164,12 +159,12 @@ Settings remembered in `localStorage` and their defaults (`src/defaults.jsonc`),
 
 ## Translations
 
-- Languages: en (2580 keys), es (2533 keys), fr (2580 keys)
-- es.json: 50 key(s) of en.json missing (shown in English): ``Click` a value: filter on it`, ``Click`: copy name`, ``Click`: filter · `Ctrl+Click`: add · `Alt+Click`: exclude`, ``Click`: filter on {range} (±1 EV)`, ``Click`: filter on flash`, ``Click`: filter on this aperture`, ``Click`: filter on this day`, ``Click`: filter on this focal length`, ``Click`: filter on this ISO`, ``Click`: filter on this range`, ``Click`: go to folder`, ``Right-click`: edit`, ``Right-click`: edit focal length`, ``Right-click`: edit shooting date`, ``Right-click`: filter or edit focal length`, ``Right-click`: more date options`, ``Right-click`: rename (`F2`), reveal (`E`), open with`, ``Right-click`: resize (`S`)`, ``Right-click`: reveal (`E`), copy path`, `±3 days`, `Add to filter`, `Click to rename`, `Click to resize`, `Click to sort, Ctrl+Click to add a sort level (up to 9)`, `Click to sort, Ctrl+Click to add a sort level (up to 9). Drag to reorder columns`, `Click: select the faces of this group (Ctrl+click: add them)`, `Copy name`, `Copy names`, `Copy path`, `Copy paths`, `Could not copy to clipboard.`, `Edit camera…`, `Edit focal length…`, `Exclude from filter`, `Filter by`, `Filter by camera`, `Filter by date`, `Filter by lens`, `Filter on this value`, `Go to folder`, … (+10 more)
-- es.json: keys unknown to en.json (typo or obsolete): `Click to sort, `Ctrl`+Click to add a sort level (up to 9)`, `Click to sort, `Ctrl`+Click to add a sort level (up to 9). Drag to reorder columns`, `Click: select the faces of this group (`Ctrl`+click: add them)`
+- Languages: en (2581 keys), es (2581 keys), fr (2581 keys)
+- es.json: 0 key(s) of en.json missing (shown in English): none
+- es.json: keys unknown to en.json (typo or obsolete): none
 - fr.json: 0 key(s) of en.json missing (shown in English): none
 - fr.json: keys unknown to en.json (typo or obsolete): none
-- Used with a literal key in the code but missing from en.json (dynamic keys are not detected): `B&amp;W pulse`, `Clear the search`
+- Used with a literal key in the code but missing from en.json (dynamic keys are not detected): none
 
 ## npm scripts
 

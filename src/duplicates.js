@@ -2,6 +2,7 @@
 // The backend (duplicates.rs) returns groups of paths; here a group is { id, members: [photo], bytes, firstPath }.
 import './duplicates.css';
 import { t } from './i18n.js';
+import { DEFAULTS } from './settings-defaults.js';
 
 /** Ways to order the groups: most images first, largest total size first, or by path. */
 export const GROUP_SORT_MODES = ['count', 'size', 'path'];
@@ -30,7 +31,7 @@ export const KEEP_CRITERIA = {
   date: 'Date taken',
   shortname: 'Shortest file name',
 };
-const KEEP_DEFAULT_ORDER = [['pixels', true], ['size', true], ['rating', true], ['date', false], ['shortname', false]];
+const KEEP_DEFAULTS = DEFAULTS.duplicateKeepSettings;
 
 export function getKeepSettings() {
   let saved = {};
@@ -39,12 +40,12 @@ export function getKeepSettings() {
   for (const entry of Array.isArray(saved.order) ? saved.order : []) {
     if (entry && entry.key in KEEP_CRITERIA && !order.some(item => item.key === entry.key)) order.push({ key: entry.key, enabled: entry.enabled === true });
   }
-  for (const [key, enabled] of KEEP_DEFAULT_ORDER) if (!order.some(item => item.key === key)) order.push({ key, enabled });
+  for (const entry of KEEP_DEFAULTS.order) if (!order.some(item => item.key === entry.key)) order.push({ key: entry.key, enabled: entry.enabled });
   return {
     order,
-    dateDirection: saved.dateDirection === 'newest' ? 'newest' : 'oldest',
-    path: typeof saved.path === 'string' ? saved.path : '',
-    pathMode: saved.pathMode === 'avoid' ? 'avoid' : 'prefer',
+    dateDirection: saved.dateDirection === 'newest' ? 'newest' : KEEP_DEFAULTS.dateDirection,
+    path: typeof saved.path === 'string' ? saved.path : KEEP_DEFAULTS.path,
+    pathMode: saved.pathMode === 'avoid' ? 'avoid' : KEEP_DEFAULTS.pathMode,
   };
 }
 
@@ -118,7 +119,7 @@ export function orderGroups(groups, mode) {
 // sensitivity: strict / normal / loose = largest number of differing bits (of 64) between two photos.
 const SIMILAR_STORAGE_KEY = 'similarSearchSettings';
 const SIMILAR_DISTANCES = { strict: 3, normal: 6, loose: 10 };
-const SIMILAR_DEFAULTS = { sensitivity: 'normal', rotations: false, ignoreBursts: true, burstMs: 1000, includeRawPairs: false, includeRaw: true };
+const SIMILAR_DEFAULTS = DEFAULTS.similarSearchSettings;
 
 export function getSimilarSettings() {
   try {
@@ -191,7 +192,7 @@ export function similarRequestFields(settings) {
 // "Identical images" menu entry uses. Two criteria, joined by "or": the image data (hash) and the file name. The name pattern is a regular expression
 // of its own, separate from the one used to find a RAW; empty = the whole name without extension is the key.
 const IDENTICAL_STORAGE_KEY = 'identicalSearchSettings';
-const IDENTICAL_DEFAULTS = { hash: true, ignoreMetadata: true, name: false, pattern: '', minLength: 3, sameDate: false, includeRawPairs: false, includeRaw: true };
+const IDENTICAL_DEFAULTS = DEFAULTS.identicalSearchSettings;
 
 export function getIdenticalSettings() {
   try {

@@ -73,7 +73,7 @@
 
 ### E. Tâches longues
 
-- Tout scan, vérification, copie, déplacement, redimensionnement, téléchargement, recherche de doublons ou analyse passe par la file de `main.js` (`enqueueScanTask`, injectée aux modules en `enqueueTask`), avec `task_id` unique, progression `scan-progress` et annulation (`scan_cancel_flag` / `release_scan_cancel_flag`). Écritures de mots-clés : file à partir de 20 photos. Détails : `modules/main-window.md`.
+- Tout scan, vérification, import, copie, déplacement, redimensionnement, téléchargement, recherche de doublons ou analyse passe par la file de `src/task-queue.js` (`enqueueScanTask`, câblée par `main.js` et injectée aux modules en `enqueueTask`), avec `task_id` unique, progression `scan-progress` et annulation (`scan_cancel_flag` / `release_scan_cancel_flag`). Voie de fond partagée (`pumpBackgroundQueue`) pour `semantic` et `hash-precompute`. Écritures de mots-clés / renommage par lot : file à partir de 20 photos. Détails : `modules/main-window.md`.
 - Ne jamais bloquer le thread principal : travail lourd dans `spawn_blocking` ou `rayon`, jamais dans un `#[tauri::command] fn` synchrone.
 
 ### F. Internationalisation
@@ -93,9 +93,9 @@
 
 ### I. Fonctions optionnelles et sensibles
 
-- **Mises à jour** (`modules/updates.md`) : source unique, les releases GitHub du dépôt ; l'interface ne fournit jamais d'adresse ni de chemin ; SHA-256 publié exigé, vérifié au téléchargement et avant le lancement. La release garde un `.msi` et un `.deb`.
+- **Mises à jour** (`modules/updates.md`) : source unique, les releases GitHub du dépôt ; l'interface ne fournit jamais d'adresse ni de chemin ; SHA-256 publié exigé, vérifié au téléchargement et avant le lancement. La release garde un `.msi`, un `.deb` et un `.AppImage`.
 - **Doublons** (`modules/duplicates.md`) : changer les octets hachés impose `LAYOUT_VERSION` + 1 (idem `ALGO_VERSION` du pHash) ; jamais d'écriture dans le cache de miniatures ; zéro impact au repos (hors pré-calcul ou synergies activées dans Paramètres) ; la grille ne change jamais sans clic.
-- **Recherche par contenu** (`modules/semantic.md`) : invisible et sans aucune IPC si désactivée ; données dérivées uniquement ; **accepter une suggestion = `addPendingKeyword`**, jamais d'écriture sans « Appliquer » ; tout appel asynchrone ignore une réponse périmée (compteur de requêtes) ; modèle et ONNX Runtime jamais dans l'installeur.
+- **Recherche par contenu** (`modules/semantic.md`) : la barre `#semantic-search` reste toujours visible pour mots-clés + titre/description (`search_metadata_photos`), mais tout élément IA (`.semantic-only`) reste invisible et aucune IPC SigLIP ne part si désactivée ; données dérivées uniquement ; **accepter une suggestion = `addPendingKeyword`**, jamais d'écriture sans « Appliquer » ; tout appel asynchrone ignore une réponse périmée (compteur de requêtes) ; modèle et ONNX Runtime jamais dans l'installeur.
 - **Zones privées** (`modules/private-zones.md`) : une tuile qui touche une zone privée ne vient jamais du fournisseur.
 
 ## 6. Commandes

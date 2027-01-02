@@ -369,7 +369,11 @@ function genConfig() {
     const src = read(f);
     for (const m of src.matchAll(/localStorage\.(?:get|set|remove)Item\(\s*['"`]([\w.-]+)['"`]/g)) addKey(m[1], f);
     for (const m of src.matchAll(/\bread(?:Bool|Choice|Number)\(\s*['"`]([\w.-]+)['"`]/g)) addKey(m[1], f);
-    for (const m of src.matchAll(/\b\w*DEFAULTS\.(\w+)/g)) addKey(m[1], f);
+    const defaultsImport = src.match(/import\s*\{[^}]*\bDEFAULTS(?:\s+as\s+(\w+))?[^}]*\}\s*from\s*['"]\.\/settings-defaults\.js['"]/);
+    if (defaultsImport) {
+      const alias = defaultsImport[1] ?? 'DEFAULTS';
+      for (const m of src.matchAll(new RegExp(`\\b${alias}\\.(\\w+)`, 'g'))) addKey(m[1], f);
+    }
     // Keys read through a constant or an object (`const COLOR_STORAGE_KEY = 'colorLabelEnabled'`, `storageKey.loop`): in a file that
     // touches the storage, any quoted literal equal to a defaults.jsonc key counts as a use.
     if (/localStorage\.|\bread(?:Bool|Choice|Number|Stored)\(/.test(src)) {
@@ -400,7 +404,8 @@ function genConfig() {
     // Comments are skipped: they may quote placeholder keys (e.g. `t('Clé')` in i18n.js).
     const src = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/<!--[\s\S]*?-->/g, '');
     for (const m of src.matchAll(/\b(?:t|tp|labelWithColon)\(\s*'([^'$]+)'/g)) used.add(m[1]);
-    for (const m of src.matchAll(/data-i18n(?:-title|-aria-label|-placeholder)?="([^"$]+)"/g)) used.add(m[1]);
+    const decodeHtml = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+    for (const m of src.matchAll(/data-i18n(?:-title|-aria-label|-placeholder)?="([^"$]+)"/g)) used.add(decodeHtml(m[1]));
   }
   // Long lists (a new, partial translation) are cut after `max` keys so that config.md stays readable.
   const list = (a, max = 40) => (a.length ? a.slice(0, max).map((k) => '`' + k + '`').join(', ') + (a.length > max ? `, … (+${a.length - max} more)` : '') : 'none');

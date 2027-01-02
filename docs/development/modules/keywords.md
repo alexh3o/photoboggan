@@ -1,4 +1,4 @@
-<!-- verified: ed2a6a8 | sources: src-tauri/src/keywords.rs, src/keywords-panel.js, src/description-panel.js -->
+<!-- verified: a253fd9 | sources: src-tauri/src/keywords.rs, src/keywords-panel.js, src/description-panel.js -->
 
 # Hierarchical keywords and description
 
@@ -29,7 +29,7 @@ Lets the user organise photos with a tree of keywords (e.g. `Places / France / P
 
 Input: `KeywordWriteItem { photo_id, path, keyword_ids?, title?, description?, author?, copyright?, credit?, usage_terms?, author_email?, faces?, gps? }`; every field optional, absent = untouched, empty string = remove. Optional `task_id` for progress and cancel.
 
-1. `WRITE_LOCK` (global mutex) is acquired by `run_write`, `run_delete`, and `run_rename` before any DB read/mutation, then `run_write_locked` takes `semantic::PriorityGuard` (content analysis pauses): one batch at a time for keywords, rename, delete.
+1. `WRITE_LOCK` (global mutex) is acquired by `run_write`, `run_delete`, and `run_rename` before any DB read/mutation, then `run_write_locked` takes `runtime::PriorityGuard` (background lane pauses): one batch at a time for keywords, rename, delete.
 2. The tree is loaded once (`nodes`) so paths can be computed (`node_path`). Items whose `id` + `path` pair is not in the catalogue fail with "Photo absente du catalogue"; duplicates of one photo are merged (last value per field).
 3. Faces: a photo with `faces == true` or with face changes pending (`faces::has_pending_face_write`) gets a plan from `faces::plan_face_write` (regions to write, person keywords to add or remove, and an ordered face snapshot). A planning error fails that photo only. See `faces.md`.
 4. Files are written, re-read, verified, and stat'd in parallel by a rayon pool of **3 threads**, each holding `exiftool::path_lock(&item.path)` for the full per-file sequence: check cancel, turn ids into paths (an id missing from the tree **fails the photo**), build `MetadataUpdate`, call `exif::write_metadata_locked` inside `keep_cached_images`, re-read with `exif::read_exif`, verify (`verify_written_metadata` + `detect_sidecar_conflict` on mismatch), and capture `(file_size, image_modified, effective_modified)`. `scan-progress` is emitted per file.
@@ -67,7 +67,7 @@ Title and description come from the catalogue columns `title` and `caption` (alr
 
 ## Dependencies
 
-- Uses: `exif.rs` (write, read-back, mismatch checks), `faces.rs` (plans, persons), `geolocation.rs`, `semantic_keywords` (invalidation), `semantic::PriorityGuard`, `main.rs` (`keep_cached_images`, cancel flags).
+- Uses: `exif.rs` (write, read-back, mismatch checks), `faces.rs` (plans, persons), `geolocation.rs`, `semantic_keywords` (invalidation), `runtime::PriorityGuard`, `main.rs` (`keep_cached_images`, cancel flags).
 - Used by: `library_sync` (`store_photo_keywords`), `faces` (`delete_subtree`, tree), the semantic modules (tree, suggestions), `main.js` (initialisation, selection), the faces panel (conflicts, rename).
 
 ## Invariants and sensitive areas
@@ -80,7 +80,7 @@ Title and description come from the catalogue columns `title` and `caption` (alr
 
 ## Tests
 
-`tests/keywords.rs` (14): case-insensitive uniqueness, only the leaf active and the file wins, stored ids after re-read, unknown photo skipped, database failure reported, name validation, `keyword_filter_tree_in` active ids, `keyword_descendant_photos_in` strict descendants; and on synthetic JPEGs: `run_write` writes then stores the re-read (pixels untouched), unknown keyword or photo fails without touching the file, rename rewrites every file of the subtree, delete removes the subtree, delete keeps the node when a file fails. `run_write` / `run_rename` / `run_delete` take a `WriteEnv` (cache dirs, progress callback, writer function; built from the `AppHandle` by `WriteEnv::of`), so fast tests pass a test stub writer without spawning ExifTool. Gaps: title / description / faces / GPS through `run_write`, the frontend.  `a_sidecar_write_moves_the_effective_date_but_never_the_image_date` verifies that a sidecar write updates effective_modified while leaving modified unchanged and that removing metadata without a sidecar creates nothing.
+`tests/keywords.rs`: case-insensitive uniqueness, only the leaf active and the file wins, stored ids after re-read, unknown photo skipped, database failure reported, name validation, `keyword_filter_tree_in` active ids, `keyword_descendant_photos_in` strict descendants; and on synthetic JPEGs: `run_write` writes then stores the re-read (pixels untouched), unknown keyword or photo fails without touching the file, rename rewrites every file of the subtree, delete removes the subtree, delete keeps the node when a file fails. `run_write` / `run_rename` / `run_delete` take a `WriteEnv` (cache dirs, progress callback, writer function; built from the `AppHandle` by `WriteEnv::of`), so fast tests pass a test stub writer without spawning ExifTool. Gaps: title / description / faces / GPS through `run_write`, the frontend.  `a_sidecar_write_moves_the_effective_date_but_never_the_image_date` verifies that a sidecar write updates effective_modified while leaving modified unchanged and that removing metadata without a sidecar creates nothing.
 
 ## How to extend
 

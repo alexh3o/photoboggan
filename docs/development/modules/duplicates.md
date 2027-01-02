@@ -1,4 +1,4 @@
-<!-- verified: 688d412 | sources: src-tauri/src/duplicates.rs, src-tauri/src/similar.rs, src-tauri/src/phash.rs, src-tauri/src/hash_tasks.rs, src/duplicates.js, src/duplicate-names.js, src/duplicates-modal.js, src/duplicates-view.js, src/duplicates-settings.js, src-tauri/src/main.rs, src/main.js -->
+<!-- verified: a253fd9 | sources: src-tauri/src/duplicates.rs, src-tauri/src/similar.rs, src-tauri/src/phash.rs, src-tauri/src/hash_tasks.rs, src-tauri/src/scan.rs, src/duplicates.js, src/duplicate-names.js, src/duplicates-modal.js, src/duplicates-view.js, src/duplicates-settings.js, src-tauri/src/main.rs, src/main.js -->
 # Duplicates (identical, similar, by name)
 
 ## Purpose
@@ -14,15 +14,13 @@ Finds groups of photos that are the same picture: identical image data (metadata
 | `duplicates-settings.js` | Settings > Search > Duplicates UI: coverage stats, pre-pass/full-pass mode, background precomputation launcher, speed/synergy/auto-hash toggles, and cache deletion. |
 | `duplicates.js` | Pure helpers: settings (identical, similar, keep criteria), group ordering, `mergeGroups`, descriptions. |
 | `duplicate-names.js` | Name search in JS (`findNameGroups`). |
-| `duplicates-modal.js` | "More…" window: kind, settings, scope, keep-order panel. |
+| `duplicates-modal.js` | "Details…" window: kind, settings, scope, keep-order panel. |
 | `duplicates-view.js` | Results mode (`duplicateSearch`), banner, group indexing/separators, `selectDuplicatesExceptBest`, task runners (`initDuplicatesView`), `onPhashChanged` listener hook. |
-| `main.js` | Wires `initDuplicatesView`, grid medal/metadata, group sort, `Escape` exit, and backend entry commands (`find_duplicates`, `find_similar_images`, `list_duplicate_candidates` in `scan.rs`). |
+| `scan.rs`, `main.js` | Backend entry commands (`find_duplicates`, `find_similar_images`, `list_duplicate_candidates` in `scan.rs`); `main.js` wires `initDuplicatesView`, grid medal/metadata, group sort, `Escape` exit. |
 
 ## How it works
 
-**Launch.** Context menu "Find duplicates" (photo, selection, folder, all) or the "More…" window → `findDuplicateImages(kind, spec, settings)` queues a task `kind: 'duplicates'` with `dedupeKey = <kind>:<scope>` (same kind on the same scope is refused while running or waiting, see `main-window.md`). `scope` is `All`, `Folder {path, recursive}` or `Paths`; `compareWithLibrary` also loads the rest of the library, and a group is kept only if it contains a scanned photo. `load_candidates` discards photos matching active privacy sets via `privacy::visible_condition("")` right from candidate loading, so hidden photos are never compared or grouped (shared by identical, similar and by-name searches).
-
-**Launch, pre-flight warning & priority.** Context menu "Find duplicates" (photo, selection, folder, all) or the "More…" window → `findDuplicateImages(kind, spec, settings)` checks `count_duplicate_work` (with cached-thumbnail fast count within a 1.5 s budget) and warns on long runs (≥ 500 similar, ≥ 2000 identical) before queueing `kind: 'duplicates'` with `dedupeKey = <kind>:<scope>`. Interactive searches hold a `BackgroundPauseGuard` (yielding to Level 0 `PriorityGuard` foreground work, pausing Level 2 background precomputation / `semantic`, and running on `build_low_priority_pool`). Both interactive searches and `hash_tasks::run_precompute` process files in chunks of 128 (`HASH_CHUNK_SIZE`), isolate decoder/hashing panics (`catch_unwind`), record persistent failures in `photo_hash_failures` / `photo_phash_failures` (skipped on rerun), and write failure logs in `<data dir>/logs/`. Metadata-only writes (`main.rs`, `keywords.rs`, `geolocation.rs` — never `rotate_photo_with`) call `restamp_photo_caches` to keep up-to-date hashes valid. Settings > Search > Duplicates (`duplicates-settings.js`) also wires `duplicateHashOnSemantic`, `duplicateHashOnIntegrity`, and `duplicateAutoHash` (after `add` scans).
+**Launch, pre-flight warning & priority.** Context menu "Find duplicates" (photo, selection, folder, all) or the "Details…" window → `findDuplicateImages(kind, spec, settings)` checks `count_duplicate_work` (with cached-thumbnail fast count within a 1.5 s budget) and warns on long runs (≥ 500 similar, ≥ 2000 identical) before queueing `kind: 'duplicates'` with `dedupeKey = <kind>:<scope>`. `scope` is `All`, `Folder {path, recursive}` or `Paths`; `compareWithLibrary` also loads the rest of the library and keeps groups containing a scanned photo. `load_candidates` filters out photos matching active privacy sets (`privacy::visible_condition("")`) for all three search kinds. Interactive searches hold a `runtime::BackgroundPauseGuard` (yielding to Level 0 `PriorityGuard` foreground work, pausing Level 2 background precomputation / `semantic`, and running on `build_low_priority_pool`). Both interactive searches and `hash_tasks::run_precompute` process files in chunks of 128 (`HASH_CHUNK_SIZE`), isolate decoder/hashing panics (`catch_unwind`), record persistent failures in `photo_hash_failures` / `photo_phash_failures` (skipped on rerun), and write failure logs in `<data dir>/logs/`. Metadata-only writes (`main.rs`, `keywords.rs`, `geolocation.rs`, `date_edit.rs`, `gear_edit.rs` — never `rotate_photo_with`) call `restamp_photo_caches` to keep up-to-date hashes valid. Settings > Search > Duplicates (`duplicates-settings.js`) also wires `duplicateHashOnSemantic`, `duplicateHashOnIntegrity`, and `duplicateAutoHash` (after `add` scans).
 
 **Identical** (`find_duplicates` → `duplicates::run_with_options`, holding a `BackgroundPauseGuard`):
 1. Stage 0: per file, size / mtime and the length of its *image data* from headers only (cache first). Hashed bytes (`layout_of`): JPEG = all segments except APPn / COM plus the scan; PNG = IHDR, PLTE, tRNS, IDAT, animation chunks; WebP = bitstream, alpha, animation chunks; everything else (HEIC, AVIF, GIF, BMP, RAW) whole. Videos are skipped (`is_video`). `ignoreMetadata` off = whole files (`mode` 0 vs 1 in the cache).
@@ -39,13 +37,13 @@ Finds groups of photos that are the same picture: identical image data (metadata
 **Results mode** (`showDuplicateResults`): a snapshot of the view is saved, filters cleared, a banner offers group sorting (count / size / path, remembered in `duplicateGroupSort`), the keep-order panel (`duplicateKeepSettings`: ordered criteria pixels, size, rating, date, short name, path last; applied at once, no new search) and "Select all but the best" (`selectDuplicatesExceptBest`): it only selects, deletion is the normal Delete with trash and confirmation. Finished searches stay `ready` in the task list until dismissed—even when 0 duplicates are found (`showLabel: null`, informational only)—so the grid never changes without a click. Navigating by hand ends the mode.
 
 ## Contracts
-- IPC commands: `find_duplicates`, `find_similar_images`, `get_phash_states`, `list_duplicate_candidates` (`generated/ipc-commands.md`).
-- Events: `scan-progress` (fraction ×100).
-- Database: `photo_hashes` (photo_id, mode, version, size, modified, data_len, tolerant, partial_hash, full_hash), `photo_phash` (8 hashes blob + version); rows of removed photos are deleted at each run; see `generated/db-schema.md`.
-- Settings: `identicalSearchSettings`, `similarSearchSettings`, `duplicateGroupSort`, `duplicateKeepSettings`.
+- IPC commands: `find_duplicates`, `find_similar_images`, `get_phash_states`, `list_duplicate_candidates`, `precompute_hashes`, `count_duplicate_work`, `get_duplicate_hash_stats`, `delete_duplicate_hashes`, `get_exact_hash_states` (`generated/ipc-commands.md`).
+- Events: `scan-progress` (fraction ×100, plus rich progress fields for `precompute_hashes` and duplicate scans).
+- Database: `photo_hashes` (photo_id, mode, version, size, modified, data_len, tolerant, partial_hash, full_hash), `photo_phash` (8 hashes blob + version), `photo_hash_failures`, `photo_phash_failures`; rows of removed photos are cleaned by `photos_cleanup_children` and at each run; see `generated/db-schema.md`.
+- Settings: `identicalSearchSettings`, `similarSearchSettings`, `duplicateGroupSort`, `duplicateKeepSettings`, `duplicateHashThreads`, `duplicateHashOnSemantic`, `duplicateHashOnIntegrity`, `duplicateAutoHash`, `duplicateAutoHashMode`, `duplicateAutoHashRaw`, `duplicatePrecomputeExactMode` (`generated/config.md`).
 
 ## Dependencies
-- Uses: `db.rs` pool, `thumbnails` / `integrity` decoders (via `phash.rs`), `raw-settings.js` (name pattern), task queue (`task-queue.js`), `semantic::PriorityGuard`.
+- Uses: `db.rs` pool, `thumbnails` / `integrity` decoders (via `phash.rs`), `raw-settings.js` (name pattern), task queue (`task-queue.js`), `runtime.rs` (`PriorityGuard`, `BackgroundPauseGuard`).
 - Used by: `semantic.rs` (`duplicates::DataHash`, `LAYOUT_VERSION`, `is_video`) for the image key, `import.rs` (`duplicates::quick_partial_hash`) for ambiguous duplicate disambiguation without changing `LAYOUT_VERSION`.
 
 ## Invariants and sensitive areas
@@ -63,7 +61,7 @@ Finds groups of photos that are the same picture: identical image data (metadata
 1. New format with metadata tolerance: add a `*_ranges` parser in `layout_of`, bump `LAYOUT_VERSION`, add a test beside `png_text_chunks_are_ignored`.
 2. New similarity filter: add a field to `similar::Request` and `similarRequestFields` in duplicates.js, a condition in `run`.
 3. New keep criterion: `KEEP_CRITERIA` and `sortGroupMembers` in duplicates.js.
-4. New search kind: entry in `DUPLICATE_KINDS` (duplicates-view.js) and a command in `main.rs` (`generate_handler!`).
+4. New search kind: entry in `DUPLICATE_KINDS` (duplicates-view.js) and a command in `scan.rs` registered in `main.rs` (`generate_handler!`).
 
 ## Open questions
 none. The `photo_phash` key is size + mtime + `ALGO_VERSION` only: changing the thumbnail cache size does not invalidate fingerprints. This is acceptable because the hash is computed on a 32×32 reduction (any cached thumbnail is ≥ 512 px), but fingerprints computed from a thumbnail and from the original may differ by a few bits.

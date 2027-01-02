@@ -1,74 +1,43 @@
-<!-- verified: 38c4f42 | sources: src-tauri/src/main.rs, src-tauri/src/app_log.rs, src-tauri/src/exiftool.rs, src-tauri/src/integrity.rs, src-tauri/src/db.rs, src-tauri/tauri.conf.json -->
+<!-- verified: a253fd9 | sources: src-tauri/src/main.rs, src-tauri/src/app_log.rs, src-tauri/src/runtime.rs, src-tauri/src/exiftool.rs, src-tauri/src/integrity.rs, src-tauri/src/db.rs, src-tauri/tauri.conf.json -->
 # Troubleshooting
 
-Only problems visible in the code. Each entry: symptom → likely cause (named) → how to check → what to do. Entries that rest on a reading of one place only are marked `⚠ unverified`.
+Symptom → cause (named in code) → check → fix. `<data dir>` is the default local data dir or `custom_data_dir` from `config.json` (`modules/app-shell.md`).
 
 ## Where to look first
 
-| What | Where |
+| Signal | Location |
 |---|---|
-| Backend messages | Critical startup and catalogue errors go to `<data dir>/logs/app.log` (rotated to `app.log.old` above 512 KiB, `app_log.rs`) and `stderr` in debug builds; other `eprintln!` messages appear in the `npm run tauri dev` terminal. |
-| Frontend errors | Webview console (devtools in dev); many are `console.error` with a French message. |
-| User-visible failures | Toasts, the "Hourglass" task list, and failure dialogs of writes (`failureDetailsAction` in `metadata-writes.js`). |
-| Write recoveries | `<data dir>/logs/write-recovery_<date>_<time>.log` (`exiftool::write_recovery_log`, one file per operation, `-2`, `-3`… added if the name exists), reported by the dialog after `take_write_recoveries`. |
-| Sidecar name conflicts | `<data dir>/logs/sidecar-conflicts_<date>_<time>.log` (`log_sidecar_renames`, main.rs). |
-| Crash-leftover temp items | `<data dir>/logs/temp-leftovers_<date>_<time>.log` (`log_temp_leftovers`, main.rs), surfaced by `notifyTempLeftovers` in `main.js`. |
-| Settings file | `config.json` in the OS app-config dir (see below). |
-| Catalogue | `<data dir>/photos_library.db` (SQLite WAL: `-wal` and `-shm` files beside it are normal). |
-
-`<data dir>` is the default app data folder or `custom_data_dir` from `config.json` (`resolve_app_paths`). More detail: `modules/app-shell.md`.
+| Backend errors | `<data dir>/logs/app.log` (rotated to `app.log.old` > 512 KiB, `app_log.rs`) + `stderr` in debug builds (`npm run tauri dev`). |
+| Frontend errors | Webview DevTools console; user-facing toasts, Running tasks modal, failure dialogs (`failureDetailsAction`). |
+| Write recoveries / sidecar conflicts / leftovers | `<data dir>/logs/write-recovery_*.log`, `sidecar-conflicts_*.log`, `temp-leftovers_*.log` (`write_timestamped_log`, `main.rs`). |
+| Config & catalogue | `<app_config_dir>/config.json`; `<data dir>/photos_library.db` (`-wal`/`-shm` beside it are normal). |
 
 ## Frequent failures
 
-**Metadata write refused, "ExifTool not found" or version too old.** Cause: ExifTool is the sole metadata writer and the binary is missing or older than `12.00` (`MIN_VERSION` in `probe`). Search order: path chosen in Settings (`exiftoolPath`) > bundled `exiftool/` resource > `PATH` (`exiftool.rs`, messages "ExifTool introuvable…", "version … trop ancienne"; Homebrew paths checked on macOS). Check Settings > Metadata (`get_exiftool_status`). In a source checkout run `npm run fetch-exiftool` (the binary is not versioned, `src-tauri/vendor/exiftool/`). Fix: install ExifTool ≥ 12.00 or set its path in Settings > Metadata.
+- **Write refused ("ExifTool not found" or version < 12.00)**: ExifTool is the sole writer (`exiftool.rs::probe`). Lookup: Settings `exiftoolPath` > bundled `exiftool/` > `PATH` (+ Homebrew on macOS). Check `get_exiftool_status`; run `npm run fetch-exiftool` in a checkout.
+- **Write reported failed although file changed**: post-write read-back mismatch (`marking_mismatch`, `text_mismatch`, `regions_mismatch`, `gps_mismatch`, `invariants.md` §1.5), usually because read priority puts another source ahead of what was written. Check Settings > Metadata > Reading priority.
+- **`<file>_exiftool_tmp` left behind or original missing (FAT32/exFAT/SMB)**: `recover_after_failure` restores the only copy or keeps the temp when unclear (`invariants.md` §1.3). Inspect `logs/write-recovery_*.log` and never delete a temp whose original is missing.
+- **Metadata written to unexpected sidecar or file renamed on copy/move**: sidecar targeting (`sidecar_target`, `invariants.md` §2.2) follows `sidecarNaming` (`"appended"` `photo.ext.xmp` vs `"compatible"` shared `photo.xmp`) and `metadataSidecarOnly`. Check `logs/sidecar-conflicts_*.log` and `modules/metadata-read-write.md`.
+- **Stale/wrong thumbnail or preview**: cache key includes `PREVIEW_VERSION` (`thumbnail_cache_file`). Bump `PREVIEW_VERSION` when changing thumbnail output; clear cache (`clear_thumbnail_cache`) or purge orphans (`purge_orphan_cache`). Never `read_dir` flat (256 buckets).
+- **Linux asset URLs return `403 Forbidden`**: Unix asset scope blocks dot-prefixed dirs like `~/.local` unless `requireLiteralLeadingDot: false` in `tauri.conf.json`. Rebuild if running an older binary.
+- **PNG / CMYK JPEG thumbnails drawn by webview**: expected fallback (`save_thumbnail_cache`, `architecture.md`).
+- **No video thumbnails on Linux**: `video::system_thumbnail` is Windows Shell only; install `ffmpeg` on `PATH` on Linux/macOS.
+- **Download refused (`internet_disabled`)**: `runtime.rs::INTERNET_ALLOWED` starts `false` and tracks `offlineMode` (`invariants.md` §7). Check Settings > General; if off and errors persist, `set_internet_allowed` did not reach the backend.
+- **Face models missing / unsupported platform**: codes `face_models_missing`, `faces_unsupported_platform` (ORT published only for `windows-x86_64`, `linux-x86_64`). Leftover `.part` files in `<data dir>/models/` are interrupted downloads (`modules/face-detection.md`).
+- **Content search disabled or failing**: codes `semantic_disabled`, `semantic_model_missing`, `semantic_scan_running`, `semantic_photo_not_analysed`, `semantic_empty_query`. On Windows, stop analysis / disable before deleting loaded model files (`modules/semantic.md`).
+- **Background analysis / hash precompute paused**: pauses automatically while foreground tasks hold `PriorityGuard` or `BackgroundPauseGuard` (`runtime.rs`). Check Running tasks.
+- **Task refused with toast**: duplicate guard in `enqueueScanTask` (`dedupeKey` / `taskCoversFolder`, `modules/main-window.md`); normal.
+- **Update error (`update_no_installer`, `update_corrupted`, `update_changed`, `update_not_downloaded`)**: release lacks matching `.msi`/`.deb`/`.AppImage` with published SHA-256 digest, hash mismatch, or release changed (`modules/updates.md`).
+- **Private map blank / zone `incomplete` or `failed`**: stopped at 50 MB / missing tiles or `zone_too_large` (> 3000 tiles). Private zones never fall back online (`modules/private-zones.md`).
+- **Place search failed**: requires online mode; Nominatim limits 1 req/s, max 6 results (`place_search.rs`).
+- **GPS cannot be erased**: codes `gps_in_exif_sidecar_format` (RAW/PNG/WebP with EXIF GPS) or `gps_in_exif_sidecar_only` (JPEG/HEIC in sidecar-only mode) — ExifTool would only write `.xmp`, leaving EXIF GPS intact (`modules/maps-and-geolocation.md`).
+- **Face names not written to files**: Faces review edits stay `dirty` until "Write to files" (`Ctrl+Enter`); overlays outside Faces review auto-write when leaving the photo (`modules/faces.md`).
+- **Window off-screen or invisible**: shown after first paint (10 s backend fallback); `check_window_visibility` falls back to 1024×768 centred if saved monitor disappeared.
+- **Settings reset / custom data folder lost**: corrupt `config.json` was moved to `config.json.invalid-<sec>` (`invariants.md` §8). Repair and restore, or reselect storage location.
+- **`database is locked` / errors after moving storage**: check for another process or code caching a pool/opening `photos_library.db` directly instead of calling `state.pool()`.
 
-**A write is reported as failed although the file changed.** Cause: after every write the file is re-read and compared (`marking_mismatch`, `text_mismatch`, `regions_mismatch`, `gps_mismatch`); a difference is a failure, never a success (`invariants.md` §1.5). Typical reason: the read-priority order makes another source win (e.g. EXIF read before XMP for GPS, or an existing sidecar read first). Check the priority lists in Settings > Metadata and the failure details dialog.
+## Reproducing with a clean state
 
-**ExifTool left a `<file>_exiftool_tmp` or the original seems gone (network share, FAT32 / exFAT).** Cause: ExifTool can delete the original before its final rename fails. `recover_after_failure` restores the only copy and never deletes it; the dialog lists the recoveries and the `logs/write-recovery_*.log` file names the files. If the original still exists the temp is removed; if the state is unclear the temp is kept (tests in `invariants.md` §1.3). Fix: check the log, keep the file it names.
-
-**Keywords / title written to the wrong place, or a sidecar next to a RAW looks unexpected.** Cause: sidecar targeting (`sidecar_target`): `photo.ext.xmp`, or an existing `photo.xmp` that is the image's own; a `photo.xmp` shared by two sidecar-writing images (RAW + DNG, HEIC + MOV) is never written. Check `logs/sidecar-conflicts_*.log` (renames made to avoid conflicts) and `modules/metadata-read-write.md`. HEIC / HEIF are written inside the container (AGENTS.md §5.C).
-
-**Thumbnail or preview looks stale or wrong after a code change.** Cause: the cache name is a hash of path, size, mtime and `PREVIEW_VERSION` (`thumbnail_cache_file`). After changing what a thumbnail contains, bump `PREVIEW_VERSION` (see `modules/thumbnails-and-previews.md`). To rebuild without losing data, clear the thumbnail cache (`clear_thumbnail_cache`, called only when the cache size is changed in Settings > Storage, after a confirmation; "Remove orphan thumbnails" in the same tab only removes old names, `purge_orphan_cache`); the cache holds only derived files. Never use a flat `read_dir` on the cache (256 subfolders, AGENTS.md §5.A).
-
-**On Linux, thumbnails (or any image) fail to load: the asset URL answers `403 (Forbidden)`.** Cause: the asset protocol scope check (`tauri::scope::fs::Scope::is_allowed`) refuses paths with a component starting with `.` on Unix unless `requireLiteralLeadingDot` is false; the default data folder is `<home>/.local/share/com.alexh3o.photoboggan/`, so cached thumbnails fall outside a plain `["**"]` scope. Check: the backend prints `asset protocol not configured to allow the path: <path>`. Fix in place since the scope became `{ "allow": ["**"], "requireLiteralLeadingDot": false }` in `tauri.conf.json`; a build older than that change must be rebuilt (`convertFileSrc` URLs themselves are correct).
-
-**PNG / CMYK JPEG thumbnails drawn by the webview.** Not a bug: the backend fails on some formats and the webview draws the thumbnail and stores it with `save_thumbnail_cache` (`architecture.md`, flow 2).
-
-**Video has no thumbnail on Linux.** Cause: video stills come from the Windows Shell on Windows; elsewhere `video::system_thumbnail` is a stub and the fallback is `ffmpeg`, launched by name (`Command::new("ffmpeg")`, so it must be in the `PATH`; never bundled). Fix: install ffmpeg.
-
-**Offline mode refuses a download: "Offline mode is on (Settings > General)".** Cause: error code `internet_disabled`. The backend flag `INTERNET_ALLOWED` (`face_models.rs`) starts **false** and the UI sets it at startup from `offlineMode`. Affected: face models, semantic model, place search, private-zone downloads, update check and update download. Map tiles in the webview follow `isMapNetworkAllowed()` (`showMap` on and offline off). Check: Settings > General; if the toggle is off but errors persist, the frontend did not send `set_internet_allowed` (see `modules/face-detection.md`).
-
-**Face detection says models are missing.** Codes: `face_models_missing` (a file is absent or has the wrong size), `faces_unsupported_platform` (no ONNX Runtime library published for this OS / architecture: only windows-x86_64 and linux-x86_64). Fix: download in Settings > Faces, or import from a folder (works offline). Files go to `<data dir>/models/`; a download writes `<name>.part` and renames after the SHA-256 matches, so a leftover `.part` is an interrupted download (`modules/face-detection.md`).
-
-**Content search disabled or erroring.** Codes: `semantic_disabled` (feature off, or the frontend has not yet sent `set_semantic_enabled`), `semantic_model_missing`, `semantic_scan_running` (only one analysis at a time), `semantic_photo_not_analysed`, `semantic_empty_query`. The feature is "on" in the UI only if the setting is on **and** the model is installed (`isSemanticEnabled`). On Windows a loaded model file cannot be deleted: stop the scan / disable first (`modules/semantic.md`).
-
-**Analysis seems stuck or slow.** The semantic scan pauses between batches while any foreground task holds a `PriorityGuard` (scans, writes, integrity, face scan, duplicates, thumbnails); its progress events carry a `paused` flag (not the user pause of the task list). Check the Hourglass list.
-
-**A queued task is refused with a toast ("…already in progress or waiting").** Cause: `enqueueScanTask` refusal rules: same `dedupeKey`, or a covering task of the same family (`taskCoversFolder`). Not a failure. Families do not run concurrently; the main lane runs one task at a time (`modules/main-window.md`).
-
-**Update says "no installer", "corrupted" or "changed".** Codes `update_no_installer`, `update_corrupted`, `update_changed`, `update_not_downloaded` (`update_check.rs`): the release lacks an `.msi` / `.deb` with a published SHA-256, the hash differs, the release changed since the download, or nothing was downloaded. Fix: retry the download, or use the GitHub release page. See `modules/updates.md`.
-
-**Private map empty, zone "incomplete" / "failed".** Cause: download stopped at 50 MB or missing tiles (`incomplete`), or failed before any tile (`failed`); `zone_too_large` above 3000 tiles. Re-run the download from the zones window; the old file stays intact until a download completes. A private place never falls back to the provider, so its map stays blank without tiles (`modules/private-zones.md`).
-
-**Place search says it failed.** Needs Internet (not offline) and returns at most 6 results; the provider limit is one request per second (`place_search.rs`). Errors show the HTTP status.
-
-**GPS cannot be erased for some photos.** Code `gps_in_exif_sidecar_format`: the GPS is in EXIF and the file uses a sidecar format (RAW / PNG / WebP) where ExifTool writes only the `.xmp` sidecar (`modules/maps-and-geolocation.md`).
-
-**Face names or keywords are not in the file yet.** Face edits are `dirty` until written (button, Ctrl+Enter, Apply, or on closing the app). "Pending faces" lists them; `discard_pending_face_writes` drops them (`modules/faces.md`).
-
-**Window opens off-screen or does not appear.** The frontend shows the window after its first styled paint; a backend timer shows it after 10 s anyway. At startup `restore_window_state` applies the saved rectangle only if `check_window_visibility` finds it intersecting an active screen (size raised to the 900×500 minimum); otherwise the window is centred at 1024×768.
-
-**App starts with default settings and a lost custom data folder.** Cause: `config.json` was invalid; it is set aside as `config.json.invalid-<seconds>` (never deleted) and defaults are used (`load_config_at_startup`). Fix: repair the copy and put it back, or re-set the storage location. Later writes refuse to start from an invalid file.
-
-**Database: "database is locked" / failures after moving the data folder.** The catalogue is SQLite in WAL mode, accessed only through the r2d2 pool (`AppState.db_pool`, swapped by `change_storage_location`). Cause candidates: a second process on the same file, or code opening its own connection (an anti-pattern, AGENTS.md §7). The connection initializer of `db::init_core` sets WAL, `synchronous=NORMAL`, `busy_timeout=5000`, and cache pragmas.
-
-## Reproducing with a clean state, without touching photos
-
-1. Point the app to a new data folder (Settings, "Application data location", or a fresh OS user profile): the catalogue, caches, models and zones start empty; photo folders are untouched (the files on disk are the source of truth).
-2. Or delete only derived data: thumbnails / previews (change the cache size in Settings > Storage, or delete `thumbnails/` and `raw_previews/` while the app is closed). Do **not** delete `photos_library.db` casually: albums, keyword nodes absent from files, private zone definitions and erased-GPS backups are not rebuildable (`architecture.md`, "Where state lives").
-3. For ExifTool tests use `cargo test exiftool:: -- --ignored --test-threads=1`; for semantic parity tests `SEMANTIC_MODEL_DIR=<dir> cargo test semantic:: -- --ignored`.
-4. Use copies of photos, never real ones (AGENTS.md §5.H).
-
-## Known issues
-
-The backlog is `TODO.md` at the repository root (owned by the user, do not edit it from docs work). `dev_tools/` holds the author's own notes and is not part of the documentation. There is no list of known bugs in the repository.
+1. Run `npm run tauri:dev` (isolated `.dev` profile) or point Settings > Storage to an empty folder — photo folders are untouched.
+2. Delete only derived caches (`thumbnails/`, `raw_previews/`) while closed; never delete `photos_library.db` casually (`architecture.md` lists non-rebuildable tables).
+3. Always test on copies in a temp folder, never real photos (`AGENTS.md` §5.H). Backlog: `TODO.md` (user-owned).

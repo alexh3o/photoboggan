@@ -36,7 +36,7 @@ This listing is meant to be an exhaustive list of features for reference, it is 
   - SQLite (WAL) database
   - 256-subfolder thumbnail caching
   - Rust backend & pure vanilla JS frontend
-- **Multiple formats**: standard raster images, **HEIC/HEIF**, **RAW** (embedded JPEGs only, never demosaiced), and **videos** (OS/ffmpeg thumbnail only, no in-app fullscreen playback)
+- **Multiple formats**: standard raster images, **HEIC/HEIF/HIF**, **RAW** (embedded JPEGs only, never demosaiced), and **videos** (OS/ffmpeg thumbnail only, no in-app fullscreen playback)
 - **Fast mouse scrolling** (mousewheel or hold and release) with scroll position indicator
 - **Adaptive chronological timeline scrollbar** (enabled by default on date-sorted views, toggleable in Display options or with `B`): dedicated gutter with two adaptive period levels (years/months, months/ISO weeks, ISO weeks/days, or days/hours) scaled to the window height, live hover date guide, click-and-drag scrubbing, and top/bottom page buttons on 50k+ paged views
 - **Preview & fullscreen views** with **hold-`Z` instant 1:1 zoom & hover pan**, gradual zoom, off-screen neighbour decoding & optional cached-thumbnail preload for instant zapping on large files, optional face boxes, **histogram**, **highlight/shadow clippings**, and optional info overlay
@@ -44,8 +44,8 @@ This listing is meant to be an exhaustive list of features for reference, it is 
   - with editable columns:
     - file: extension, size, date created, date modified
     - date taken
-    - gear (camera, lens)
-    - shoot settings (iso, aperture, focal length, shutter speed)
+    - gear (manufacturer, camera, lens)
+    - shoot settings (iso, aperture, focal length, shutter speed, flash)
     - ratings (stars, color and pick/reject flags)
     - file state: analysed for semantic search, similarity hash (yes, expired or none), exact hash (complete, pre-pass, expired or none)
     - geolocation
@@ -111,6 +111,7 @@ This listing is meant to be an exhaustive list of features for reference, it is 
   - People in the photo
   - Date ranges via calendar picker or fast & flexible direct date-range input
   - ...
+- **Always-on toolbar search** (keywords + title/description with `View` / `Library` scope toggle, available even when AI Content search is disabled; when AI is enabled, results are tiered as Keywords → Title / description → Content)
 - **Content analysis & search** with **SigLIP 2** *(optional, 100% local AI, disabled by default; requires an initial scan — a few hours for 100k+ photos)*:
   - Natural-language **text search** (with relevance cut slider)
   - **Find similar images** (same place, type of photo, mood...)
@@ -137,13 +138,14 @@ This listing is meant to be an exhaustive list of features for reference, it is 
 
 - **Detection with YuNet** and **recognition with SFace**, supporting multiple centroids per person to accommodate age variation through life
 - **Fast, reliable faces review workflow**:
-  - Recognized faces are sorted by algorithm confidence so you know where to focus
+  - Recognized faces are sorted by algorithm confidence (or grid order) and filterable by status and origin (*Detected*, *Imported*, *Manual*)
   - Recognition learns and adjusts instantly from your confirmations
   - Batch operations & keyboard shortcuts
+  - Optional **RAM-only high-resolution re-cropping** for blurry faces (`64`/`96`/`120 px`, from JPEG/RAW/HEIC originals with zero disk writes)
   - Available photo preview panel to keep faces in context
-  - Delayed write to files to limit disk accesses
+  - Delayed batch write to files in Faces review to limit disk accesses (while direct edits on Preview/Fullscreen overlays auto-write when leaving the photo)
 - **Group unknown faces** by similarity automatically (clustering) 
-- Draw **manual face regions** in previews and fullscreen views
+- Draw **manual face regions** in previews and fullscreen views (`Shift`+drag or `Alt`+`V`)
 - Person aliases, cover photos, undoable person merges, and conflict resolution when syncing people with keywords
 - **Import existing face regions without AI**: reads MWG, Microsoft Photo, and ACDSee regions with configurable read priority (independent of AI face detection)
 - **Dedicated People view** (large high-res cover crops from originals, adjustable tile size, search) alongside the Faces review grid
@@ -155,7 +157,7 @@ This listing is meant to be an exhaustive list of features for reference, it is 
 - View geotagged photos in the **Info panel map widget** (one-click copy of decimal coordinates, private-place padlock) or in full **Map mode** (with bundled light/dark styles, refreshable or resettable)
 - **Drag & drop** or **right-click** (*Place selection here*) to assign pending positions, with overwrite confirmation, plus **grid filtering by visible map area** (saveable in smart albums)
 - **Erase geolocation** (with local backup in the catalogue to allow restore; safely refuses EXIF GPS removal on sidecar formats — or on JPEG/HEIC when XMP sidecar-only mode is enabled — where the original would remain geotagged)
-- **Download map zones** or **import offline MBTiles files** (100% offline, with automatic real tile-footprint shape), and toggle any zone between **Private** and standard **Offline map**. Private zones** are strictly offline map tiles that never fall back to remote tile providers.
+- **Download map zones** or **import offline MBTiles files** (100% offline, with automatic real tile-footprint shape), and toggle any zone between **Private** and standard **Offline map**. **Private zones** are strictly offline map tiles that never fall back to remote tile providers.
 - **Place search** *(when internet connection is enabled)*
 
 ## Privacy ("Private Photos")
@@ -181,12 +183,13 @@ This listing is meant to be an exhaustive list of features for reference, it is 
 - Overwriting a file during copy or resize asks for confirmation and sends the overwritten file to the system trash
 - **Caches survive metadata-only edits**: thumbnails, previews, duplicate hashes, and content embeddings are automatically carried over or restamped without regenerating or re-analysing
 - **External sidecar edits, deletions, rotations & Windows case-only renames** detected during disk sync without duplicating entries or losing albums/faces (external sidecar orientation changes automatically invalidate cached thumbnails/previews)
-- **Strict Windows Recycle Bin check** (aborts rather than silently permanently deleting when a Recycle Bin was expected) and **defensive `config.json` handling** (corrupted configs are set aside, never overwritten with defaults)- **Paginated failure reports** letting you isolate failed files in the grid and retry pending edits
+- **Strict Windows Recycle Bin check** (aborts rather than silently permanently deleting when a Recycle Bin was expected) and **defensive `config.json` handling** (corrupted configs are set aside, never overwritten with defaults)
+- **Paginated failure reports** letting you isolate failed files in the grid and retry pending edits
 
 ## File Operations & Maintenance
 
 - **Batch copy & move** (via dialogs or drag-and-drop onto folders, with a size/date conflict dialog, safe sidecar handling, and optional cross-drive move verification) & **copy original files (and optionally their active `.xmp` sidecars) to the OS clipboard**
-- **SD card & folder import** into a tracked library folder: event-driven card detection with a toolbar badge, **100% RAM-only thumbnails & previews** (no disk cache, no WebView file locks blocking ejection), **safe card ejection** (with library-volume guardrails), source tree with type/date filters and *Since last import*, **per-device import memory** (allow/block lists, history purge & 30-day retention), favorite/recent destinations, date-based or custom subfolders (optionally split by type), collision policy (skip / rename / ask), saved recipes, **SHA-256 verification for videos**, targeted indexing of copied files only, and chained post-import tasks (batch rename, integrity check, faces, duplicate hashes, content analysis). Source files are never modified or deleted.
+- **SD card & folder import** into a tracked library folder: event-driven card detection with a toolbar badge, **100% RAM-only thumbnails & previews** (no disk cache, no WebView file locks blocking ejection), **safe card ejection** (with library-volume guardrails), source tree with type/date filters, *Since last import*, and **multi-column list sorting (up to 9 levels)**, **per-device import memory** (allow/block lists, history purge & 30-day retention), favorite/recent destinations, date-based or custom subfolders (optionally split by type), collision policy (skip / rename / ask), saved recipes, **SHA-256 verification for videos**, targeted indexing of copied files only, and chained post-import tasks (batch rename, integrity check, faces, duplicate hashes, content analysis). Source files are never modified or deleted.
 - **Batch resize** to JPEG or PNG (max side or percentage, never enlarges), with optional metadata/markings stripping, **optional patched `.xmp` sidecar copy** (orientation reset, rotated face regions, marks kept or stripped), and **optional relative folder hierarchy preservation**
 - **Batch lossless rotation** (no recompression, via orientation metadata only; pixel data is never modified; deduplicated on shared `photo.xmp` and safely refused if same-stem siblings in the same folder have conflicting native EXIF orientations)
 - **Undo** support for markings (rating, color label, pick/reject flag), renaming, rotations, date edits, camera / lens / focal length edits, faces review operations with a history modal with up to 20 last operations
@@ -195,7 +198,7 @@ This listing is meant to be an exhaustive list of features for reference, it is 
 - **Open with**: editable list of external apps per file type (Raster / RAW / Video)
 - **Show in OS explorer** and **Show in its folder** (from albums, search results, or whole-collection views)
 - **Integrity check scan** to detect corrupted files (including truncated progressive JPEGs, with per-file timeouts for stalled shares), **exportable text + Excel-safe CSV reports**, generate missing thumbnails and, optionally, compute duplicate hashes in the same pass
-- **Filterable collection statistics** (by camera, root folder, format, preset or custom period) with an **adaptive time chart** (day / week / month / year / decade), top gear, exposure settings, extensions & volumes, ratings, top keywords, geolocation, faces, content-analysis coverage, and duplicate-hash coverage
+- **Filterable collection statistics** (by camera, root folder, format, preset or custom period) with an **adaptive time chart** (day / week / month / year / decade), top gear, exposure settings, stacked count & size bars per extension, ratings, top keywords (with **All / Leaves only** toggle), geolocation, faces, content-analysis coverage, and duplicate-hash coverage
 - **Purge orphan thumbnails** (manually from Settings or automatically after a full rescan, safely skipped when a tracked drive is disconnected)
 
 ## Interface, Performance & Offline Control
@@ -209,12 +212,11 @@ This listing is meant to be an exhaustive list of features for reference, it is 
   - **immersive mode (`F11`)**, **auto-hiding toolbar (`T`, hover to reveal)** with narrow-window compact mode, and **themed custom tooltips**;
   - custom bundled fonts, UI/text scaling, selection/button colors;
   - single-instance window with multi-monitor geometry safety
-- **First-launch setup wizard** (language, interface size, Internet access, optional AI/map features with model downloads, photo folders, tips), relaunchable from Settings > General
+- **First-launch setup wizard** (language, interface size, Internet access & update checks, metadata storage, sidecar naming & color/pick labels, optional AI/map features with model downloads, photo folders, tips), relaunchable from Settings > General
+- **Live search inside Settings (`Ctrl+F`)** across every tab (including disabled features, with per-tab match counts and breadcrumb jump links)
 - **Shortcuts everywhere**, with an **in-app shortcut guide** and informative tooltips
 - **UI responsiveness first**: all heavy operations run at low priority in a cancellable/pausable **task queue** (paused or interrupted folder scans resume where they left off after a restart), with a dedicated background lane for content analysis and duplicate hash precomputation that pauses for foreground tasks
 - **Customizable storage location** for database, thumbnails, previews, models, and offline maps (choose an SSD!), plus configurable thumbnail cache resolution & quality
 - **100% Offline mode**: blocks all outbound requests while keeping all core & AI features usable via manual import of face models, content analysis models, and map zones; fonts and map styles are bundled (no calls to remote CDNs)
 - **Opt-in in-app update checker** (disabled by default) with SHA-256 verified downloads, a persistent update notification, a manual **Check now** even when automatic checks are off, an opt-in beta channel, and **AppImage** support on Linux *(disabled in Offline mode)*
 - Available in **English, French and Spanish** (Windows multi-language `.msi`, Linux `.deb` & `.AppImage`)
-- **In-app update checker** with SHA-256 verified downloads, a persistent update notification, a manual **Check now** even when automatic checks are off, and an opt-in beta channel *(disabled in Offline mode)*
-- Available in **English, French and Spanish** (Windows & Linux)

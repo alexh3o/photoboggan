@@ -1,74 +1,49 @@
-<!-- verified: d4574bb | sources: src-tauri/src/test_support.rs, .github/workflows/tests.yml, src-tauri/Cargo.toml -->
+<!-- verified: a253fd9 | sources: src-tauri/src/test_support.rs, .github/workflows/tests.yml, src-tauri/Cargo.toml -->
 # Testing
 
 ## Purpose
-The only automated tests are Rust unit and integration tests of the backend. They exist to catch regressions in the places where a bug damages the user's files or catalogue (metadata writes, sidecars, atomic replacement, scan and sync, cache names, duplicate hashes, updates). There is no frontend test suite and the IPC commands themselves are not tested (they need a Tauri `AppHandle` / `State`): logic that must be tested lives in plain functions that tests can call. The per-module inventory is generated: `generated/tests.md` (293 tests, 20 ignored at the time of writing). The rules are AGENTS.md §5.H.
+
+Automated tests are backend Rust unit/integration tests protecting user files and catalogue integrity (metadata writes, sidecars, atomic replacement, sync, cache keys, duplicate hashes, import, updates). There is no frontend test suite and IPC wrappers (`AppHandle`/`State`) are not tested directly — testable logic lives in plain Rust functions. Complete live inventory and counts: `generated/tests.md` (never hard-code counts here). Rules: `AGENTS.md` §5.H.
 
 ## Files
+
 | File | Role |
 |---|---|
-| `src-tauri/src/tests/<module>.rs` | One test file per tested module, included at the end of the module with `#[cfg(test)] #[path = "tests/<module>.rs"] mod tests;` (nothing is compiled into the app). `faces.rs` has a second one, `tests/faces_db.rs` (`mod db_tests`) |
-| `src-tauri/src/tests/fixtures/` | Small data files (5), including `semantic_reference.json`, the reference output of the SigLIP 2 model used by ignored parity tests |
-| `src-tauri/src/test_support.rs` | Helpers compiled only for tests: synthetic images and a temporary catalogue |
-| `.github/workflows/tests.yml` | CI: runs the tests on every push to `main` and every pull request |
-| `src-tauri/Cargo.toml` | `tempfile` is the only `[dev-dependencies]` entry (AGENTS.md §4.7: add nothing else without a need) |
+| `src-tauri/src/tests/<module>.rs` | Included via `#[cfg(test)] #[path = "tests/<module>.rs"] mod tests;` (`faces.rs` also includes `tests/faces_db.rs`). |
+| `src-tauri/src/tests/fixtures/` | Small fixtures including `semantic_reference.json` for ignored SigLIP parity tests. |
+| `src-tauri/src/test_support.rs` | Test-only synthetic image builders (`jpeg_bytes`, `png_bytes`, `scan_data`, `with_segment`, `decoded_pixels`) and `temp_catalog()` (`init_catalog` in `tempfile`). |
+| `.github/workflows/tests.yml` | CI on `ubuntu-22.04` and `windows-latest`: `npm run build` (Tauri compile-time `frontendDist` check), `cargo test`, `npm run fetch-exiftool`, and `cargo test exiftool:: -- --ignored --test-threads=1`. |
+| `src-tauri/Cargo.toml` | `tempfile` is the sole `[dev-dependencies]` crate (`AGENTS.md` §4.7). |
 
-## How it works
+## Commands
 
-### Commands (from the repository root; run Rust ones in `src-tauri`)
 ```bash
-cd src-tauri && cargo test                     # fast set, about a second of run time (compilation is longer)
-cd src-tauri && cargo test <module>::          # one module, e.g. keywords::
-cd src-tauri && cargo test exiftool:: -- --ignored --test-threads=1   # ExifTool integration (bundled copy or PATH)
+npm run build                                                       # required once locally before cargo test (dist/ check)
+cd src-tauri && cargo test                                          # fast suite (~1 s after compile)
+cd src-tauri && cargo test <module>::                               # single module
+cd src-tauri && cargo test exiftool:: -- --ignored --test-threads=1 # ExifTool integration (needs fetch-exiftool; perl on Unix)
 ```
-- Other ignored tests need something the fast set must not depend on: `SEMANTIC_MODEL_DIR=<folder with vision.onnx, text.onnx, tokenizer.json> cargo test semantic:: -- --ignored` (4 in `semantic.rs`, 1 in `semantic_search.rs`, ignore reason "needs the SigLIP 2 model"; ONNX Runtime from `ORT_DYLIB_PATH`; usage in each file's header comment). The other ignored tests of `semantic_keywords.rs` / `semantic_search.rs` are speed measures or need a catalogue copy (`SEMANTIC_CATALOG`); benchmarks need a real photo or folder (`PHOTOBOGGAN_BENCH_PHOTO`, `PHOTOBOGGAN_BENCH_DIR`, run with `--release --nocapture`, see the doc comments of `marking_check_cost` and `move_cost`).
-- ExifTool prerequisites: `npm run fetch-exiftool` puts the pinned version in `src-tauri/vendor/exiftool/`; on Linux / macOS the system `perl` must exist.
-- The CI (`tests.yml`) runs on `ubuntu-22.04` and `windows-latest`: it builds the frontend first (`npm run build`: Tauri checks at compile time that `frontendDist` exists), installs the same Linux system libraries (plus `perl`) as the release workflow, runs `cargo test`, fetches ExifTool and runs `cargo test exiftool:: -- --ignored --test-threads=1` on both platforms. The other ignored tests (benchmarks, model tests) are not run by CI.
-- A test that fails after being ignored documents a known gap: report it, never weaken the assertion to "fix" it (AGENTS.md §5.H).
 
-### Helpers (`test_support.rs`)
-`jpeg_bytes(w, h)` and `png_bytes(w, h)` (synthetic gradients, never a real photo), `scan_data` (the bytes after the JPEG SOS marker: must be identical before and after a metadata write), `with_segment` (insert an APPn segment), `decoded_pixels`, `contains`, `paths` (keyword paths), `temp_catalog()` (a real catalogue through `crate::init_catalog` in a `tempfile` folder: same schema and pragmas as the app, deleted when dropped) and `insert_photo`. Further helpers in the same file build synthetic pictures for the similarity and semantic tests. Tests create files only in a `tempfile` folder; no network, no face or semantic model in the fast set.
+- **Optional ignored groups** (not run in CI):
+  - SigLIP parity: `SEMANTIC_MODEL_DIR=<dir> ORT_DYLIB_PATH=<lib> cargo test semantic:: -- --ignored` (and `semantic_search::` / `SEMANTIC_CATALOG`).
+  - Performance benchmarks (`tests/perf_bench.rs`, `marking_check_cost`, `move_cost`): `cargo test --release perf_bench:: -- --ignored --nocapture --test-threads=1` with `PHOTOBOGGAN_BENCH_PHOTO` / `PHOTOBOGGAN_BENCH_DIR`.
+- An ignored test that fails documents a known gap: report it, never weaken assertions (`AGENTS.md` §5.H).
 
-### What each group protects
-| Risk | Test file (key tests) |
-|---|---|
-| Pixels untouched, atomic writes, sidecar choice, markings, IPTC, regions, GPS | `tests/exif.rs` (46) |
-| ExifTool writes, recovery after a failed write (never delete the only copy), per-file lock | `tests/exiftool.rs` (19, mostly ignored) |
-| Catalogue: WAL, schema upgrade, paging, sort, prefilter = superset of the JS filters, folder removal | `tests/db.rs` (15) |
-| Scan, sync (never trusts a missing disk), resume, unreadable files | `tests/library_sync.rs` |
-| Keyword tree and links | `tests/keywords.rs` |
-| Cache names, subfolders, cache follows rewritten files, durable copy, sidecar adoption at the destination | `tests/main.rs` |
-| Orientation algebra and rotation | `tests/orientation.rs`; HEIC container: `tests/heif.rs`; RAW / DNG / CR3 previews: `tests/thumbnails.rs` |
-| Duplicates and similar images, perceptual hash | `tests/duplicates.rs`, `tests/similar.rs`, `tests/phash.rs` |
-| Integrity check | `tests/integrity.rs` |
-| Albums, geolocation backup, place search, private zones | `tests/albums.rs`, `tests/geolocation.rs`, `tests/place_search.rs`, `tests/private_maps.rs` |
-| Semantic search (index, search, keyword suggestions, model files) | `tests/semantic*.rs` |
-| Update logic and download verification | `tests/update_check.rs` |
-| Faces: region parsing, database, detection settings, alignment | `tests/faces.rs`, `tests/faces_db.rs`, `tests/face_detect.rs`, `tests/face_recognize.rs` |
+## Coverage map (details in `generated/tests.md`)
 
-### Known gaps (covered only by hand)
-- All frontend code (grid layout, selection, dialogs, task queue, write circuit, panels).
-- IPC commands and anything needing an `AppHandle` / `State`: `run_scan`, `update_photos_marking`, `rotate_photos`, `delete_photos`, `rename_*`, `get_photos_paginated` wrapper, config load / save.
-- Real-world files: tests use synthetic files; vendor-specific RAW, HEIC and video behaviour is checked by hand on real photos.
-- Network code (releases, model downloads, place search, map tiles), `install_update`, `has_trash`.
+- **Metadata & sidecars**: `exif.rs`, `exif_rights.rs`, `exiftool.rs` (mostly ignored), `exiftool_rights.rs`, `rights.rs`, `date_edit.rs`, `gear_edit.rs`, `orientation.rs`, `heif.rs`.
+- **Catalogue, sync, stats, logging**: `db.rs`, `library_sync.rs`, `keywords.rs`, `albums.rs`, `stats.rs`, `app_log.rs`.
+- **Files, caches & import**: `main.rs`, `thumbnails.rs`, `resize.rs`, `batch_rename.rs`, `integrity.rs`, `import.rs`.
+- **Features**: `duplicates.rs`, `similar.rs`, `phash.rs`, `faces.rs`, `faces_db.rs`, `face_detect.rs`, `face_recognize.rs`, `semantic.rs`, `semantic_search.rs`, `semantic_keywords.rs`, `semantic_models.rs`, `geolocation.rs`, `place_search.rs`, `private_maps.rs`, `update_check.rs`, `perf_bench.rs`.
 
-## Contracts
-- IPC / events / database / settings: none (tests do not touch the app's data folders).
+## Known gaps (manual testing required)
 
-## Dependencies
-- Uses: every tested module's plain functions; `tempfile`.
-- Used by: CI (`tests.yml`), and the developer before each commit (AGENTS.md §4.11).
+- All frontend JS/CSS (virtual grid, selection, modals, task queue, write circuit, panels).
+- IPC wrappers needing `AppHandle`/`State` (`run_scan`, `update_photos_marking`, `rotate_photos`, `delete_photos`, `rename_*`, `config.json` I/O).
+- Real-world vendor RAW/HEIC/video files, live network calls, `install_update`, `has_trash` on removable/UNC volumes.
 
-## Invariants and sensitive areas
-- ⚠ sensitive: global state. `sync_library` has a global `RUNNING` flag; ExifTool path and read priorities are Rust statics. Only one test may exercise each global state at a time (`--test-threads=1` for `exiftool::`).
-- `tests/keywords.rs` exercises `run_write` / `run_rename` / `run_delete` with a test stub writer in `WriteEnv` without spawning ExifTool.
-- Never use a real photo and never the network.
+## Invariants & extending
 
-## How to extend
-1. Mandatory: any fix touching metadata writing, the database or synchronisation comes with a test that would have caught it (AGENTS.md §5.H).
-2. New module: add `tests/<module>.rs`, and at the end of the module `#[cfg(test)] #[path = "tests/<module>.rs"] mod tests;`; build files with `test_support` and a `tempfile` folder.
-3. Slow or tool-dependent test: `#[ignore = "reason"]` and document the command in the file's header comment.
-4. Refresh the inventory with `npm run docs:gen`.
-
-## Open questions
-none. Note: `cargo test` does not build the frontend; Tauri checks at compile time that `frontendDist` (`dist/`) exists, so run `npm run build` once before the first local `cargo test` (CI does the same).
+- ⚠ sensitive: global state (`library_sync::RUNNING`, ExifTool path & read-priority statics) — keep one test per scenario and use `--test-threads=1` for `exiftool::`. `tests/keywords.rs` stubs writes via `WriteEnv` without spawning ExifTool.
+- Never touch real photos or the network in automated tests; use synthetic data in `tempfile` only.
+- Any fix to metadata writing, DB, or sync **must** include a regression test (`AGENTS.md` §5.H). Refresh inventory with `npm run docs:gen`.

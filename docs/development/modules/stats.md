@@ -1,44 +1,52 @@
-<!-- verified: 3e494ac | sources: src-tauri/src/stats.rs, src/stats.js, src/stats.css -->
+<!-- verified: a253fd9 | sources: src-tauri/src/stats.rs, src/stats.js, src/stats.css -->
 # Collection statistics
 
-Spec: `dev_tools/Evolutions/feat stats.txt`.
-
 ## Purpose
-A read-only window, opened from the chart icon next to the shortcuts guide in Settings, that summarises the catalogue: filters on top, then data blocks separated by horizontal lines.
+Read-only window (chart icon in the Settings modal header, next to the shortcuts guide) summarising the catalogue with interactive filters on top and horizontal data blocks below. Nothing is ever written to the catalogue or files.
 
 ## Files
 | File | Role |
 |---|---|
-| `stats.rs` | `get_collection_stats(filter)`: one blocking pass over `photos`, plus grouped queries on the photos kept. `get_stats_filter_options()`: cameras, root folders and extensions offered by the filters |
-| `stats.js` | Window wiring, filters, calendar (period, granularity, grouping of per-day counts), rendering |
-| `stats.css` | Layout, list rows with a background bar, time chart |
+| `stats.rs` | `get_collection_stats(filter)` (one `spawn_blocking` pass over `photos` + grouped queries on matched photos, incl. keyword leaf vs all mode and AI/duplicate-hash coverage) and `get_stats_filter_options()` (cameras, tracked roots, extensions). |
+| `stats.js` | Modal wiring, filters (`createFilterSuggest` / `createFilterTag`), period/granularity calendar, per-day grouping, rendering (incl. `All` / `Leaves only` keyword toggle and stacked file-type count/size bars). |
+| `stats.css` | Layout, horizontal bar rows, stacked bars, time chart. |
 
-## Filters
-Combined with AND; nothing chosen = no filter.
-- **Camera, root folder, format**: multiple choices, built like the filter panel (`createFilterSuggest` + `createFilterTag`; type to see the suggestions). Cameras use the label of `cameraLabel`; folders are rows of `folders` (a photo is in a root when its path starts with it, compared without regard to case or separator kind); formats are the catalogue of `format-filters.js` (`buildCatalog`, `extensionsOf`, both exported for this window), turned into a list of extensions sent to the backend.
-- **Period**: presets "Last month", "Last year", "All time", and two native date inputs (the filter panel's calendar lives in `main.js` and cannot be reused as is). The presets are whole months ending with the last complete one (in November 2026: October 2026, and November 2025 to October 2026). Default: last year. With a period only photos with a usable date taken inside it count; without one every photo counts.
-- **Granularity** of the time chart: day (period up to 62 days), week (28 days to 62 weeks), month (6 to 62 months), year (2 to 62 years), decade (30 years and more). The default is the allowed one whose number of columns is closest to 30. For "All time" the span is the one of the photos found. A choice made by hand is kept while still allowed and reset when the period changes.
+## How it works
+- **Filters** (combined with AND; empty = unfiltered):
+  - **Camera, root folder, format**: multi-select chips (`cameraLabel`, tracked `folders` roots compared case-/separator-insensitively, `format-filters.js` `buildCatalog`/`extensionsOf` mapped to extension lists).
+  - **Period**: presets "Last month", "Last year" (default), "All time" (whole months ending at the last complete month), plus two native date inputs (note: `date-filter.js` now exports `createDateFilterControl`, though `stats.js` uses plain start/end date inputs). Setting a period counts only photos with a valid `date_taken` inside it; dates are parsed like `extractTimeKey` with calendar validation (1900–2200).
+  - **Granularity**: adaptive among `day` (≤ 62 d), `week` (28 d–62 w, Monday-start), `month` (6–62 m), `year` (2–62 y), `decade` (≥ 30 y), defaulting to the allowed choice closest to 30 columns. Backend returns non-empty days only; switching granularity regroups client-side with zero IPC.
+- **Blocks**:
+  1. Total photo count and file size.
+  2. Adaptive time chart.
+  3. Top 5 cameras and top 5 lenses side by side (a side hides when ≤ 1 distinct value; block hides when both do).
+  4. By file extension: stacked bars for count and total size (`By number` / `By size`).
+  5. Ratings (always), colour labels (if `colorLabelEnabled`), pick flags (if `pickLabelEnabled`).
+  6. Top 15 keywords with an **`All` / `Leaves only`** segmented toggle (`keywords` vs `leaf_keywords` returned together by `stats.rs`, toggled locally without re-querying), showing ancestor paths.
+  7. People and faces (beside keywords, shown only when `isFaceDetectionEnabled()`): distinct people, non-`ignored`/`not_face`/`filtered` faces, top 5 non-hidden people.
+  8. Distribution by shooting setting (`FOCAL`, `APERTURE`, `SHUTTER`, `ISO` fixed `Scale` ranges returned together; selector switches client-side).
+  9. Geolocation coverage, Content analysis coverage (when `isSemanticEnabled()`: `up_to_date`, `expired`, not analysed), and Duplicate hash coverage (`exact_prepass`, `exact_full`, `similarity`, excluding videos/unsupported).
 
-## Blocks (in order)
-1. Number of photos and total size.
-2. Time chart (the granularity above applies to it). The backend returns non-empty days only; `stats.js` groups them (weeks start on Monday), so changing the granularity needs no request.
-2b. Top 5 cameras and top 5 lenses, side by side. Each is hidden when the photos counted have a single camera (or lens), as after filtering on one camera; the whole block goes when both are hidden. Camera labels are those of the camera filter; names are grouped without regard to case.
-3. Photos and size per file extension.
-4. Photos per rating (always), per colour flag (only if colour labels are on in Settings) and per pick flag (only if pick labels are on).
-5. The 15 most given keywords (link table, last level of each path, with the path of their ancestors).
-6. Geolocated vs not (latitude and longitude both known, as in the geolocation filter).
-7. People and faces, only if `isFaceDetectionEnabled()`: distinct people, faces, and the 5 people with the most faces. A face counts unless its state is `ignored`, `not_face` or `filtered`; a person counts when at least one such face is attributed to them (`person_id`). Hidden people are left out of the top 5.
-8. Distribution by shooting setting (focal length, aperture, shutter speed, ISO) with a selector: fixed ranges (`FOCAL`, `APERTURE`, `SHUTTER`, `ISO` in `stats.rs`), values read like the shooting filters. All four are returned together; the selector only switches which one is drawn.
-9. Content analysis (`analysis`: `up_to_date`, `expired` — hidden when 0 — and not computed), only if `isSemanticEnabled()`: photos with an embedding of the active model.
-10. Duplicate hashes (`exact_prepass`, `exact_full`, `similarity`: `up_to_date`, `expired` — hidden when 0 — and not computed, plus excluded video/unsupported counts).
+## Contracts
+- IPC commands: `get_collection_stats`, `get_stats_filter_options` (`../generated/ipc-commands.md`).
+- Events / Settings: none (read-only; reads existing `colorLabelEnabled`, `pickLabelEnabled`, `isFaceDetectionEnabled()`, `isSemanticEnabled()`).
+- Database: reads `photos`, `folders`, `photo_keywords`, `keyword_nodes`, `faces`, `persons`, `photo_embeddings`, `photo_hashes`, `photo_phash`.
 
-A note under a list says how many of the photos counted have the information.
+## Dependencies
+- Uses: `db.rs` pool, `format-filters.js`, `filter-suggest.js`, `filter-tags.js`, `i18n.js`, `faces-panel.js`, `semantic-settings.js`.
+- Used by: `main.js` (header button in `#settings-modal`).
 
-## Invariants
-- Read-only: nothing is written to the catalogue or the files.
-- The heavy part runs in `spawn_blocking`; the interface ignores an answer that arrives after a newer request or after closing.
-- Escape closes this window only (capture phase), not Settings underneath; while a suggestion list is open, Escape belongs to it.
+## Invariants and sensitive areas
+- Strictly read-only; heavy aggregation stays in `spawn_blocking`.
+- Stale-response guard: answers arriving after a newer request or modal close are ignored.
+- Capture-phase `Escape` closes only the statistics modal (or an open suggestion list first), never `#settings-modal` underneath.
 
-## Gotchas
-- Dates are read like `extractTimeKey` in `main.js` (first `YYYY?MM?DD` of the text) but a month or day that does not exist, or a year outside 1900-2200, is no date.
-- Changing a range of a shooting setting means editing its `Scale` constant only.
+## Tests
+`src-tauri/src/tests/stats.rs` (content-analysis and duplicate-hash coverage counts; `../generated/tests.md`).
+
+## How to extend
+1. Adjust a shooting-setting bucket: edit its `Scale` constant in `stats.rs`.
+2. Add a block: extend `CollectionStats` in `stats.rs`, render in `stats.js`, add DOM/styles in `index.html` / `stats.css`, add locale keys (`../recipes.md` §7).
+
+## Open questions
+none. Note: `stats.rs` intentionally does not currently filter by active `privacy` sets (`privacy.md`).

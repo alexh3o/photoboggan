@@ -27,7 +27,7 @@ const GROUPS = [
     { a: 'Copy to clipboard', k: [['Ctrl', 'C']] },
     { a: 'Resize…', k: [['S']] },
     { a: 'Turn right / left', d: 'Lossless: only the orientation tag changes (not for HEIC, HEIF and videos)', k: [['Ctrl', 'R'], ['Shift', 'R']], sep: 'slash' },
-    { a: 'Undo the last change', d: 'Rating, color, pick flag, rotation, rename or face region; up to 20 changes back. The Faces view has its own undo', tag: 'Grid and fullscreen', k: [['Ctrl', 'Z']] },
+    { a: 'Undo the last change', d: 'Rating, color, pick flag, rotation, rename, date/gear edit or face region; up to 20 changes back. The Faces view has its own undo', tag: 'Grid and fullscreen', k: [['Ctrl', 'Z']] },
     { a: 'Undo history', d: 'Lists the last changes (up to 20) and lets you undo them step by step. Shows the Faces history in the Faces view', k: [['Ctrl', 'U']] },
     { a: 'Show in file explorer', k: [['E']] },
     { a: 'Open with the first program', d: 'Settings > Open with', k: [['O']] },

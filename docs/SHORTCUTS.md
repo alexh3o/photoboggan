@@ -1,6 +1,6 @@
 # Photoboggan — Keyboard & mouse shortcuts
 
-Version 0.9.1 — generated 2026-12-10. Edit this file and load it back in SHORTCUTS.html with “Load .md…”.
+Version 0.10.1 — updated 2027-01-02. Edit this file and load it back in SHORTCUTS.html with “Load .md…”.
 
 | Domain | Key / modifier + click | Context | Action | Details |
 | --- | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ Version 0.9.1 — generated 2026-12-10. Edit this file and load it back in SHORT
 | Keyboard | Ctrl + C | Photos and selection | Copy to clipboard |  |
 | Keyboard | S | Photos and selection | Resize… |  |
 | Keyboard | Ctrl + R / Shift + R | Photos and selection | Turn right / left | Lossless: only the orientation tag changes (not for HEIC, HEIF and videos) |
-| Keyboard | Ctrl + Z | Grid and fullscreen | Undo the last change | Rating, color, pick flag, rotation, rename or face region; up to 20 changes back. The Faces view has its own undo |
+| Keyboard | Ctrl + Z | Grid and fullscreen | Undo the last change | Rating, color, pick flag, rotation, rename, date/gear edit or face region; up to 20 changes back. The Faces view has its own undo |
 | Keyboard | Ctrl + U | Photos and selection | Undo history | Lists the last changes (up to 20) and lets you undo them step by step. Shows the Faces history in the Faces view |
 | Keyboard | E | Photos and selection | Show in file explorer |  |
 | Keyboard | O | Photos and selection | Open with the first program | Settings > Open with |

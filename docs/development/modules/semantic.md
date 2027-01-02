@@ -1,4 +1,4 @@
-<!-- verified: 7f7c568 | sources: src-tauri/src/semantic.rs, src-tauri/src/semantic_models.rs, src-tauri/src/semantic_search.rs, src-tauri/src/semantic_keywords.rs, src/semantic.js, src/semantic-results.js, src/semantic-settings.js, src/semantic-tagging.js, src/semantic-keywords.js, src/semantic-exclusions.js, src/main.js, src/task-queue.js -->
+<!-- verified: a253fd9 | sources: src-tauri/src/semantic.rs, src-tauri/src/semantic_models.rs, src-tauri/src/semantic_search.rs, src-tauri/src/semantic_keywords.rs, src/semantic.js, src/semantic-results.js, src/semantic-settings.js, src/semantic-tagging.js, src/semantic-keywords.js, src/semantic-exclusions.js, src/main.js, src/task-queue.js -->
 # Semantic search and automatic keywords
 
 ## Purpose
@@ -16,7 +16,7 @@ Optional "content search" (Settings > Search, off by default): a local SigLIP 2 
 | `semantic-keywords.js` | Toolbar keyword box also finds photos by content (`syncKeywordSuggestions`, setting `semanticInKeywordSearch`). |
 | `semantic-tagging.js` | "Photos likely to match" for a keyword and the "Suggestions" block of the Keywords panel. |
 | `semantic-exclusions.js` | Settings list of keywords never suggested (and their subtrees). |
-| `task-queue.js` | Task lane `pumpSemanticQueue`. |
+| `task-queue.js` | Shared background lane `pumpBackgroundQueue` (`semantic` + `hash-precompute`). |
 | `semantic-results.js` | Results mode (`semanticSearch`): relevance cut (`matchesSemanticCut`), banner, keyword-candidate actions, `findSimilarContent`, `findKeywordCandidates`, wired via `initSemanticResults` in `main.js`. |
 
 ## How it works
@@ -25,7 +25,7 @@ Optional "content search" (Settings > Search, off by default): a local SigLIP 2 
 
 **2. Model files.** Manifest entry (image size, embedding size, normalisation, logit scale / bias, template) + files `vision`, `text`, `tokenizer`, `notice` in `<data dir>/models/semantic/<model_id>/`; ONNX Runtime comes from the faces manifest in `models/` (`face_models::runtime_file`). `download_semantic_model` (queued task) refuses with `internet_disabled` in offline mode; `import_semantic_model(directory)` works offline; checks via `model_files` (SHA-256). `active_model()` is the first manifest entry. The SigLIP 2 files weigh about 785 MB; model (Apache-2.0) and ONNX Runtime (MIT) are downloaded on demand, never in the installer (licences in the manifests).
 
-**3. Analysis (`semantic_scan`).** Queued by `analyseContent` as `kind: 'semantic'` and run by **its own lane** (`pumpSemanticQueue`, one at a time, parallel to the main queue; the backend also refuses a second one: `semantic_scan_running`, `ScanSlot`). Steps in `run_scan`:
+**3. Analysis (`semantic_scan`).** Queued by `analyseContent` as `kind: 'semantic'` and run in the **shared low-priority background lane** (`pumpBackgroundQueue`, shared one-at-a-time with `hash-precompute`, parallel to the main queue; the backend also refuses a second one: `semantic_scan_running`, `ScanSlot`). Steps in `run_scan`:
 1. `select_targets` (scope: selection / folder / library; `skip_raw`), `Standing` per photo: `Analysed` (same model, size and mtime), `Failed` (not retried until the file changes), `Pending`.
 2. For pending photos with a stored key: compare the **image key** (`ImageKey` = image-data hash from `duplicates.rs` + EXIF orientation when outside the hash). Unchanged → the row is only refreshed (size / mtime), no decoding, model not loaded.
 3. Others: decode pixels (`load_pixels`: cached thumbnail, else the original; thumbnails written only with `semanticWriteThumbnails`), `image_tensor`, run the vision session in batches of 16, one transaction per batch (`store_batch_with_hashes`). The loaded index is updated in place (`on_batch_stored`).
@@ -43,7 +43,7 @@ Optional "content search" (Settings > Search, off by default): a local SigLIP 2 
 
 ## Dependencies
 - Uses: `duplicates.rs` (image-data hash: `LAYOUT_VERSION`), thumbnails cache, `onnx_runtime.rs`, `model_files.rs`, `face_models.rs` (`models_dir`, runtime file), `runtime.rs` (`internet_allowed`, `PriorityGuard`, `BackgroundPauseGuard`), `keywords.rs` (`collect_rows`, tree), `keywords-panel.js` (`addPendingKeyword`).
-- Used by: `task-queue.js` (semantic lane), `semantic-results.js` (results mode, wired via `initSemanticResults` in `main.js`), `main.js` (grid, sorting, context menus), `keywords-panel.js` (Suggestions block); other tasks call `PriorityGuard::new()`.
+- Used by: `task-queue.js` (shared background lane), `semantic-results.js` (results mode, wired via `initSemanticResults` in `main.js`), `main.js` (grid, sorting, context menus), `keywords-panel.js` (Suggestions block); other tasks call `runtime::PriorityGuard::new()`.
 
 ## Invariants and sensitive areas
 - ⚠ sensitive: **never write on a suggestion click.** Only `addPendingKeyword`; no other write path (AGENTS.md §5.I).

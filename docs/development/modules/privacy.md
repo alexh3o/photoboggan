@@ -1,4 +1,4 @@
-<!-- verified: 7f7c568 | sources: src-tauri/src/privacy.rs, src/privacy.js, src/privacy.css -->
+<!-- verified: a253fd9 | sources: src-tauri/src/privacy.rs, src/privacy.js, src/privacy.css -->
 
 # Private photos and privacy sets
 
@@ -17,7 +17,7 @@ Hides sensitive photos across the grid, folder tree, albums, people/faces views,
 **Criteria and matching (`privacy.rs`, `privacy.js`).** A set combines three criteria types with **OR** (a photo is hidden as soon as it matches at least one criterion of any active set):
 1. **Folder path parts** (`PathCriterion { text, partial }`): matches only the folder portion of `path` (normalized to lowercase `/`, filename excluded). Complete (`partial: false`) matches a whole folder segment (`/<text>/`); partial (`partial: true`, shown as `~<text>`) matches any substring of the folder path.
 2. **Keywords**: exact, case-insensitive match against active keywords of the photo (`photo_keywords` joined with `keyword_nodes.name_key`).
-3. **Date ranges** (`DateRange { start, end }`): inclusive `YYYYMMDDHHmmss` bounds (`parseDateRange` in JS; incomplete tokens expand to their full period, e.g. `2024` → `20240101000000`..`20241231235959`). Dated photos (`date_taken >= '1000'`) compare `date_taken`; undated photos compare `photos.created` (filled by `library_sync::store_dates`) or fall back to `photos.modified` when `created` is `0`.
+3. **Date ranges** (`DateRange { start, end }`): inclusive `YYYYMMDDHHmmss` bounds (`parseDateRange` in JS; incomplete tokens expand to their full period, e.g. `2024` → `20240101000000`..`20241231235959`). Dated photos (`date_taken >= '1000'`) compare `date_taken`; undated photos compare `photos.created` (filled by `library_sync::read_photo` / `store_read_batch` / `store_modified`) or fall back to `photos.modified` when `created` is `0`.
 
 An empty set (`PrivacySet::is_empty`) hides nothing. Multiple active sets are merged by `apply`.
 
@@ -67,4 +67,4 @@ None (`tests/privacy.rs` does not exist yet; `../generated/tests.md`).
 3. Add backend unit tests in `src-tauri/src/tests/privacy.rs` covering `visible_condition` with `NULL` fields, `is_private_folder`, and `restore`.
 
 ## Open questions
-none. Note: `stats.rs` and the semantic search tables (`semantic*.rs`) do not currently filter by `privacy` (`semantic_search` results shown in the grid still pass through `db::get_photos_by_ids`, which applies `visible_condition`).
+none. Note: `stats.rs`, `gear_edit.rs::get_gear_suggestions`, and the semantic search tables (`semantic*.rs`) do not currently filter by `privacy` (`semantic_search` results shown in the grid still pass through `db::get_photos_by_ids`, which applies `visible_condition`).

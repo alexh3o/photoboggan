@@ -326,27 +326,27 @@ Top-level functions and classes of each `src/*.js` file, in file order (so the l
 
 ## src/duplicates.js (21)
 
-- `export normalizeGroupSort(value)` · L12
-- `export getKeepSettings()` · L35
-- `export saveKeepSettings(settings)` · L51
-- `export describeKeepOrder(settings)` · L56 — "Path containing "originals" preferred > Most pixels > Largest file", for tooltips.
-- `normalizePath(path)` · L67
-- `fileName(path)` · L68
-- `pixelCount(photo)` · L69
-- `compareDates(a, b, direction)` · L71 — Dates are "YYYY-MM-DD HH:MM:SS": they compare as text. A missing date always comes last.
-- `keepComparators(settings)` · L78
-- `export sortGroupMembers(members, settings = getKeepSettings()` · L97 — Members of a group, the copy to keep first (see getKeepSettings).
-- `export orderGroups(groups, mode)` · L109 — Groups in display order. Ties always fall back on the path, so the order is stable.
-- `export getSimilarSettings()` · L123
-- `export describeIdenticalSettings(settings)` · L141 — One line for a tooltip: what the quick "identical" entry will do with the saved settings.
-- `export describeSimilarSettings(settings)` · L149 — The same for the "similar" entry.
-- `export describeSearch(kind, settings, { scope, compareWithLibrary })` · L158 — What a search looked for, one criterion per line (tooltip of the results banner).
-- `export similarRequestFields(settings)` · L179 — The fields of the backend request (`find_similar_images`) that come from the settings.
-- `export getIdenticalSettings()` · L196
-- `export saveIdenticalSettings(settings)` · L213
-- `export saveSimilarSettings(settings)` · L217
-- `export mergeGroups(parts)` · L225
-- `export firstPathOf(members)` · L259 — Smallest path of a group, used to order groups by path.
+- `export normalizeGroupSort(value)` · L13
+- `export getKeepSettings()` · L36
+- `export saveKeepSettings(settings)` · L52
+- `export describeKeepOrder(settings)` · L57 — "Path containing "originals" preferred > Most pixels > Largest file", for tooltips.
+- `normalizePath(path)` · L68
+- `fileName(path)` · L69
+- `pixelCount(photo)` · L70
+- `compareDates(a, b, direction)` · L72 — Dates are "YYYY-MM-DD HH:MM:SS": they compare as text. A missing date always comes last.
+- `keepComparators(settings)` · L79
+- `export sortGroupMembers(members, settings = getKeepSettings()` · L98 — Members of a group, the copy to keep first (see getKeepSettings).
+- `export orderGroups(groups, mode)` · L110 — Groups in display order. Ties always fall back on the path, so the order is stable.
+- `export getSimilarSettings()` · L124
+- `export describeIdenticalSettings(settings)` · L142 — One line for a tooltip: what the quick "identical" entry will do with the saved settings.
+- `export describeSimilarSettings(settings)` · L150 — The same for the "similar" entry.
+- `export describeSearch(kind, settings, { scope, compareWithLibrary })` · L159 — What a search looked for, one criterion per line (tooltip of the results banner).
+- `export similarRequestFields(settings)` · L180 — The fields of the backend request (`find_similar_images`) that come from the settings.
+- `export getIdenticalSettings()` · L197
+- `export saveIdenticalSettings(settings)` · L214
+- `export saveSimilarSettings(settings)` · L218
+- `export mergeGroups(parts)` · L226
+- `export firstPathOf(members)` · L260 — Smallest path of a group, used to order groups by path.
 
 ## src/faces-grid.js (72)
 

@@ -34,38 +34,37 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `FEATURES.md` | 221 |  |
+| `FEATURES.md` | 223 |  |
 | `SHORTCUTS.html` | 474 |  |
 | `SHORTCUTS.md` | 88 |  |
-| `USER_GUIDE.md` | 680 |  |
+| `USER_GUIDE.md` | 694 |  |
 
 ## docs/development
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `_PROGRESS.md` | 208 |  |
 | `_TEMPLATE.md` | 62 |  |
-| `architecture.md` | 109 |  |
-| `build-release.md` | 88 |  |
-| `code-map.md` | 93 |  |
-| `configuration.md` | 61 |  |
-| `glossary.md` | 83 |  |
-| `invariants.md` | 90 |  |
-| `README.md` | 57 |  |
-| `recipes.md` | 161 |  |
-| `style.md` | 78 |  |
-| `testing.md` | 75 |  |
-| `troubleshooting.md` | 75 |  |
+| `architecture.md` | 86 |  |
+| `build-release.md` | 51 |  |
+| `code-map.md` | 66 |  |
+| `configuration.md` | 56 |  |
+| `glossary.md` | 60 |  |
+| `invariants.md` | 61 |  |
+| `README.md` | 58 |  |
+| `recipes.md` | 94 |  |
+| `style.md` | 54 |  |
+| `testing.md` | 50 |  |
+| `troubleshooting.md` | 44 |  |
 
 ## docs/development/generated
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `config.md` | 221 |  |
+| `config.md` | 216 |  |
 | `css.md` | 844 |  |
 | `db-schema.md` | 349 |  |
 | `events.md` | 13 |  |
-| `files.md` | 384 |  |
+| `files.md` | 383 |  |
 | `ipc-commands.md` | 233 |  |
 | `module-deps.md` | 143 |  |
 | `sections.md` | 507 |  |
@@ -78,8 +77,8 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | File | Lines | Leading comment |
 |---|---:|---|
 | `albums.md` | 63 |  |
-| `app-shell.md` | 75 |  |
-| `duplicates.md` | 70 |  |
+| `app-shell.md` | 79 |  |
+| `duplicates.md` | 68 |  |
 | `face-detection.md` | 72 |  |
 | `faces.md` | 69 |  |
 | `filters-and-search.md` | 108 |  |
@@ -89,12 +88,12 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `library-and-database.md` | 84 |  |
 | `main-window.md` | 91 |  |
 | `maps-and-geolocation.md` | 82 |  |
-| `metadata-read-write.md` | 131 |  |
+| `metadata-read-write.md` | 135 |  |
 | `photo-operations.md` | 117 |  |
 | `privacy.md` | 70 |  |
 | `private-zones.md` | 65 |  |
 | `semantic.md` | 66 |  |
-| `stats.md` | 45 |  |
+| `stats.md` | 53 |  |
 | `thumbnails-and-previews.md` | 103 |  |
 | `updates.md` | 66 |  |
 
@@ -104,7 +103,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 |---|---:|---|
 | `fetch-exiftool.mjs` | 106 | Télécharge la distribution officielle d'ExifTool dans src-tauri/vendor/exiftool/, embarquée dans l'application (ressource Tauri « exiftool », voir tauri.conf.json et src-tauri/src/exiftool.rs). Les binaires ne sont pas … |
 | `fetch-map-style.mjs` | 58 | Récupère chez OpenFreeMap (https://openfreemap.org) le style de carte embarqué dans l'application : styles « liberty » (thème clair) et « fiord » (thème sombre), icônes et polices qu'ils utilisent. Les fichiers sont écr… |
-| `gen-docs.mjs` | 507 | Developer documentation helper (see docs/development/README.md). node scripts/gen-docs.mjs Regenerate docs/development/generated/*.md from the source code (deterministic, no timestamps). node scripts/gen-docs.mjs --stal… |
+| `gen-docs.mjs` | 512 | Developer documentation helper (see docs/development/README.md). node scripts/gen-docs.mjs Regenerate docs/development/generated/*.md from the source code (deterministic, no timestamps). node scripts/gen-docs.mjs --stal… |
 | `prepare-face-models.mjs` | 133 | Prépare les fichiers de la détection / reconnaissance des visages à publier sur une release GitHub de photoboggan, où l'application les télécharge à la demande (voir src-tauri/src/face_models.rs) : face_detection_yunet_… |
 | `prepare-semantic-models.mjs` | 191 | Prepares the files of the semantic search (SigLIP 2) to publish on a photoboggan GitHub release, where the application downloads them on demand: siglip2-base-p16-224-vision-fp16.onnx vision encoder, fp16 (ONNX conversio… |
 | `tauri-wrapper.mjs` | 152 | Wraps the Tauri CLI so that Windows `tauri build` runs merge-msi.ps1 afterwards, combining per-language MSIs into one multi-language MSI. |
@@ -127,7 +126,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `date-edit.css` | 55 | DATE EDIT DIALOG (date-edit.js): 4 modes, common options, paginated before -> after preview. |
 | `date-edit.js` | 828 | Date Edit dialog: set fixed date, shift (manual or reference photo), initialize from OS file date, or adjust UTC timezone offset, with live paginated preview and session Undo. |
 | `date-filter.js` | 333 | Date filter of the Filters block (date taken, from the EXIF date): text field (YYYYMMDD or YYYYMMDD-YYYYMMDD), calendar pop-up (single day or range) and clear button, plus the helpers that turn the date of a photo into … |
-| `defaults.jsonc` | 317 |  |
+| `defaults.jsonc` | 350 |  |
 | `description-panel.js` | 414 | Onglet Description du panneau de droite (touche D) : titre et description des photos sélectionnées. Comme pour les mots-clés, la saisie reste « en attente » jusqu'à « Appliquer », Ctrl+Entrée, le changement de sélection… |
 | `destination-picker.css` | 92 | Shared destination folder picker (Browse, Recents, Favorites, Add/Remove favorite, New subfolder) |
 | `destination-picker.js` | 350 | Shared destination folder picker reused by Import and Resize with independent recents/favorites lists. |
@@ -137,7 +136,7 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 | `duplicates-settings.js` | 299 | Settings > Search > Duplicates: hash coverage stats, precomputation launch (exact, similarity, or both), worker speed, synergies (content analysis, integrity check), background auto-hashing, and deletion. |
 | `duplicates-view.js` | 477 | Duplicate search results mode: group indexing, banner rendering, group sorting, "Best copy" ranking, cleanup selection, task execution, and view snapshot entry/exit. `main.js` wires host state and callbacks via `initDup… |
 | `duplicates.css` | 51 | Duplicate search results banner (main.js): inherits layout from .grid-banner / .grid-banner-text (styles.css). |
-| `duplicates.js` | 262 | Duplicate search: pure helpers for the results view (the mode itself, the banner and the way back are in main.js, section "DUPLICATES"). The backend (duplicates.rs) returns groups of paths; here a group is { id, members… |
+| `duplicates.js` | 263 | Duplicate search: pure helpers for the results view (the mode itself, the banner and the way back are in main.js, section "DUPLICATES"). The backend (duplicates.rs) returns groups of paths; here a group is { id, members… |
 | `faces-grid.js` | 1385 | Vue Visages (lot 3) : grille virtuelle des visages des photos affichées, à la place de la grille des photos (spec §9.3). - Vignettes carrées découpées dans les miniatures en cache (CSS), regroupées : à valider (par pers… |
 | `faces-panel.js` | 2106 | Visages (lot 1, lecture seule) : réglage « Lire les données de visages » (Paramètres > Visages), section Personnes de la barre latérale, filtre « Personnes (&) » et zones de visage en plein écran (touche V). Les section… |
 | `faces.css` | 235 | Visages (faces-panel.js) : sections repliables de la barre latérale, section Personnes, filtre Personnes, zones en plein écran. |
@@ -371,9 +370,9 @@ Text files of the repository (vendored files, icons, lock files and `dev_tools/`
 
 | File | Lines | Leading comment |
 |---|---:|---|
-| `en.json` | 2583 |  |
-| `es.json` | 2536 |  |
-| `fr.json` | 2583 |  |
+| `en.json` | 2584 |  |
+| `es.json` | 2584 |  |
+| `fr.json` | 2584 |  |
 
 ## webpage
 
